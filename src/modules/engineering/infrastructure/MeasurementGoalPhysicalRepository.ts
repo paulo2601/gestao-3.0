@@ -51,7 +51,7 @@ export async function loadExternalServiceExecution(model:MeasurementParityModel,
  }
  const legacy=measurementNumber!=null&&Number(measurementNumber)<10;
  const originalPrices:Record<string,number>={'052dfc93-9c41-4235-a68c-b2b79a3ef950':101.2461,'bde9edeb-012a-46c2-a2a8-1d6eec0d72c9':22.5330,'8aafdd68-b371-42d5-9865-cce6b20d7479':10.0201,'ff466dbf-220a-411e-932a-1fa0513f20a6':31.2268};
- const opening:Record<string,{paid:number;meters:number}>={'bde9edeb-012a-46c2-a2a8-1d6eec0d72c9':{paid:5591.20,meters:200},'8aafdd68-b371-42d5-9865-cce6b20d7479':{paid:4450,meters:380},'ff466dbf-220a-411e-932a-1fa0513f20a6':{paid:20735.40,meters:664}};
+ const opening:Record<string,{paid:number;meters:number}>={'052dfc93-9c41-4235-a68c-b2b79a3ef950':{paid:44850,meters:416.4},'bde9edeb-012a-46c2-a2a8-1d6eec0d72c9':{paid:5591.20,meters:200},'8aafdd68-b371-42d5-9865-cce6b20d7479':{paid:4450,meters:380},'ff466dbf-220a-411e-932a-1fa0513f20a6':{paid:20735.40,meters:664}};
  const totals=new Map<string,{value:number;base:number}>();
  for(const link of linked){
   const item=validItems.find(row=>String(row.id)===String(link.control_item_id));
