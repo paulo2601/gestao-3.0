@@ -332,3 +332,16 @@
  .home-approved.home-approved--personal>.home-upcoming-card>.ui-card,
  .home-approved.home-approved--personal>.home-benefits-card>.ui-card{width:100%}
 }
+
+/* Approved personal desktop summary; mobile and business remain unchanged. */
+@media (min-width: 1000px) {
+ .home-approved--personal > .home-hero .home-hero__refresh { display:none !important; }
+ .home-approved--personal > .personal-home-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; padding:12px; border:1px solid #e1e6ee; border-radius:20px; background:#fff; box-shadow:0 3px 10px #182b4510; }
+ .home-approved--personal .personal-home-kpi { border:1px solid var(--kpi-border); border-radius:15px; padding:16px 18px; min-height:88px; align-content:center; gap:7px; box-shadow:0 2px 5px #182b4509; }
+ .home-approved--personal .personal-home-kpi--income { --kpi-border:#b6e7c5; background:linear-gradient(135deg,#f4fcf6,#e8f8ee); }
+ .home-approved--personal .personal-home-kpi--expense { --kpi-border:#ffc3c8; background:linear-gradient(135deg,#fff7f7,#ffecef); }
+ .home-approved--personal .personal-home-kpi--month { --kpi-border:#bfd3ff; background:linear-gradient(135deg,#f6f9ff,#eaf0ff); }
+ .home-approved--personal .personal-home-kpi--bank { --kpi-border:#d8c3ff; background:linear-gradient(135deg,#faf7ff,#f0e9ff); }
+ .home-approved--personal .personal-home-kpi span { font-size:clamp(.85rem,1.15vw,1rem); }
+ .home-approved--personal .personal-home-kpi strong { font-size:clamp(1.2rem,1.8vw,1.8rem); line-height:1.2; }
+}
