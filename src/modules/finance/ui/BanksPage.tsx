@@ -79,7 +79,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
   const [selectedMovement, setSelectedMovement] = useState<FinancialAccountMovement | null>(null);
   const [movementForm, setMovementForm] = useState({ date: '', description: '', amount: '' });
   const [orderError, setOrderError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<DialogKind>(null);
+  const [dialog, setDialog] = useState<DialogKind>(() => new URLSearchParams(window.location.search).get('action') === 'transfer' ? 'transfer' : null);
   const extractHistoryRef = useRef(false);
   const [accountSaveError, setAccountSaveError] = useState<string | null>(null);
   const [accountSaving, setAccountSaving] = useState(false);
@@ -141,7 +141,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
   const entryOptions = [{ value: '', label: 'Selecione…' }, ...uniqueOpenEntries.map((item) => ({ value: item.entryId, label: `${item.description} · ${item.entryType === 'income' ? 'Receber' : 'Pagar'}` }))];
   const monthOptions = Array.from({ length: 36 }, (_, index) => { const value = shiftMonth(monthKey(), -index); return { value, label: monthLabel(value) }; });
 
-  function closeDialog() { if (dialog === 'extract' && extractHistoryRef.current) { window.history.back(); return; } setDialog(null); setSelectedMovement(null); operations.clearFeedback(); }
+  function closeDialog() { if (dialog === 'extract' && extractHistoryRef.current) { window.history.back(); return; } if (dialog === 'transfer' && new URLSearchParams(window.location.search).get('action') === 'transfer') { const url = new URL(window.location.href); url.searchParams.delete('action'); window.history.replaceState(window.history.state, '', url); } setDialog(null); setSelectedMovement(null); operations.clearFeedback(); }
   function openExtract(accountId: string) { setMenuAccountId(null); setSelectedAccountId(accountId); setExtractTab('realized'); setMovementFilter('all'); setSelectedMonth(monthKey()); operations.clearFeedback(); if (!extractHistoryRef.current) { window.history.pushState({ ...(window.history.state ?? {}), __gestaoLayer: 'bank-extract' }, '', window.location.href); extractHistoryRef.current = true; } setDialog('extract'); }
   function openNewAccount() { setAccountSaveError(null); setMenuAccountId(null); setAccountForm({ id: '', companyId: company.id, sourceCompanyId: company.id, name: '', accountType: 'bank', bankInstitution: '', openingBalance: '0', status: 'active' }); operations.clearFeedback(); setDialog('account'); }
   function openEditAccount(accountId: string) { setAccountSaveError(null); const account = (references?.accounts ?? []).find((item) => item.id === accountId); if (!account) return; setMenuAccountId(null); setAccountForm({ id: account.id, companyId: account.companyId, sourceCompanyId: account.companyId, name: account.name, accountType: account.accountType, bankInstitution: account.bankInstitution ?? '', openingBalance: String(account.openingBalance), status: account.status }); operations.clearFeedback(); setDialog('account'); }
