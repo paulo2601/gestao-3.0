@@ -36,7 +36,9 @@ function applyPendingBuild(): void {
   updateInProgress = true;
   sessionStorage.setItem(UPDATE_ATTEMPT_KEY, pendingBuild);
   sessionStorage.setItem(UPDATE_ATTEMPT_AT_KEY, String(Date.now()));
-  window.location.reload();
+  const url = new URL(window.location.href);
+  url.searchParams.set('_refresh', String(Date.now()));
+  window.location.replace(url.toString());
 }
 window.addEventListener('gestao-update-confirmed', () => { updateApproved = true; applyPendingBuild(); });
 window.addEventListener('focus', () => { void ensureLatestBuild(); });

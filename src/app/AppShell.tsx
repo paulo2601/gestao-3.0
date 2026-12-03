@@ -26,7 +26,7 @@ import { CommercialGate } from '../modules/platform/ui/CommercialGate';
 import { PrivacyMask } from './PrivacyMode';
 
 const SecurityAccessPage=lazy(()=>import('../modules/platform/ui/SecurityAccessPage').then(m=>({default:m.SecurityAccessPage})));
-const HomePage=lazy(()=>import('../modules/home/ui/HomePage').then(m=>({default:m.HomePage})));
+import { HomePage } from '../modules/home/ui/HomePage';
 const FamilyPlanningPage=lazy(()=>import('../modules/finance/ui/FamilyPlanningPage').then(m=>({default:m.FamilyPlanningPage})));
 const FinanceWorkspacePage=lazy(()=>import('../modules/finance/ui/FinanceWorkspacePage').then(m=>({default:m.FinanceWorkspacePage})));
 const AllCompaniesMonthlyAccountsPage=lazy(()=>import('../modules/finance/ui/AllCompaniesMonthlyAccountsPage').then(m=>({default:m.AllCompaniesMonthlyAccountsPage})));
