@@ -1,5 +1,5 @@
 export type ExpenseFilter = 'all' | 'paid' | 'pending';
-export interface MonthlyExpense { id:string; category:string; description:string; dueDate:string; source:'Conta'|'Cartão'|'Recorrência prevista'; plannedCents:number; paidCents:number; }
+export interface MonthlyExpense { id:string; category:string; categoryId?:string|null; description:string; dueDate:string; source:'Conta'|'Cartão'|'Recorrência prevista'; plannedCents:number; paidCents:number; }
 export interface CategoryTotal { name:string; cents:number; rows:readonly {expense:MonthlyExpense;cents:number}[]; }
 export const cents=(value:number|string|null|undefined)=>Math.max(0,Math.round(Number(value??0)*100)||0);
 export function nextMonth(month:string):string { const [year,m]=month.split('-').map(Number);const d=new Date(Date.UTC(year??0,m??1,1));return d.toISOString().slice(0,10); }

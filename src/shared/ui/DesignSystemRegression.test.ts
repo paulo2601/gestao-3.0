@@ -12,6 +12,7 @@ import monthlyAccountsSource from '../../modules/finance/ui/MonthlyAccountsPage.
 import quickEntrySource from '../../modules/finance/ui/QuickEntryDialog.tsx?raw';
 import homeSource from '../../modules/home/ui/HomePage.tsx?raw';
 import personalCategorySource from '../../modules/home/ui/PersonalMonthlyCategoryChart.tsx?raw';
+import personalMonthlyDataSource from '../../modules/home/ui/loadPersonalMonthlyMovements.ts?raw';
 import hrSource from '../../modules/hr/ui/HrBudgetPage.tsx?raw';
 import loginSource from '../../modules/platform/ui/LoginPage.tsx?raw';
 import authGatewaySource from '../../modules/platform/infrastructure/SupabaseAuthGateway.ts?raw';
@@ -150,7 +151,8 @@ describe('Personal home dashboard regression', () => {
     expect(personalCategorySource).toContain("label:'Pendentes'");
     expect(personalCategorySource).toContain('onClick={()=>setDetail(g.name)}');
     expect(personalCategorySource).toContain('<Dialog open={!!selected&&!state.loading}');
-    expect(personalCategorySource).toContain(".gte('due_date',from).lt('due_date',to)");
+    expect(personalCategorySource).toContain('loadPersonalMonthlyMovements');
+    expect(personalMonthlyDataSource).toContain(".gte('due_date',from).lt('due_date',to)");
   });
 
   it('refreshes the same cache key used by the overview hook', () => {
