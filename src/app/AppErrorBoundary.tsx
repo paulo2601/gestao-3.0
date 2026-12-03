@@ -2,6 +2,11 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '../shared/ui/Button';
 import { Feedback } from '../shared/ui/Feedback';
 
+declare const __BUILD_VERSION__: string;
+declare const __GESTAO_APP_VARIANT__: 'primary' | 'secondary';
+
+const isChunkLoadError = (error: Error) => /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|loading chunk|chunkloaderror|unable to preload css|failed to load module script/i.test(`${error.name}: ${error.message}`);
+
 interface Props { children: ReactNode; }
 interface State { hasError: boolean; diagnostic?: string; }
 
@@ -14,10 +19,37 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Falha inesperada na interface do Gestão 3.0', error, info);
+    // A deployment can replace a lazy-loaded asset while an older app is open.
+    // Recover once per old build, only for chunk errors in the personal app.
+    if (__GESTAO_APP_VARIANT__ === 'secondary' && isChunkLoadError(error)) {
+      void this.recoverObsoleteBuild();
+    }
   }
 
+  private recoverObsoleteBuild = async () => {
+    try {
+      const response = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = await response.json() as { version?: string };
+      if (!payload.version || payload.version === __BUILD_VERSION__) return;
+      const key = 'gestao-chunk-recovery';
+      const attempt = `${__BUILD_VERSION__}:${payload.version}`;
+      if (sessionStorage.getItem(key) === attempt) return;
+      sessionStorage.setItem(key, attempt);
+      this.reload();
+    } catch {
+      // Preserve the visible diagnostic and manual recovery if offline.
+    }
+  };
+
   private reload = () => {
-    window.location.reload();
+    if (__GESTAO_APP_VARIANT__ !== 'secondary') {
+      window.location.reload();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('_refresh', String(Date.now()));
+    window.location.replace(url.toString());
   };
 
   render() {
