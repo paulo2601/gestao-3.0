@@ -12,6 +12,8 @@ import type {
   PersonalSettlementsSnapshot,
 } from '../domain/personalSettlements';
 
+declare const __GESTAO_APP_VARIANT__: 'primary' | 'secondary';
+
 type SettlementRow={id:string;tenant_id:string;company_id:string;person_name:string;direction:'i_owe'|'owes_me';original_amount:number|string;started_on:string;description:string|null;notes:string|null;status:'open'|'partial'|'settled'};
 type ItemRow={id:string;settlement_id:string;item_date:string;description:string;amount:number|string;notes:string|null;financial_account_id:string|null};
 type MovementRow={id:string;settlement_id:string;movement_date:string;amount:number|string;note:string|null;financial_account_id:string|null};
@@ -31,11 +33,13 @@ export class SupabasePersonalSettlementsRepository implements PersonalSettlement
   }
 
   async load(scope:PersonalSettlementScope):Promise<PersonalSettlementsSnapshot>{
+    let accountsQuery=this.client.from('financial_account_balances').select('account_id,company_id,name,bank_institution,current_balance,status').eq('tenant_id',scope.tenantId).eq('status','active');
+    if(typeof __GESTAO_APP_VARIANT__!=='undefined'&&__GESTAO_APP_VARIANT__==='secondary')accountsQuery=accountsQuery.eq('company_id',scope.companyId);
     const [settlementsResult,itemsResult,movementsResult,accountsResult]=await Promise.all([
       this.client.from('personal_settlements').select('id,tenant_id,company_id,person_name,direction,original_amount,started_on,description,notes,status').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('started_on',{ascending:false}).returns<SettlementRow[]>(),
       this.client.from('personal_settlement_items').select('id,settlement_id,item_date,description,amount,notes,financial_account_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('item_date',{ascending:false}).returns<ItemRow[]>(),
       this.client.from('personal_settlement_movements').select('id,settlement_id,movement_date,amount,note,financial_account_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('movement_date',{ascending:false}).returns<MovementRow[]>(),
-      this.client.from('financial_account_balances').select('account_id,company_id,name,bank_institution,current_balance,status').eq('tenant_id',scope.tenantId).eq('status','active').order('sort_order',{ascending:true}).order('name').returns<AccountRow[]>(),
+      accountsQuery.order('sort_order',{ascending:true}).order('name').returns<AccountRow[]>(),
     ]);
     const error=settlementsResult.error??itemsResult.error??movementsResult.error??accountsResult.error;if(error)throw error;
     const settlements:PersonalSettlement[]=(settlementsResult.data??[]).map(row=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,personName:row.person_name,direction:row.direction,originalAmount:Number(row.original_amount),startedOn:row.started_on,description:row.description,notes:row.notes,status:row.status}));
