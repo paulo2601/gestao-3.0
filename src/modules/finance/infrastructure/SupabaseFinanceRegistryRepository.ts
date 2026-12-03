@@ -1,3 +1,4 @@
+import { isVisiblePersonalResource } from './personalResourceVisibility';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { FinanceRegistryRepository } from '../application/FinanceRegistryRepository';
 import { normalizeAccount, normalizeCategory, normalizeCostCenter } from '../application/registryValidation';
@@ -87,7 +88,7 @@ export class SupabaseFinanceRegistryRepository implements FinanceRegistryReposit
   async listAccounts(scope: CompanyScope): Promise<readonly FinancialAccount[]> {
     const { data, error } = await this.client.from('financial_accounts').select('id,tenant_id,company_id,name,account_type,bank_institution,opening_balance,status').eq('tenant_id', scope.tenantId).eq('company_id', scope.companyId).order('name');
     if (error) throw error;
-    return data.map(account);
+    return data.filter(isVisiblePersonalResource).map(account);
   }
 
   async listTenantAccounts(tenantId: string): Promise<readonly FinancialAccount[]> {
@@ -101,7 +102,7 @@ export class SupabaseFinanceRegistryRepository implements FinanceRegistryReposit
     }
     const { data, error } = await query.order('name');
     if (error) throw error;
-    return data.map(account);
+    return data.filter(isVisiblePersonalResource).map(account);
   }
 
   async createAccount(raw: CreateFinancialAccount): Promise<FinancialAccount> {

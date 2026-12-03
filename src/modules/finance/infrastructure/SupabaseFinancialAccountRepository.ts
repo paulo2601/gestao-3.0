@@ -1,3 +1,4 @@
+import { isVisiblePersonalResource } from './personalResourceVisibility';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { FinancialAccountRepository } from '../application/FinancialAccountRepository';
 import { normalizeFinancialTransfer } from '../application/transferValidation';
@@ -48,7 +49,7 @@ export class SupabaseFinancialAccountRepository implements FinancialAccountRepos
       .order('sort_order', { ascending: true }).order('name')
       .returns<BalanceRow[]>();
     if (error) throw error;
-    return data.map((row) => ({
+    return data.filter(isVisiblePersonalResource).map((row) => ({
       accountId: row.account_id, tenantId: row.tenant_id, companyId: row.company_id,
       name: row.name, accountType: row.account_type, bankInstitution: row.bank_institution, status: row.status,
       includeInDashboard: row.include_in_dashboard,
