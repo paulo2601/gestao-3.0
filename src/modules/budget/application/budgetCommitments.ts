@@ -20,8 +20,17 @@ export async function loadBudgetCommitments(client:SupabaseClient,tenantId:strin
  return totals;
 }
 export async function loadUnregisteredBudgetEntries(client:SupabaseClient,tenantId:string,companyId:string,competenceMonth:string,budgetedKeys:ReadonlySet<string>,otherCategoryIds:ReadonlySet<string>):Promise<UnregisteredBudgetEntry[]>{
- const rows=await monthlyRows(client,tenantId,companyId,competenceMonth);
- return rows.filter(row=>!row.category_id||!row.cost_center_id||otherCategoryIds.has(row.category_id)||!budgetedKeys.has(flowKey(row.entry_type,row.category_id,row.cost_center_id))).map(row=>({key:`${row.source_kind}:${row.item_id}`,sourceKind:row.source_kind,flowType:row.entry_type,itemId:row.item_id,parentId:row.parent_id,competenceMonth:row.competence_month,dueDate:row.due_date,description:row.description,counterpartyName:row.counterparty_name,categoryId:row.category_id,costCenterId:row.cost_center_id,installmentNumber:row.installment_number,installmentCount:row.installment_count,amount:Math.max(value(row.planned_amount),value(row.pending_amount)+value(row.realized_amount))}));
+ const [rows,plans,limits]=await Promise.all([
+  monthlyRows(client,tenantId,companyId,competenceMonth),
+  client.from('budget_plans').select('flow_type,category_id,cost_center_id').eq('tenant_id',tenantId).eq('company_id',companyId).eq('competence_month',competenceMonth).returns<{flow_type:FlowType;category_id:string|null;cost_center_id:string|null}[]>(),
+  client.from('budget_limits').select('category_id,cost_center_id').eq('tenant_id',tenantId).eq('company_id',companyId).eq('competence_month',competenceMonth).eq('status','active').returns<{category_id:string|null;cost_center_id:string|null}[]>()
+ ]);
+ if(plans.error)throw plans.error;
+ if(limits.error)throw limits.error;
+ const registered=new Set(budgetedKeys);
+ for(const p of plans.data??[])registered.add(flowKey(p.flow_type,p.category_id,p.cost_center_id));
+ for(const l of limits.data??[])registered.add(flowKey('expense',l.category_id,l.cost_center_id));
+ return rows.filter(row=>!row.category_id||!row.cost_center_id||otherCategoryIds.has(row.category_id)||!registered.has(flowKey(row.entry_type,row.category_id,row.cost_center_id))).map(row=>({key:`${row.source_kind}:${row.item_id}`,sourceKind:row.source_kind,flowType:row.entry_type,itemId:row.item_id,parentId:row.parent_id,competenceMonth:row.competence_month,dueDate:row.due_date,description:row.description,counterpartyName:row.counterparty_name,categoryId:row.category_id,costCenterId:row.cost_center_id,installmentNumber:row.installment_number,installmentCount:row.installment_count,amount:Math.max(value(row.planned_amount),value(row.pending_amount)+value(row.realized_amount))}));
 }
 export function committedAmount(commitments:BudgetCommitments,categoryId:string|null,costCenterId:string|null,realized:number){return Math.max(realized,commitments.get(key(categoryId,costCenterId))??0);}
 export function budgetScopeKey(categoryId:string|null,costCenterId:string|null){return key(categoryId,costCenterId);}
