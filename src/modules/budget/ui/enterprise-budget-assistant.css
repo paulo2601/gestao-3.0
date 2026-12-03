@@ -1,0 +1,8 @@
+.enterprise-budget-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.enterprise-budget-categories{display:grid;gap:8px;margin:12px 0}
+.enterprise-budget-category{border-radius:12px;padding:12px;background:#1e40af;color:#fff}
+.enterprise-budget-category.tone-1{background:#0f766e}.enterprise-budget-category.tone-2{background:#7e22ce}.enterprise-budget-category.tone-3{background:#9a3412}.enterprise-budget-category.tone-4{background:#475569}.enterprise-budget-category.tone-5{background:#166534}
+.enterprise-budget-category summary{display:flex;justify-content:space-between;gap:12px;cursor:pointer;flex-wrap:wrap}
+.enterprise-budget-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.enterprise-budget-values b{display:block}
+.enterprise-budget-details{display:grid;gap:6px}.enterprise-budget-details>div{background:rgba(255,255,255,.14);border-radius:8px;padding:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.enterprise-budget-details small{grid-column:1/-1}
