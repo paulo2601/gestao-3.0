@@ -5,6 +5,8 @@ import { Banknote, CalendarDays, CheckCircle2, Pencil, Trash2, WalletCards } fro
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { InstallmentMaintenanceScope } from '../application/FinancialEntryRepository';
 import type { FinancialEntryListItem } from '../domain/entries';
+import { recordExpenseCardPayment } from '../infrastructure/recordExpenseCardPayment';
+import type { CreditCard } from '../domain/cards';
 import type { FinancialAccount } from '../domain/registries';
 import type { InstallmentBalance } from '../domain/settlements';
 import { Button } from '../../../shared/ui/Button';
@@ -38,6 +40,9 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
   const [maintenanceScope, setMaintenanceScope] = useState<InstallmentMaintenanceScope>('single');
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('total');
   const [paymentAccounts, setPaymentAccounts] = useState<readonly FinancialAccount[]>([]);
+  const [paymentCards, setPaymentCards] = useState<readonly CreditCard[]>([]);
+  const [paymentSource, setPaymentSource] = useState<'bank'|'card'>('bank');
+  const [paymentCardId, setPaymentCardId] = useState('');
   const [paymentForm, setPaymentForm] = useState({ accountId: '', settledOn: today(), amount: 0, notes: '' });
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [differenceConfirm, setDifferenceConfirm] = useState(false);
@@ -49,6 +54,8 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
   const paid = balance?.financialStatus === 'paid' || remaining <= 0;
   const partial = !paid && remaining + 0.005 < original;
   const isIncome = entry.entryType === 'income';
+  const canUseCard = PERSONAL_APP && !isIncome;
+  const useCard = canUseCard && paymentSource === 'card';
   const paymentAmount = paymentForm.amount;
   const settlementDifference = paymentAmount - remaining;
   const absoluteDifference = Math.abs(settlementDifference);
@@ -59,6 +66,7 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
   useEffect(() => {
     if (!open) return;
     setAction('details'); setLocalError(null); setMaintenanceScope('single'); setPaymentMode('total'); setPaymentError(null); setDifferenceConfirm(false);
+    setPaymentSource('bank'); setPaymentCardId('');
     setPaymentForm({ accountId: '', settledOn: today(), amount: remaining, notes: '' });
     setEditForm({ description: entry.description, counterparty: entry.counterpartyName ?? '', categoryId: entry.categoryId, costCenterId: entry.costCenterId ?? '', dueDate: entry.dueDate, amount: entry.amount, notes: entry.notes ?? '' });
     clearFeedback();
@@ -67,24 +75,37 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void finance.registries.listTenantAccounts(company.tenantId).then(accounts => { if (!cancelled) setPaymentAccounts(accounts.filter(account => account.status === 'active')); }).catch(() => { if (!cancelled) setPaymentAccounts([]); });
+    void (PERSONAL_APP ? finance.registries.listAccounts(scope) : finance.registries.listTenantAccounts(company.tenantId)).then(accounts => { if (!cancelled) setPaymentAccounts(accounts.filter(account => account.status === 'active')); }).catch(() => { if (!cancelled) setPaymentAccounts([]); });
+    setPaymentCards([]);
+    if (canUseCard) void finance.cards.listCards(scope).then(cards => { if (!cancelled) setPaymentCards(cards.filter(card => card.status === 'active')); }).catch(() => { if (!cancelled) setPaymentCards([]); });
     return () => { cancelled = true; };
-  }, [company.tenantId, open]);
+  }, [company.tenantId, scope, open, canUseCard]);
 
-  const activeAccounts = paymentAccounts.length ? paymentAccounts : (references?.accounts ?? []).filter(item => item.status === 'active');
+  const activeAccounts = (paymentAccounts.length ? paymentAccounts : (references?.accounts ?? []).filter(item => item.status === 'active')).filter(account => !PERSONAL_APP || account.companyId === company.id);
   const activeCostCenters = (references?.costCenters ?? []).filter(item => item.status === 'active');
   const categories = (references?.categories ?? []).filter(item => item.status === 'active' && (item.kind === 'both' || item.kind === entry.entryType));
   const accountOptions = [{ value: '', label: 'Selecione…' }, ...activeAccounts.map(item => ({ value: item.id, label: item.name }))];
+  const cardOptions = [{ value: '', label: 'Selecione…' }, ...paymentCards.map(card => ({ value: card.id, label: card.name }))];
   const costCenterOptions = [{ value: '', label: PERSONAL_APP ? 'Sem responsável' : 'Sem centro de custo' }, ...activeCostCenters.map(item => ({ value: item.id, label: item.name }))];
   const categoryOptions = [{ value: '', label: 'Selecione…' }, ...categories.map(item => ({ value: item.id, label: item.name }))];
   const scopeChoices = entry.installmentCount > 1 ? <div className="payment-app__modes"><Button variant={maintenanceScope === 'single' ? 'primary' : 'secondary'} onClick={() => setMaintenanceScope('single')}>Somente esta</Button><Button variant={maintenanceScope === 'following' ? 'primary' : 'secondary'} onClick={() => setMaintenanceScope('following')}>Esta e as seguintes</Button></div> : null;
 
-  function openPayment() { setPaymentMode('total'); setPaymentError(null); setDifferenceConfirm(false); setPaymentForm(current => ({ ...current, amount: remaining })); setAction('payment'); }
+  function openPayment() { setPaymentSource('bank'); setPaymentCardId(''); setPaymentMode('total'); setPaymentError(null); setDifferenceConfirm(false); setPaymentForm(current => ({ ...current, amount: remaining })); setAction('payment'); }
   function openEdit() { setMaintenanceScope('single'); setLocalError(null); setEditForm({ description: entry.description, counterparty: entry.counterpartyName ?? '', categoryId: entry.categoryId, costCenterId: entry.costCenterId ?? '', dueDate: entry.dueDate, amount: entry.amount, notes: entry.notes ?? '' }); setAction('edit'); }
   function openDelete() { setMaintenanceScope('single'); setLocalError(null); setAction('delete'); }
 
   async function savePayment(confirmed = false) {
+    if (busy || operations.state.busy) return;
     setPaymentError(null);
+    if (useCard) {
+      if (!paymentCards.some(card => card.id === paymentCardId)) { setPaymentError('Selecione um cartão de crédito.'); return; }
+      if (differsFromRemaining || paymentAmount <= 0) { setPaymentError('Para pagar por cartão, informe o saldo restante integral.'); return; }
+      setBusy(true);
+      try { await recordExpenseCardPayment({ ...scope, installmentId: entry.installmentId, cardId: paymentCardId, paidOn: paymentForm.settledOn, amount: paymentAmount, notes: paymentForm.notes || null }); window.dispatchEvent(new Event('finance-data-changed')); onChanged(); onClose(); }
+      catch (error) { setPaymentError(error instanceof Error ? error.message : 'Não foi possível registrar a baixa por cartão.'); }
+      finally { setBusy(false); }
+      return;
+    }
     if (!paymentForm.accountId) { setPaymentError('Selecione o banco ou conta para continuar.'); return; }
     if (paymentForm.amount <= 0) { setPaymentError('Informe um valor maior que zero.'); return; }
     if (paymentMode === 'partial' && paymentForm.amount > remaining + 0.005) { setPaymentError(`O valor parcial não pode ultrapassar ${currency.format(remaining)}.`); return; }
@@ -110,7 +131,7 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
 
   if (action === 'moveCard') { const pessoal=companies.find(item=>`${item.tradeName??''} ${item.legalName}`.toLocaleUpperCase('pt-BR').includes('PESSOAL')); return <QuickEntryDialog open companies={companies} initialCompanyId={pessoal?.id??company.id} allCompaniesMode initialPaymentMethod="credit" embedded initialValues={{date:entry.dueDate,description:entry.description,amount:entry.amount,counterparty:entry.counterpartyName??'',notes:entry.notes??''}} onSaved={()=>{void finance.entries.deleteInstallmentScope(scope,entry.installmentId,'single').then(()=>{onChanged();onClose();}).catch(error=>setLocalError(error instanceof Error?error.message:'A compra foi criada no cartão, mas o lançamento original não pôde ser excluído.'));}} onClose={()=>setAction('edit')}/>; }
 
-  if (action === 'payment') return <><Dialog open={open} title={isIncome ? 'Registrar recebimento' : 'Registrar pagamento'} description={entry.description} loading={operations.state.busy} confirmLabel={isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'} onClose={() => setAction('details')} onBack={() => setAction('details')} onConfirm={() => void savePayment()}><div className="payment-app">{(paymentError ?? operations.state.errorMessage) && <Feedback tone="danger" title="Operação não concluída" message={paymentError ?? operations.state.errorMessage ?? ''} />}<div className="payment-app__hero"><div><strong>{entry.description}</strong><span>{entry.installmentCount > 1 ? `PARCELA ${entry.installmentNumber}/${entry.installmentCount}` : isIncome ? 'RECEITA' : 'DESPESA'}</span></div></div><div className="payment-app__totals"><div><span>Total original</span><strong>{currency.format(original)}</strong></div><div><span>{isIncome ? 'Já recebido' : 'Já pago'}</span><strong>{currency.format(alreadySettled)}</strong></div><div><span>Restante</span><strong>{currency.format(remaining)}</strong></div></div><div className="payment-app__modes"><Button variant={paymentMode === 'total' ? 'primary' : 'secondary'} onClick={() => { setPaymentMode('total'); setPaymentForm(c => ({ ...c, amount: remaining })); }}>Total</Button><Button variant={paymentMode === 'partial' ? 'primary' : 'secondary'} onClick={() => setPaymentMode('partial')}>Parcial</Button></div><Select label="Banco" value={paymentForm.accountId} onChange={e => setPaymentForm(c => ({ ...c, accountId: e.target.value }))} options={accountOptions} required /><div className="payment-app__fields"><Input label="Data efetiva" type="date" value={paymentForm.settledOn} onChange={e => setPaymentForm(c => ({ ...c, settledOn: e.target.value }))} /><MoneyInput label="Valor efetivo" value={paymentForm.amount} onValueChange={amount => setPaymentForm(c => ({ ...c, amount }))} /></div><Input label="Observação" value={paymentForm.notes} onChange={e => setPaymentForm(c => ({ ...c, notes: e.target.value }))} /><div className="payment-app__result"><span>Saldo restante após confirmar</span><strong>{currency.format(remainingAfter)}</strong></div></div></Dialog><Dialog open={differenceConfirm} title="Confirmar valor diferente" description={`Diferença de ${currency.format(absoluteDifference)} em relação ao saldo.`} confirmLabel="Confirmar" onClose={() => setDifferenceConfirm(false)} onBack={() => setDifferenceConfirm(false)} onConfirm={() => void savePayment(true)}><Feedback tone="warning" title="Valor diferente" message="O valor efetivo informado será registrado na baixa." /></Dialog></>;
+  if (action === 'payment') return <><Dialog open={open} title={isIncome ? 'Registrar recebimento' : 'Registrar pagamento'} description={entry.description} loading={operations.state.busy || busy} confirmLabel={isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'} onClose={() => setAction('details')} onBack={() => setAction('details')} onConfirm={() => void savePayment()}><div className="payment-app">{(paymentError ?? operations.state.errorMessage) && <Feedback tone="danger" title="Operação não concluída" message={paymentError ?? operations.state.errorMessage ?? ''} />}<div className="payment-app__hero"><div><strong>{entry.description}</strong><span>{entry.installmentCount > 1 ? `PARCELA ${entry.installmentNumber}/${entry.installmentCount}` : isIncome ? 'RECEITA' : 'DESPESA'}</span></div></div><div className="payment-app__totals"><div><span>Total original</span><strong>{currency.format(original)}</strong></div><div><span>{isIncome ? 'Já recebido' : 'Já pago'}</span><strong>{currency.format(alreadySettled)}</strong></div><div><span>Restante</span><strong>{currency.format(remaining)}</strong></div></div><div className="payment-app__modes"><Button variant={paymentMode === 'total' ? 'primary' : 'secondary'} onClick={() => { setPaymentMode('total'); setPaymentForm(c => ({ ...c, amount: remaining })); }}>Total</Button><Button disabled={useCard} variant={paymentMode === 'partial' ? 'primary' : 'secondary'} onClick={() => setPaymentMode('partial')}>Parcial</Button></div>{canUseCard && <Select label="Forma de pagamento" value={paymentSource} options={[{value:'bank',label:'Conta bancária'},{value:'card',label:'Cartão de crédito'}]} onChange={e => { setPaymentSource(e.target.value==='card'?'card':'bank'); setPaymentError(null); setPaymentMode('total'); setPaymentForm(c=>({...c,amount:remaining})); }} />}{useCard ? <><Select label="Cartão de crédito" value={paymentCardId} onChange={e=>setPaymentCardId(e.target.value)} options={cardOptions} required/><small>A despesa será baixada e lançada na fatura do cartão, sem débito bancário.</small></> : <Select label="Banco" value={paymentForm.accountId} onChange={e => setPaymentForm(c => ({ ...c, accountId: e.target.value }))} options={accountOptions} required />}<div className="payment-app__fields"><Input label="Data efetiva" type="date" value={paymentForm.settledOn} onChange={e => setPaymentForm(c => ({ ...c, settledOn: e.target.value }))} /><MoneyInput label="Valor efetivo" value={paymentForm.amount} onValueChange={amount => setPaymentForm(c => ({ ...c, amount }))} /></div><Input label="Observação" value={paymentForm.notes} onChange={e => setPaymentForm(c => ({ ...c, notes: e.target.value }))} /><div className="payment-app__result"><span>Saldo restante após confirmar</span><strong>{currency.format(remainingAfter)}</strong></div></div></Dialog><Dialog open={differenceConfirm} title="Confirmar valor diferente" description={`Diferença de ${currency.format(absoluteDifference)} em relação ao saldo.`} confirmLabel="Confirmar" onClose={() => setDifferenceConfirm(false)} onBack={() => setDifferenceConfirm(false)} onConfirm={() => void savePayment(true)}><Feedback tone="warning" title="Valor diferente" message="O valor efetivo informado será registrado na baixa." /></Dialog></>;
 
   if (action === 'edit') return <Dialog open={open} title="Editar lançamento" description={entry.installmentCount > 1 ? `Parcela ${entry.installmentNumber}/${entry.installmentCount}. Escolha o alcance da alteração.` : 'Altere os dados do lançamento.'} loading={busy} confirmLabel="Salvar" onClose={() => setAction('details')} onBack={() => setAction('details')} onConfirm={() => void saveEdit()}>{localError && <Feedback tone="danger" title="Não foi possível editar" message={localError} />}{scopeChoices}<div className="quick-entry edit-entry-app"><div className="quick-entry__form-card"><div className="quick-entry__two-col"><Input label="Descrição" value={editForm.description} onChange={e => setEditForm(c => ({ ...c, description: e.target.value }))} required /><MoneyInput label="Valor da parcela" value={editForm.amount} onValueChange={amount => setEditForm(c => ({ ...c, amount }))} required /></div><div className="quick-entry__two-col"><Select label="Categoria" value={editForm.categoryId} onChange={e => setEditForm(c => ({ ...c, categoryId: e.target.value }))} options={categoryOptions} required /><Input label={isIncome ? 'Pagador' : 'Fornecedor'} value={editForm.counterparty} onChange={e => setEditForm(c => ({ ...c, counterparty: e.target.value }))} /></div><Select label={PERSONAL_APP ? "Responsável" : "Obra / Centro de custo"} value={editForm.costCenterId} onChange={e => setEditForm(c => ({ ...c, costCenterId: e.target.value }))} options={costCenterOptions} /><Input label="Vencimento" type="date" value={editForm.dueDate} onChange={e => setEditForm(c => ({ ...c, dueDate: e.target.value }))} required /><Input label="Observação" value={editForm.notes} onChange={e => setEditForm(c => ({ ...c, notes: e.target.value }))} /><Button variant="secondary" onClick={()=>{setLocalError(null);setAction('moveCard');}}>Mover para empresa / cartão</Button></div></div></Dialog>;
 
