@@ -95,8 +95,9 @@ export class SupabaseFinanceRegistryRepository implements FinanceRegistryReposit
     if (typeof __GESTAO_APP_VARIANT__ !== 'undefined' && __GESTAO_APP_VARIANT__ === 'secondary') {
       const { data: companies, error: companyError } = await this.client.from('companies').select('id').eq('tenant_id', tenantId).ilike('legal_name', 'Gestão Pessoal - Novo');
       if (companyError) throw companyError;
-      if (companies.length !== 1) return [];
-      query = query.eq('company_id', companies[0].id).eq('status', 'active');
+      const personalCompany = companies[0];
+      if (companies.length !== 1 || !personalCompany) return [];
+      query = query.eq('company_id', personalCompany.id).eq('status', 'active');
     }
     const { data, error } = await query.order('name');
     if (error) throw error;
