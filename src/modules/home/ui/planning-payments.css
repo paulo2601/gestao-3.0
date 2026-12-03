@@ -408,3 +408,5 @@
     border-radius: 18px;
   }
 }
+
+.planning-payments__types,.planning-payments__totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.planning-payments__totals>div{border:1px solid var(--border);background:var(--surface-subtle);border-radius:12px;padding:9px;display:grid;gap:5px;min-width:0}.planning-payments__totals small{color:var(--muted);font-size:.75rem}.planning-payments__totals strong{font-size:.9rem;overflow-wrap:anywhere}.planning-income{color:#15803d!important}.planning-expense{color:#b91c1c!important}.planning-item--income .planning-payments__details>div{border-color:#86c99b}.planning-payments__summary span{font-size:.82rem}

@@ -6,7 +6,7 @@ import { getHrBudgetRepository, getHrOperationsRepository } from '../../hr/infra
 import { currentHrCompetence } from '../../hr/ui/useHrBudgetOverview';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 
-export interface HomeEntry { tenantId:string; companyId:string; installmentId:string; sourceKind:'financial_installment'|'card_statement'; entryType:'income'|'expense'; description:string; counterpartyName:string|null; installmentNumber:number; installmentCount:number; dueDate:string; amount:number; paymentStatus:string; companyName:string; }
+export interface HomeEntry { tenantId:string; companyId:string; installmentId:string; sourceKind:'financial_installment'|'card_statement'|'financial_recurrence_forecast'; entryType:'income'|'expense'; description:string; counterpartyName:string|null; installmentNumber:number; installmentCount:number; dueDate:string; amount:number; paymentStatus:string; companyName:string; }
 export interface HomeBalanceMovement { movementOn:string; signedAmount:number; }
 export interface HomeBudgetLimit { id:string; categoryName:string|null; limitAmount:number; warningPercent:number; consumedAmount:number; remainingAmount:number; consumedPercent:number; }
 export interface HomeBudgetItem { companyId:string; companyName:string; costCenterId:string|null; costCenterName:string|null; plannedTotal:number; realizedTotal:number; limitTotal:number; plannedIncome:number; realizedIncome:number; limits:readonly HomeBudgetLimit[]; }
@@ -24,7 +24,7 @@ type BudgetEntryRow = { cost_center_id:string|null; category_id:string|null; ent
 type BudgetInstallmentRow = { financial_entries:BudgetEntryRow|BudgetEntryRow[]|null; };
 type BudgetSettlementRow = { amount:number|string; settled_on:string; financial_installments:BudgetInstallmentRow|BudgetInstallmentRow[]|null; };
 type BudgetPricingSettingsRow = { cost_center_id:string|null; target_net_margin_percent:number|string; };
-type PlanningRow = { item_key:string; source_kind:'financial_installment'|'card_statement'; entry_type:'income'|'expense'; description:string; counterparty_name:string|null; installment_number:number; installment_count:number; due_date:string; amount:number|string; payment_status:string; };
+type PlanningRow = { item_key:string; source_kind:'financial_installment'|'card_statement'|'financial_recurrence_forecast'; entry_type:'income'|'expense'; description:string; counterparty_name:string|null; installment_number:number; installment_count:number; due_date:string; amount:number|string; payment_status:string; };
 function currentMonthStart(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;}
 function nextMonthStart(monthStart:string){const year=Number(monthStart.slice(0,4));const month=Number(monthStart.slice(5,7));const next=new Date(Date.UTC(year,month,1));return `${next.getUTCFullYear()}-${String(next.getUTCMonth()+1).padStart(2,'0')}-01`;}
 function isoDate(value:Date){return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;}
