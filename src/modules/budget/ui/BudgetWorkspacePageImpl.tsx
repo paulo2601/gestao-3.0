@@ -139,7 +139,7 @@ const existing=await supabase.from('budget_plans').select('id,category_id,flow_t
 for(const [key,value] of Object.entries(totals)){const [flow,category]=key.split(':');if((flow!=='income'&&flow!=='expense')||!category||value<=0)continue;if(existing.data?.some(x=>x.category_id===category&&x.flow_type===flow))continue;const amount=Number(value.toFixed(2));const notes='Gerado automaticamente a partir do financeiro';const p=await upsertMonthlyPlan(flow,category,personalCostCenterId,selectedMonth,amount,notes);if(p.error)throw p.error;if(flow==='expense'){const l=await upsertMonthlyLimit(category,personalCostCenterId,selectedMonth,amount,notes);if(l.error)throw l.error;}}
 const legacy=(existing.data??[]).filter(x=>!x.category_id&&String(x.notes??'').startsWith('Orçamento 26/11/2026:'));
 if(legacy.length){const d=await supabase.from('budget_plans').delete().eq('tenant_id',scopeTenantId).eq('company_id',scopeCompanyId).in('id',legacy.map(x=>x.id));if(d.error)throw d.error;}
-await load(true);setActiveBudgetTab('income');setFeedback({tone:'success',message:'Orçamento do mês gerado. Previsões existentes foram preservadas; ajuste os valores por categoria.'});
+await load(true);if(isNewPersonal)window.dispatchEvent(new Event('finance-data-changed'));setActiveBudgetTab('income');setFeedback({tone:'success',message:'Orçamento do mês gerado. Previsões existentes foram preservadas; ajuste os valores por categoria.'});
 }catch(e){setFeedback({tone:'danger',message:'Geração não concluída: '+errorMessage(e)+' . Confira as previsões antes de tentar novamente.'});}finally{setSaving(false);}
 }
 async function saveItem(goNext=false){
@@ -156,6 +156,7 @@ if(current.flowType==='expense'&&!isNewPersonal){const treatmentResult=await sav
 const annualResult=isPersonal?{error:null}:await saveAnnualDefinition(current.flowType,current.categoryId,current.costCenterId,annualAmount,notes);if(annualResult.error)throw annualResult.error;
 for(let month=(isPersonal?selectedMonth:startMonth);month<=(isPersonal?selectedMonth:12);month+=1){if(current.flowType==='expense'){const limitResult=await upsertMonthlyLimit(current.categoryId,current.costCenterId,month,monthlyAmount,notes);if(limitResult.error)throw limitResult.error;}const planResult=await upsertMonthlyPlan(current.flowType,current.categoryId,current.costCenterId,month,monthlyAmount,notes);if(planResult.error)throw planResult.error;}
 await load(true);
+if(isNewPersonal)window.dispatchEvent(new Event('finance-data-changed'));
 if(goNext&&!current.id){
 const available=compatibleCategories(current.flowType);
 const currentIndex=available.findIndex(category=>category.id===current.categoryId);
