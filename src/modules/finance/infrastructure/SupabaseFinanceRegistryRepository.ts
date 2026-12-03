@@ -14,6 +14,8 @@ import type {
   UpdateFinancialCategory,
 } from '../domain/registries';
 
+declare const __GESTAO_APP_VARIANT__: 'primary' | 'secondary';
+
 type CategoryRow = { id: string; tenant_id: string; company_id: string; name: string; kind: FinancialCategory['kind']; status: FinancialCategory['status'] };
 type CostCenterRow = { id: string; tenant_id: string; company_id: string; name: string; code: string | null; status: CostCenter['status'] };
 type AccountRow = { id: string; tenant_id: string; company_id: string; name: string; account_type: FinancialAccount['accountType']; bank_institution: FinancialAccount['bankInstitution']; opening_balance: number | string; status: FinancialAccount['status'] };
@@ -89,7 +91,14 @@ export class SupabaseFinanceRegistryRepository implements FinanceRegistryReposit
   }
 
   async listTenantAccounts(tenantId: string): Promise<readonly FinancialAccount[]> {
-    const { data, error } = await this.client.from('financial_accounts').select('id,tenant_id,company_id,name,account_type,bank_institution,opening_balance,status').eq('tenant_id', tenantId).order('name');
+    let query = this.client.from('financial_accounts').select('id,tenant_id,company_id,name,account_type,bank_institution,opening_balance,status').eq('tenant_id', tenantId);
+    if (typeof __GESTAO_APP_VARIANT__ !== 'undefined' && __GESTAO_APP_VARIANT__ === 'secondary') {
+      const { data: companies, error: companyError } = await this.client.from('companies').select('id').eq('tenant_id', tenantId).ilike('legal_name', 'Gestão Pessoal - Novo');
+      if (companyError) throw companyError;
+      if (companies.length !== 1) return [];
+      query = query.eq('company_id', companies[0].id).eq('status', 'active');
+    }
+    const { data, error } = await query.order('name');
     if (error) throw error;
     return data.map(account);
   }
