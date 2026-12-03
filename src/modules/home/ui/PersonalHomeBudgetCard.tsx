@@ -3,44 +3,62 @@ import type {CompanySummary} from '../../platform/domain/AccessContext';
 import {getSupabaseClient} from '../../../shared/infrastructure/supabase/client';
 import {Button} from '../../../shared/ui/Button';
 import {Card} from '../../../shared/ui/Card';
+import {Dialog} from '../../../shared/ui/Dialog';
 import {Feedback,LoadingState} from '../../../shared/ui/Feedback';
 import {loadPersonalMonthlyMovements} from './loadPersonalMonthlyMovements';
-import {summarizePersonalBudget} from '../../budget/application/summarizePersonalBudget';
-import {sumSavedPersonalBudget,type SavedBudgetPlan} from './personalHomeBudgetModel';
+import {groupSavedExpenseBudget,sumSavedPersonalBudget,type SavedBudgetPlan} from './personalHomeBudgetModel';
+import {loadBudgetPaymentDetails} from './loadBudgetPaymentDetails';
+import type {MonthlyExpense} from './personalMonthlyCategory';
 import './personal-home-budget.css';
 const money=(v:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v);
-type Data={count:number;income:number;expense:number;paidIncome:number|null;paidExpense:number|null};
+const amount=(v:number)=>money(v/100);
+const percent=(v:number)=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+type Data={count:number;income:number;expense:number;plans:SavedBudgetPlan[];names:Map<string,string>;rows:MonthlyExpense[]|null};
 type State={key:string;data:Data|null;error:string|null;loading:boolean};
+type CategoryName={id:string;name:string};
 async function readPlans(tenantId:string,companyId:string,month:string){
  const client=getSupabaseClient();const plans:SavedBudgetPlan[]=[];
  for(let offset=0;;offset+=500){const {data,error}=await client.from('budget_plans').select('flow_type,planned_amount,category_id,cost_center_id').eq('tenant_id',tenantId).eq('company_id',companyId).eq('competence_month',month+'-01').eq('source_kind','manual').order('id').range(offset,offset+499).returns<SavedBudgetPlan[]>();if(error)throw new Error(error.message);plans.push(...(data??[]));if(!data||data.length<500)break;}
- return sumSavedPersonalBudget(plans);
+ return plans;
 }
+async function readNames(tenantId:string,companyId:string){const client=getSupabaseClient(),names=new Map<string,string>();for(let offset=0;;offset+=500){const {data,error}=await client.from('financial_categories').select('id,name').eq('tenant_id',tenantId).eq('company_id',companyId).order('id').range(offset,offset+499).returns<CategoryName[]>();if(error)throw new Error(error.message);for(const row of data??[])names.set(row.id,row.name);if(!data||data.length<500)return names;}}
+function categoryIcon(name:string){const n=name.toLocaleUpperCase('pt-BR');if(n.includes('EMPRÉST'))return '💳';if(n.includes('ALIMENT')||n.includes('MERCADO'))return '🍴';if(n.includes('MORADIA'))return '⌂';if(n.includes('VEÍCUL')||n.includes('COMBUST'))return '🚗';if(n.includes('SAÚDE'))return '✚';if(n.includes('LAZER'))return '☆';if(n.includes('TELEFON')||n.includes('TECNOLOG'))return '▣';return '▤';}
 export function PersonalHomeBudgetCard({companies,month,refreshToken,onOpen}:{companies:readonly CompanySummary[];month:string;refreshToken:number;onOpen:(path:string)=>void}){
  const company=companies.find(c=>c.legalName.trim().toLocaleLowerCase('pt-BR')==='gestão pessoal - novo');const tenantId=company?.tenantId,companyId=company?.id;
  const key=(companyId??'')+':'+month;
  const [state,setState]=useState<State>({key:'',data:null,error:null,loading:true});
+ const [expanded,setExpanded]=useState(false),[full,setFull]=useState(false),[detail,setDetail]=useState<string|null>(null);
+ const [metadata,setMetadata]=useState<{labels:Record<string,string>;error:string|null;loading:boolean}>({labels:{},error:null,loading:false});
+ useEffect(()=>{setExpanded(false);setFull(false);setDetail(null);},[key]);
  useEffect(()=>{let active=true;setState(previous=>({key,data:previous.key===key?previous.data:null,error:null,loading:true}));if(!tenantId||!companyId){setState({key,data:null,error:'Empresa pessoal não disponível.',loading:false});return;}
- void readPlans(tenantId,companyId,month).then(async plans=>{
+ void Promise.all([readPlans(tenantId,companyId,month),readNames(tenantId,companyId)]).then(async ([plans,names])=>{
   if(!active)return;
-  setState({key,data:{...plans,paidIncome:null,paidExpense:null},error:null,loading:false});
-  if(!plans.count)return;
-  try{const [income,expense]=await Promise.all([loadPersonalMonthlyMovements(tenantId,companyId,month,'income'),loadPersonalMonthlyMovements(tenantId,companyId,month,'expense')]);const totals=summarizePersonalBudget(income,expense);if(active)setState({key,data:{...plans,paidIncome:totals.income,paidExpense:totals.expense},error:null,loading:false});}catch{ /* Saved budget remains visible if actuals cannot be loaded. */ }
+  const totals=sumSavedPersonalBudget(plans);
+  setState(previous=>({key,data:{...totals,plans,names,rows:previous.key===key?previous.data?.rows??null:null},error:null,loading:totals.count>0}));
+  if(!totals.count)return;
+  try{const rows=await loadPersonalMonthlyMovements(tenantId,companyId,month,'expense');if(active)setState({key,data:{...totals,plans,names,rows},error:null,loading:false});}catch(e){if(active)setState({key,data:{...totals,plans,names,rows:null},error:e instanceof Error?e.message:'Não foi possível consultar os lançamentos.',loading:false});}
  }).catch(e=>{if(active)setState(previous=>({key,data:previous.key===key?previous.data:null,error:e instanceof Error?e.message:'Não foi possível consultar o orçamento.',loading:false}));});
  return()=>{active=false;};
  },[tenantId,companyId,month,key,refreshToken]);
  const data=state.key===key?state.data:null;const error=state.key===key?state.error:null;
+ const groups=data?groupSavedExpenseBudget(data.plans,data.names,data.rows??[]):[];
+ const selected=groups.find(g=>g.id===detail);
+ const selectedRows=selected?.rows;
+ useEffect(()=>{let active=true;setMetadata({labels:{},error:null,loading:!!detail});if(!detail||!tenantId||!companyId||!selectedRows?.length){setMetadata({labels:{},error:null,loading:false});return;}void loadBudgetPaymentDetails(tenantId,companyId,selectedRows).then(labels=>{if(active)setMetadata({labels,error:null,loading:false});}).catch(e=>{if(active)setMetadata({labels:{},error:e instanceof Error?e.message:'Não foi possível identificar a forma de pagamento.',loading:false});});return()=>{active=false;};},[tenantId,companyId,detail,data]); 
  const open=()=>onOpen('/orcamento?companyId='+encodeURIComponent(companyId??'')+'&competence='+encodeURIComponent(month));
  const label=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
- return <Card title="Orçamento do mês" actions={<Button size="sm" onClick={open}>{data?.count?'Ver / editar orçamento':'＋ Definir orçamento'}</Button>}>
-  <div className="personal-home-budget"><span className="personal-home-budget__month">{label}</span>
-  {error&&<Feedback tone="danger" title="Não foi possível atualizar o orçamento" message={error}/>}
-  {!data&&!error?<LoadingState label="Consultando orçamento…"/>:data?.count===0?<p className="ui-muted">Nenhum orçamento criado nesta competência.</p>:data&&<><div className="personal-home-budget__grid">
-  <div><small>Receitas orçadas</small><strong>{money(data.income)}</strong><span>Recebido: {data.paidIncome===null?'—':money(data.paidIncome)}</span></div>
-  <div><small>Despesas orçadas</small><strong>{money(data.expense)}</strong><span>Pago: {data.paidExpense===null?'—':money(data.paidExpense)}</span></div></div>
-  <div className="personal-home-budget__result"><span>Resultado orçado</span><strong className={data.income-data.expense<0?'is-danger':'is-success'}>{money(data.income-data.expense)}</strong></div>
-  {data.paidExpense!==null&&data.expense>0&&<><progress max={100} value={Math.min(100,data.paidExpense/data.expense*100)} aria-label="Orçamento de despesas realizado"/><small>{money(data.expense-data.paidExpense)} de saldo no orçamento de despesas</small></>}
-  {state.loading&&<small>Atualizando…</small>}</>}
-  </div>
+ const paid=data?.rows?.reduce((n,r)=>n+r.paidCents,0)??0;
+ return <Card title="Orçamento do mês" actions={<Button size="sm" variant="secondary" onClick={open}>{data?.count?'Editar orçamento':'＋ Definir orçamento'}</Button>}>
+ <div className="personal-home-budget"><span className="personal-home-budget__month">{label}</span>
+ {error&&<Feedback tone="danger" title="Não foi possível atualizar o orçamento" message={error}/>}
+ {!data&&!error?<LoadingState label="Consultando orçamento…"/>:data?.count===0?<p className="ui-muted">Nenhum orçamento criado nesta competência.</p>:data&&<>
+ <button type="button" className="personal-home-budget__toggle" aria-expanded={expanded} onClick={()=>{setExpanded(v=>!v);setFull(false);}}><span><strong>Orçamento de despesas</strong><small>{data.rows?'Gasto (pago) '+amount(paid):'Consultar categorias'}</small></span><span><strong>{money(data.expense)}</strong><small>{expanded?'Recolher':'Ver categorias'} {expanded?'⌃':'⌄'}</small></span></button>
+ {expanded&&<div className="personal-home-budget__categories">{state.loading&&!data.rows?<LoadingState label="Carregando categorias…"/>:null}{(full?groups:groups.slice(0,6)).map(g=>{const budget=g.budgetCents;const balance=budget===null?null:budget-g.paidCents;const used=budget&&budget>0?g.paidCents/budget*100:0;return <button type="button" key={g.id} className="personal-home-budget__category" onClick={()=>setDetail(g.id)}><span className="personal-home-budget__icon" aria-hidden="true">{categoryIcon(g.name)}</span><span className="personal-home-budget__category-content"><span className="personal-home-budget__category-title"><strong>{g.name}</strong><strong>{budget===null?'Sem orçamento':amount(budget)}</strong></span><small>Gasto {data.rows?amount(g.paidCents):'—'}</small><small className={balance!==null&&balance<0?'is-danger':''}>Saldo {data.rows&&balance!==null?amount(balance):'—'}{data.rows&&budget!==null&&budget>0?' · '+percent(used)+' consumido':''}</small>{data.rows&&budget!==null&&budget>0&&<progress max={100} value={Math.min(100,Math.max(0,used))} aria-label={percent(used)+' consumido'}/>}</span></button>;})}{groups.length>6&&<Button variant="secondary" onClick={()=>setFull(v=>!v)}>{full?'Mostrar resumo ↑':'Abrir orçamento completo →'}</Button>}</div>}
+ </>}
+ </div>
+ <Dialog open={!!selected} title={selected?.name??'Categoria'} description={label+' · Todos os lançamentos da categoria'} onClose={()=>setDetail(null)}>{selected&&<div className="personal-home-budget__detail"><div className="personal-home-budget__totals"><div><small>Orçado</small><strong>{selected.budgetCents===null?'—':amount(selected.budgetCents)}</strong></div><div><small>Total previsto</small><strong>{data?.rows?amount(selected.plannedCents):'—'}</strong></div><div><small>Pago</small><strong>{data?.rows?amount(selected.paidCents):'—'}</strong></div><div><small>Pendente</small><strong>{data?.rows?amount(Math.max(0,selected.plannedCents-selected.paidCents)):'—'}</strong></div></div>
+ {metadata.loading&&<small>Identificando contas e cartões…</small>}{metadata.error&&<Feedback tone="danger" title="Forma de pagamento indisponível" message={metadata.error}/>}
+ {!data?.rows?<p className="ui-muted">Lançamentos ainda não disponíveis.</p>:selected.rows.length===0?<p className="ui-muted">Nenhum lançamento neste mês.</p>:selected.rows.map(row=><div className="personal-home-budget__movement" key={row.id}><div><strong>{row.description}{(row.installmentCount??0)>1?' · '+row.installmentNumber+'/'+row.installmentCount:''}</strong><small>{row.dueDate.split('-').reverse().join('/')} · {metadata.labels[row.id]??row.source}</small><small>{row.paidCents>=row.plannedCents?'Pago':row.paidCents>0?'Parcial · Pago '+amount(row.paidCents):'Pendente'}</small></div><strong>{amount(row.plannedCents)}</strong></div>)}
+ {data?.rows&&<div className="personal-home-budget__result"><span>{selected.rows.length} lançamento(s) · Total</span><strong>{amount(selected.plannedCents)}</strong></div>}</div>}</Dialog>
  </Card>;
 }
