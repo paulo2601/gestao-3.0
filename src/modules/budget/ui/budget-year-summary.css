@@ -1,0 +1,6 @@
+.budget-year-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:16px}
+.budget-year-total{border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc;color:#1e3a8a}
+.budget-year-total strong{display:block;margin-top:4px}
+.budget-year-total.is-negative,.budget-year-negative{color:#b91c1c}
+.budget-year-scroll{max-width:100%;overflow-x:auto}
+.budget-year-summary--wide{min-width:760px}
