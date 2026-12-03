@@ -11,6 +11,7 @@ import financeSource from '../../modules/finance/ui/FinancePage.tsx?raw';
 import monthlyAccountsSource from '../../modules/finance/ui/MonthlyAccountsPage.tsx?raw';
 import quickEntrySource from '../../modules/finance/ui/QuickEntryDialog.tsx?raw';
 import homeSource from '../../modules/home/ui/HomePage.tsx?raw';
+import personalCategorySource from '../../modules/home/ui/PersonalMonthlyCategoryChart.tsx?raw';
 import hrSource from '../../modules/hr/ui/HrBudgetPage.tsx?raw';
 import loginSource from '../../modules/platform/ui/LoginPage.tsx?raw';
 import authGatewaySource from '../../modules/platform/infrastructure/SupabaseAuthGateway.ts?raw';
@@ -123,7 +124,11 @@ describe('Personal home dashboard regression', () => {
   it('keeps the approved overview blocks and category breakdown', () => {
     expect(homeSource).toContain('personal-home-kpis');
     expect(homeSource).toContain('home-balance-card');
-    expect(homeSource).toContain('Despesas previstas por categoria');
+    expect(homeSource).toContain('<PersonalMonthlyCategoryChart companies={companies} refreshToken={orderRefreshToken}/>');
+    expect(personalCategorySource).toContain('Despesas por categoria');
+    expect(personalCategorySource).toContain('monthly-category-approved');
+    expect(personalCategorySource).toContain('monthly-category-donut');
+    expect(personalCategorySource).toContain('monthly-category-list');
     expect(homeSource).toContain('home-personal-summary-row');
     expect(homeSource).toContain('personal-home-actions');
     expect(homeSource).toContain('home-credit-row');
@@ -132,10 +137,20 @@ describe('Personal home dashboard regression', () => {
 
   it('renders the balance chart before the category donut in the personal overview', () => {
     const chartPosition = homeSource.indexOf('<Card className="home-balance-card">');
-    const categoryPosition = homeSource.indexOf('{PERSONAL_APP&&<div className="personal-home-category">}');
+    const categoryPosition = homeSource.indexOf('{PERSONAL_APP&&<PersonalMonthlyCategoryChart');
     expect(chartPosition).toBeGreaterThan(-1);
-    expect(homeSource.indexOf('className="personal-home-category"', chartPosition)).toBeGreaterThan(chartPosition);
-    expect(categoryPosition).toBe(-1);
+    expect(categoryPosition).toBeGreaterThan(chartPosition);
+    expect(homeSource).not.toContain('className="personal-home-category"');
+  });
+
+  it('keeps the approved monthly filters and category drilldown in the extracted component', () => {
+    expect(personalCategorySource).toContain('type="month"');
+    expect(personalCategorySource).toContain("label:'Todas'");
+    expect(personalCategorySource).toContain("label:'Pagas'");
+    expect(personalCategorySource).toContain("label:'Pendentes'");
+    expect(personalCategorySource).toContain('onClick={()=>setDetail(g.name)}');
+    expect(personalCategorySource).toContain('<Dialog open={!!selected&&!state.loading}');
+    expect(personalCategorySource).toContain(".gte('due_date',from).lt('due_date',to)");
   });
 
   it('refreshes the same cache key used by the overview hook', () => {
