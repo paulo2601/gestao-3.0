@@ -45,7 +45,7 @@ export function PersonalHomeBudgetCard({companies,month,refreshToken,onOpen}:{co
  const selected=groups.find(g=>g.id===detail);
  const selectedRows=selected?.rows;
  useEffect(()=>{let active=true;setMetadata({labels:{},error:null,loading:!!detail});if(!detail||!tenantId||!companyId||!selectedRows?.length){setMetadata({labels:{},error:null,loading:false});return;}void loadBudgetPaymentDetails(tenantId,companyId,selectedRows).then(labels=>{if(active)setMetadata({labels,error:null,loading:false});}).catch(e=>{if(active)setMetadata({labels:{},error:e instanceof Error?e.message:'Não foi possível identificar a forma de pagamento.',loading:false});});return()=>{active=false;};},[tenantId,companyId,detail,data]); 
- const open=()=>onOpen('/orcamento?companyId='+encodeURIComponent(companyId??'')+'&competence='+encodeURIComponent(month));
+ const open=()=>onOpen('/orcamento?companyId='+encodeURIComponent(companyId??'')+'&competence='+encodeURIComponent(month)+(data?.count?'&mode=edit':''));
  const label=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
  const paid=data?.rows?.reduce((n,r)=>n+r.paidCents,0)??0;
  return <Card title="Orçamento do mês" actions={<Button size="sm" variant="secondary" onClick={open}>{data?.count?'Editar orçamento':'＋ Definir orçamento'}</Button>}>
