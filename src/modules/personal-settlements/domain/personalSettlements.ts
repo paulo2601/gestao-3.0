@@ -22,6 +22,8 @@ export interface PersonalSettlementItem {
   amount: number;
   notes: string | null;
   financialAccountId: string | null;
+  cardId?: string | null;
+  cardInstallments?: number;
 }
 
 export interface PersonalSettlementMovement {
@@ -40,11 +42,14 @@ export interface PersonalSettlementAccount {
   currentBalance: number;
 }
 
+export interface PersonalSettlementCard { id: string; name: string; }
+
 export interface PersonalSettlementsSnapshot {
   settlements: readonly PersonalSettlement[];
   items: readonly PersonalSettlementItem[];
   movements: readonly PersonalSettlementMovement[];
   accounts: readonly PersonalSettlementAccount[];
+  cards?: readonly PersonalSettlementCard[];
 }
 
 export interface PersonalSettlementScope { tenantId: string; companyId: string; }
@@ -58,6 +63,9 @@ export interface NewPersonalSettlement {
   amount: number;
   notes: string;
   accountId: string | null;
+  cardId?: string | null;
+  cardInstallments?: number;
+  requestId?: string;
 }
 
 export interface PersonalSettlementItemInput {
@@ -67,6 +75,10 @@ export interface PersonalSettlementItemInput {
   amount: number;
   notes: string;
   accountId: string | null;
+  cardId?: string | null;
+  cardInstallments?: number;
+  requestId?: string;
+  cardScope?: PersonalSettlementScope;
 }
 
 export interface PersonalSettlementMovementInput {
