@@ -11,7 +11,7 @@ type QueryPage<T>={data:T[]|null;error:{message:string}|null};
 async function pages<T>(query:(start:number,end:number)=>PromiseLike<QueryPage<T>>):Promise<T[]>{
  const rows:T[]=[];for(let offset=0;;offset+=500){const {data,error}=await query(offset,offset+499);if(error)throw new Error(error.message);rows.push(...(data??[]));if(!data||data.length<500)return rows;}
 }
-export async function loadPersonalMonthlyMovements(tenantId:string,companyId:string,month:string,flow:'income'|'expense'='expense'):Promise<MonthlyExpense[]>{
+export async function loadPersonalMonthlyMovements(tenantId:string,companyId:string,month:string,flow:'income'|'expense'='expense',budgetMode=false):Promise<MonthlyExpense[]>{
  const client=getSupabaseClient();const from=month+'-01',to=nextMonth(month);
  const [items,forecasts,categories,rules,installments,statements]=await Promise.all([
   pages<MonthlyRow>((a,b)=>client.from('finance_monthly_items').select('item_id,parent_id,installment_number,installment_count,source_kind,description,due_date,category_id,planned_amount,realized_amount,payment_status').eq('tenant_id',tenantId).eq('company_id',companyId).eq('entry_type',flow).gte('due_date',from).lt('due_date',to).order('item_id').range(a,b).returns<MonthlyRow[]>()),
@@ -22,11 +22,13 @@ export async function loadPersonalMonthlyMovements(tenantId:string,companyId:str
   pages<StatementRow>((a,b)=>client.from('credit_card_statement_balances').select('card_id,statement_month,statement_amount,paid_amount').eq('tenant_id',tenantId).eq('company_id',companyId).gte('statement_month',from).lt('statement_month',to).order('card_id').order('statement_month').range(a,b).returns<StatementRow[]>())
  ]);
  const names=new Map(categories.map(c=>[c.id,c.name.trim()]));const category=(id:string|null|undefined)=>id?names.get(id)||'Sem categoria':'Sem categoria';
+ const marketIds=categories.filter(c=>c.name.trim().toUpperCase()==='MERCADO').map(c=>c.id);
+ const marketPurchases=budgetMode&&flow==='expense'&&marketIds.length?await pages<{id:string;description:string;purchase_date:string;category_id:string;total_amount:number|string}>((a,b)=>client.from('card_transactions').select('id,description,purchase_date,category_id,total_amount').eq('tenant_id',tenantId).eq('company_id',companyId).in('category_id',marketIds).gte('purchase_date',from).lt('purchase_date',to).or('is_third_party_purchase.is.null,is_third_party_purchase.eq.false').order('id').range(a,b)): [];
  const ruleCategories=new Map(rules.map(r=>[r.id,r.category_id]));const byItem=new Map(installments.map(i=>[i.id,i]));const byStatement=new Map(statements.map(s=>[s.card_id+':'+s.statement_month,s]));
- return [...items.map((row):MonthlyExpense=>{
+ return [...items.filter(row=>!(budgetMode&&flow==='expense'&&row.source_kind==='card_installment'&&marketIds.includes(row.category_id??''))).map((row):MonthlyExpense=>{
   const planned=cents(row.planned_amount);const card=row.source_kind==='card_installment';let paid=plannedPaid(planned,row.payment_status,cents(row.realized_amount));
   if(card){const item=byItem.get(row.item_id);const statement=item?byStatement.get(item.card_id+':'+item.statement_month):undefined;paid=row.payment_status==='paid'?planned:statement?proportionalPaid(planned,cents(statement.statement_amount),cents(statement.paid_amount)):0;}
   return {id:row.source_kind+':'+row.item_id,description:row.description,dueDate:row.due_date,category:category(row.category_id),categoryId:row.category_id,parentId:row.parent_id,installmentNumber:row.installment_number,installmentCount:row.installment_count,source:card?'Cartão':'Conta',plannedCents:planned,paidCents:paid};
- }),...forecasts.map((row):MonthlyExpense=>({id:row.item_key,description:row.description,dueDate:row.due_date,category:category(ruleCategories.get(row.item_key.split(':')[1]??'')),categoryId:ruleCategories.get(row.item_key.split(':')[1]??'')??null,source:'Recorrência prevista',plannedCents:cents(row.amount),paidCents:0}))];
+ }),...marketPurchases.map((row):MonthlyExpense=>({id:'card_purchase:'+row.id,parentId:row.id,description:row.description,dueDate:row.purchase_date,category:category(row.category_id),categoryId:row.category_id,source:'Cartão · compra realizada',plannedCents:cents(row.total_amount),paidCents:cents(row.total_amount)})),...forecasts.map((row):MonthlyExpense=>({id:row.item_key,description:row.description,dueDate:row.due_date,category:category(ruleCategories.get(row.item_key.split(':')[1]??'')),categoryId:ruleCategories.get(row.item_key.split(':')[1]??'')??null,source:'Recorrência prevista',plannedCents:cents(row.amount),paidCents:0}))];
 }
 
