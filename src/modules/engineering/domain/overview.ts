@@ -1,5 +1,6 @@
 export interface EngineeringContractSummary {
   contractId: string;
+  workId?: string;
   companyId: string;
   contractNumber: string;
   workName: string;
@@ -13,6 +14,8 @@ export interface EngineeringContractSummary {
 
 export interface EngineeringMeasurementSummary {
   measurementId: string;
+  contractId?: string;
+  companyId?: string;
   competence: string;
   status: string;
   grossAmount: number;
@@ -37,6 +40,7 @@ export interface EngineeringAddendumSummary {
 
 export interface EngineeringProvisionalSummary {
   id: string;
+  workId?: string | null;
   companyId: string;
   provisionalNumber: string;
   title: string | null;
