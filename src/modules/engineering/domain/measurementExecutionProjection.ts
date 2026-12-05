@@ -31,13 +31,13 @@ export function deriveExecutionProjection(
   const rank=new Map(services.map((service,index)=>[`${service.targetKind}:${service.targetId}`,index]));
   return model.lines
     .filter(line => line.measurementId === measurementId && line.measuredQuantity > 0)
-    .map(line => {
+    .map((line): ExecutionProjectionItem => {
       const service = services.find(item =>
         item.targetKind === line.targetKind && item.targetId === line.targetId
       );
       const origin = model.origins.find(origin => origin.services.some(item => item.targetKind === line.targetKind && item.targetId === line.targetId));
       const description = line.manualDescription ?? service?.description ?? 'Serviço da medição';
-      const unitKind = /hall|escadaria|área comum/i.test(description) ? 'hall' : /^\d{3,4}$/.test(line.reference ?? '') ? 'apartamento' : 'unidade';
+      const unitKind: ExecutionProjectionItem['unitKind'] = /hall|escadaria|área comum/i.test(description) ? 'hall' : /^\d{3,4}$/.test(line.reference ?? '') ? 'apartamento' : 'unidade';
       const quantity = line.measuredQuantity;
       const unitPrice = line.unitPriceSnapshot;
       return {
