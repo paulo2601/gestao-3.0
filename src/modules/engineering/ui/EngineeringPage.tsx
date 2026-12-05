@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { EngineeringContractSummary, EngineeringOverview } from '../domain/overview';
@@ -25,7 +25,7 @@ import './engineering-parity-measurement.css';
 import './engineering-parity-closing.css';
 import './engineering-parity-production.css';
 
-interface EngineeringPageProps { companies: readonly CompanySummary[]; initialCompanyId?: string; }
+interface EngineeringPageProps { companies: readonly CompanySummary[]; initialCompanyId?: string; renderDashboard?: (data:EngineeringOverview)=>ReactNode; }
 type ContractPageSection=EngineeringContractSection;
 type ContractNavItem={id:ContractPageSection;label:string;icon:string};
 
@@ -43,7 +43,7 @@ const primarySections:ContractNavItem[]=[
   {id:'saldo-contrato',label:'Saldo do contrato',icon:'▧'},
 ];
 
-export function EngineeringPage({companies,initialCompanyId}:EngineeringPageProps){
+export function EngineeringPage({companies,initialCompanyId,renderDashboard}:EngineeringPageProps){
   const location=useLocation();
   const [searchParams]=useSearchParams();
   const productionFocus=location.pathname==='/producao'||searchParams.get('area')==='producao';
@@ -88,17 +88,18 @@ export function EngineeringPage({companies,initialCompanyId}:EngineeringPageProp
       {!productionFocus&&<div className="engineering-header-actions"><Button onClick={()=>setCreateOpen(true)} disabled={engineeringCompanies.length===0}>＋ Novo contrato</Button></div>}
     </header>
 
+    {renderDashboard?.(data)}
     <section className="engineering-contracts-reference" aria-label="Contratos">
       <div className="engineering-parity-summaryline" aria-label="Resumo da carteira">
         <span><strong>{data.contracts.length}</strong> contrato(s)</span>
         <span><strong>{data.addenda.length}</strong> aditivo(s)</span>
         <span><strong>{filteredContracts.length}</strong> no filtro atual</span>
       </div>
-      <div className="engineering-contracts-reference__kpis engineering-parity-kpis">
+      {!renderDashboard&&<div className="engineering-contracts-reference__kpis engineering-parity-kpis">
         <Card className="engineering-contract-stat engineering-contract-stat--contracted" title="Contratado"><strong>{currency.format(contractUpdatedTotal)}</strong><span>Valor vigente</span></Card>
         <Card className="engineering-contract-stat engineering-contract-stat--measured" title="Medido"><strong>{currency.format(contractMeasuredTotal)}</strong><span>{contractMeasuredPercent.toFixed(1)}% executado</span></Card>
         <Card className="engineering-contract-stat engineering-contract-stat--balance" title="Saldo"><strong>{currency.format(contractBalanceTotal)}</strong><span>A executar</span></Card>
-      </div>
+      </div>}
       <div className="engineering-parity-tools">
         <Input label="Buscar" value={contractSearch} onChange={event=>setContractSearch(event.target.value)} placeholder="Obra, cliente ou contrato"/>
         <Select label="Status" value={contractStatus} onChange={event=>setContractStatus(event.target.value)} options={[{value:'all',label:'Todos'},...contractStatuses.map(status=>({value:status,label:statusLabel(status)}))]}/>
