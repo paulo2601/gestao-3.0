@@ -34,7 +34,7 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
  const [kind,setKind]=useState<HrPaymentKind>('net_salary'),[contractId,setContractId]=useState(''),[reference,setReference]=useState('1'),[amount,setAmount]=useState(0),[dueDate,setDueDate]=useState(''),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState<{tone:'success'|'danger';message:string}|null>(null);
  const [preview,setPreview]=useState<Preview|null>(null),[loadingPreview,setLoadingPreview]=useState(false),[previewError,setPreviewError]=useState(''),[firstAmount,setFirstAmount]=useState<number|null>(null),[extraBase,setExtraBase]=useState(0),[confirmed,setConfirmed]=useState(false),[edited,setEdited]=useState(false);
  const year=Number(competence.slice(0,4));
- const list=kind==='termination'?employees.filter(e=>e.terminatedOn):kind==='thirteenth'?employees.filter(e=>e.contractStatus==='active'&&e.employmentType==='clt'):employees;
+ const list=kind==='termination'?employees.filter(e=>e.terminatedOn):kind==='thirteenth'?employees.filter(e=>e.contractStatus==='active'&&e.employmentType==='clt'&&!e.terminatedOn&&e.hiredOn<=dateIso(new Date(Date.UTC(year,Number(competence.slice(5,7)),0)))).sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR')):employees;
  const employee=list.find(e=>e.employmentContractId===contractId);
  const tenantId=employee?.tenantId??'',companyId=employee?.companyId??'',hiredOn=employee?.hiredOn??'',terminatedOn=employee?.terminatedOn??null;
  const key=kind+':'+contractId+':'+competence+':'+reference;
@@ -67,16 +67,20 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
  const estimated=canEstimate?Math.max(0,reference==='1'?cents(gross/2):cents(gross-(firstAmount??0)-inss-irrf)):null;
  const finalAmount=kind==='thirteenth'&&!edited?(current?.currentRegistered??estimated??0):amount;
  const unavailable=kind==='thirteenth'&&(loadingPreview||!current||!confirmed||current.currentRegistered!==null||(reference==='2'&&firstAmount===null));
- const nextIndex=list.findIndex(e=>e.employmentContractId===contractId)+1;
+ const currentIndex=list.findIndex(e=>e.employmentContractId===contractId);
+ const nextIndex=currentIndex+1;
+ const hasNext=nextIndex<list.length;
  const selectEmployee=(id:string)=>{setContractId(id);setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);};
- async function approve(next=false){
+ async function approve(){
   if(!employee||!dueDate||finalAmount<=0||unavailable||(kind==='vacation'&&!reference)){setFeedback({tone:'danger',message:'Confira o colaborador, o recibo, o valor líquido e o vencimento.'});return;}
   setBusy(true);setFeedback(null);
   try{
    await approveHrPayment({tenantId:employee.tenantId,companyId:employee.companyId,contractId:employee.employmentContractId,month:competence,kind,reference:kind==='vacation'||kind==='thirteenth'?reference:'',amount:cents(finalAmount),dueDate});
-   setFeedback({tone:'success',message:'Conta a pagar registrada com sucesso.'});
-   if(kind==='thirteenth'&&current){setPreview({...current,currentRegistered:cents(finalAmount),firstRegistered:reference==='1'?cents(finalAmount):current.firstRegistered});if(next&&nextIndex<list.length)selectEmployee(list[nextIndex]!.employmentContractId);}
-   else{setAmount(0);setDueDate('');onChanged();}
+   if(kind==='thirteenth'&&current){
+    setPreview({...current,currentRegistered:cents(finalAmount),firstRegistered:reference==='1'?cents(finalAmount):current.firstRegistered});
+    if(hasNext){selectEmployee(list[nextIndex]!.employmentContractId);setFeedback({tone:'success',message:employee.fullName+' · '+money.format(finalAmount)+' registrado. Confira o próximo colaborador.'});}
+    else setFeedback({tone:'success',message:employee.fullName+' · '+money.format(finalAmount)+' registrado. Último colaborador da lista; confira eventuais pendências anteriores.'});
+   }else{setFeedback({tone:'success',message:'Conta a pagar registrada com sucesso.'});setAmount(0);setDueDate('');onChanged();}
   }catch(e){setFeedback({tone:'danger',message:e instanceof Error?e.message:'Não foi possível gerar o título.'});}finally{setBusy(false);}
  }
  const grid={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,210px),1fr))',gap:8};
@@ -113,8 +117,9 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
   </div>
   {feedback&&<Feedback tone={feedback.tone} title="Integração financeira" message={feedback.message}/>}
   <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-   <Button disabled={!employee||!dueDate||finalAmount<=0||busy||unavailable} loading={busy} onClick={()=>void approve()}>Confirmar e gerar conta a pagar</Button>
-   {kind==='thirteenth'&&employee&&nextIndex<list.length&&<Button variant="secondary" disabled={busy||(!current?.currentRegistered&&(!dueDate||finalAmount<=0||unavailable))} onClick={()=>{if(current?.currentRegistered!=null)selectEmployee(list[nextIndex]!.employmentContractId);else void approve(true);}}>{current?.currentRegistered!=null?'Próximo colaborador':'Salvar e próximo'}</Button>}
+   {kind==='thirteenth'&&employee&&<Button size="sm" variant="secondary" disabled={busy||currentIndex<=0} onClick={()=>selectEmployee(list[currentIndex-1]!.employmentContractId)}>Anterior</Button>}
+   {kind==='thirteenth'&&current?.currentRegistered!=null?<Button disabled={busy||!hasNext} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>{hasNext?'Próximo colaborador':'Último colaborador'}</Button>:<Button disabled={!employee||!dueDate||finalAmount<=0||busy||unavailable} loading={busy} onClick={()=>void approve()}>{kind==='thirteenth'?(hasNext?'Confirmar, gerar conta a pagar e próximo':'Confirmar e gerar conta a pagar'):'Confirmar e gerar conta a pagar'}</Button>}
+   {kind==='thirteenth'&&employee&&hasNext&&current?.currentRegistered==null&&<Button size="sm" variant="secondary" disabled={busy} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>Pular por agora</Button>}
   </div>
  </div></Card>;
 }
