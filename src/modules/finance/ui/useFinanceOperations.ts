@@ -67,7 +67,7 @@ export function useFinanceOperations(scope: CompanyScope, mode: 'full' | 'quick'
         const [categories, costCenters, accounts, cards] = await Promise.all([
           repositories.registries.listCategories(scope),
           repositories.registries.listCostCenters(scope),
-          repositories.registries.listTenantAccounts(scope.tenantId),
+          repositories.registries.listAccounts(scope),
           repositories.cards.listCards(scope),
         ]);
         const references = { categories, costCenters, accounts, cards, cardInstallments: [], statements: [], installmentBalances: [], transfers: [], recurrences: [] };
@@ -77,7 +77,7 @@ export function useFinanceOperations(scope: CompanyScope, mode: 'full' | 'quick'
       const [categories, costCenters, accounts, cards, cardInstallments, statements, installmentBalances, transfers, recurrences] = await Promise.all([
         repositories.registries.listCategories(scope),
         repositories.registries.listCostCenters(scope),
-        repositories.registries.listTenantAccounts(scope.tenantId),
+        repositories.registries.listAccounts(scope),
         repositories.cards.listCards(scope),
         repositories.cards.listInstallments(scope),
         repositories.cards.listStatements(scope),
