@@ -54,7 +54,7 @@ export function EngineeringServiceControl({contracts,companies}:Props){
    const main=items.filter(item=>item.category!=='Reserva');
    const weights=main.map(item=>Math.max(0,item.contractedQuantity-control.entries.filter(e=>e.itemId===item.id).reduce((sum,e)=>sum+e.executedQuantity,0))*Math.max(0,item.unitPrice));
    const totalWeight=weights.reduce((sum,n)=>sum+n,0);const initial=available;
-   main.forEach((item,index)=>{const share=index===main.length-1?available:Math.min(available,totalWeight>0?Math.round(initial*weights[index]/totalWeight):0);result.set(item.id,share/100);available-=share;});
+   main.forEach((item,index)=>{const share=index===main.length-1?available:Math.min(available,totalWeight>0?Math.round(initial*(weights[index]??0)/totalWeight):0);result.set(item.id,share/100);available-=share;});
   }
   return result;
  },[control]);
