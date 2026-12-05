@@ -243,3 +243,61 @@
  .hr-monthly__metrics .ui-card{min-width:0}
  .hr-monthly__metric-value{font-size:20px}
 }
+
+
+/* RH — densidade compacta, inclusive em janela dividida; não altera o zoom global. */
+.app-page.app-page--hr{padding-top:8px}
+.hr-workspace.hr-workspace{gap:8px;min-width:0}
+.hr-workspace>.hr-workspace__hero.ui-card{padding:0!important;min-height:0;border-radius:10px!important;box-shadow:none!important}
+.hr-workspace>.hr-workspace__hero .ui-card__header{display:flex;flex-direction:row;align-items:center;justify-content:space-between;min-height:0;padding:6px 10px!important;gap:8px}
+.hr-workspace>.hr-workspace__hero .ui-card__title{margin:0;font-size:1.15rem!important;line-height:1.2}
+.hr-workspace>.hr-workspace__hero .ui-card__content:empty{display:none!important;padding:0!important}
+.hr-workspace>.hr-workspace__hero .ui-card__actions .ui-button{min-height:34px;padding:5px 10px;font-size:.78rem;box-shadow:none;border-radius:8px}
+.hr-workspace>.hr-workspace__tabs{gap:5px!important;padding:2px 0 5px!important;margin:0;scrollbar-width:thin}
+.hr-workspace>.hr-workspace__tabs button{min-height:36px!important;padding:0 9px;border-radius:8px!important;font-size:.76rem;gap:5px;box-shadow:none!important}
+.hr-workspace>.hr-workspace__tabs button svg{width:15px;height:15px;flex-shrink:0}
+.hr-workspace>.hr-workspace__content{gap:8px;min-width:0}
+.hr-workspace .hr-approved-dashboard{gap:8px;padding-bottom:12px}
+.hr-workspace .hr-approved-intro{padding:7px 10px;border-radius:9px;gap:6px;box-shadow:none}
+.hr-workspace .hr-approved-intro h2{font-size:1rem;line-height:1.2}
+.hr-workspace .hr-approved-intro p{margin:2px 0 0;font-size:.76rem;line-height:1.25}
+.hr-workspace .hr-approved-intro>.ui-button{display:none}
+.hr-workspace .hr-approved-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hr-workspace .hr-approved-kpi{min-height:78px;min-width:0;gap:4px;padding:9px;border-radius:10px}
+.hr-workspace .hr-approved-kpi svg{width:19px;height:19px}
+.hr-workspace .hr-approved-kpi strong{font-size:1.35rem;line-height:1.05}
+.hr-workspace .hr-approved-kpi span{font-size:.72rem;line-height:1.2;overflow-wrap:normal}
+.hr-workspace .hr-approved-payroll{padding:12px;gap:10px;border-radius:10px}
+.hr-workspace .hr-approved-payroll>div{gap:8px}
+.hr-workspace .hr-approved-payroll>div+div{padding-left:10px}
+.hr-workspace .hr-approved-payroll svg{width:22px;height:22px}
+.hr-workspace .hr-approved-payroll span{gap:3px;font-size:.78rem;min-width:0}
+.hr-workspace .hr-approved-payroll strong{font-size:clamp(1rem,2vw,1.4rem);line-height:1.15;font-variant-numeric:tabular-nums}
+.hr-workspace .hr-approved-payroll-details{padding:9px;gap:7px;border-radius:10px}
+.hr-workspace .hr-approved-payroll-details span{gap:2px;font-size:.76rem}
+.hr-workspace .hr-approved-panels{gap:8px}
+.hr-workspace .hr-approved-panels>.ui-card,.hr-workspace .hr-approved-dashboard>.ui-card{padding:10px;border-radius:10px}
+.hr-workspace .hr-approved-panels .ui-card__title,.hr-workspace .hr-approved-dashboard>.ui-card .ui-card__title{font-size:.94rem;line-height:1.2}
+.hr-workspace .hr-approved-lines{gap:5px}
+.hr-workspace .hr-approved-lines>div{padding:6px 8px;border-radius:7px;font-size:.8rem}
+.hr-workspace .hr-approved-lines strong{font-size:.9rem}
+.hr-workspace .hr-approved-situation{gap:12px;font-size:.8rem}
+.hr-workspace .hr-approved-donut{width:94px;height:94px}
+.hr-workspace .hr-approved-donut>span{width:60px;height:60px;font-size:20px}
+.hr-workspace .hr-approved-donut small{font-size:10px}
+.hr-workspace .hr-approved-actions{gap:6px}
+.hr-workspace .hr-approved-actions button{padding:9px 6px;font-size:.76rem;border-radius:8px}
+@media (min-width:601px) and (max-width:900px){
+ .hr-workspace .hr-approved-panels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hr-workspace .hr-workspace__form,.hr-workspace .hr-workspace__edit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .hr-workspace .hr-workspace__form>.ui-button,.hr-workspace .hr-workspace__form>.hr-workspace__actions,.hr-workspace .hr-workspace__form>.ui-muted,.hr-workspace .hr-workspace__form>.hr-workspace__file,.hr-workspace .hr-workspace__edit-wide{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .hr-workspace .hr-approved-kpi{padding:7px 5px;gap:3px;min-height:75px}
+ .hr-workspace .hr-approved-kpi span{font-size:.68rem;overflow-wrap:anywhere}
+ .hr-workspace .hr-approved-payroll svg{display:none}
+ .hr-workspace .hr-approved-payroll strong{font-size:1rem}
+ .hr-workspace .hr-approved-panels{grid-template-columns:1fr}
+}
+@media(max-width:350px){.hr-workspace .hr-approved-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.hr-workspace .hr-approved-payroll{grid-template-columns:1fr}.hr-workspace .hr-approved-payroll>div+div{padding:6px 0 0}}
