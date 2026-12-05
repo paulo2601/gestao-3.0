@@ -1,10 +1,86 @@
-import type { HrComplianceRecord } from '../infrastructure/HrWorkspaceService';
-import { Button } from '../../../shared/ui/Button';
-import { Card } from '../../../shared/ui/Card';
-import { Feedback } from '../../../shared/ui/Feedback';
+import {useState} from 'react';
+import {CalendarDays,ClipboardCheck,GraduationCap,ShieldCheck,TriangleAlert,Table2,LayoutGrid,Search} from 'lucide-react';
+import {deleteHrComplianceRecord,updateHrComplianceRecord,type HrComplianceRecord} from '../infrastructure/HrWorkspaceService';
+import {Button} from '../../../shared/ui/Button';
+import {Card} from '../../../shared/ui/Card';
+import {Dialog} from '../../../shared/ui/Dialog';
+import {Feedback} from '../../../shared/ui/Feedback';
+import {Input} from '../../../shared/ui/Input';
+import {Select} from '../../../shared/ui/Select';
+import {localToday,messageFrom,normalizeSearch} from './hrWorkspaceHelpers';
+import './hr-compliance-map.css';
 
-type EmployeeRef={employmentContractId:string;fullName:string};
-export function HrComplianceSection({loading,records,employees,feedback,onNew}:{loading:boolean;records:HrComplianceRecord[];employees:EmployeeRef[];feedback:string|null;onNew:(kind:'aso'|'nr'|'vacation')=>void}){
- return <div className="hr-workspace__content"><Card title="Saúde, segurança e férias"><div className="hr-workspace__segment"><Button variant="secondary" onClick={()=>onNew('aso')}>＋ ASO</Button><Button variant="secondary" onClick={()=>onNew('nr')}>＋ NR / treinamento</Button><Button variant="secondary" onClick={()=>onNew('vacation')}>＋ Férias</Button></div>{feedback&&<Feedback title="Compliance RH" message={feedback} tone={feedback.includes('sucesso')?'success':'danger'}/>} {loading?<p className="ui-muted">Carregando registros...</p>:records.length===0?<div className="hr-workspace__empty">Nenhum registro nesta área.</div>:<div className="hr-workspace__list">{records.map(row=>{const employee=employees.find(item=>item.employmentContractId===row.employmentContractId);return <div className="hr-workspace__employee-row" key={row.id}><div className="hr-workspace__employee-main"><div><strong>{row.title}</strong><span>{employee?.fullName??'Colaborador'} · {row.kind==='vacation'?'Férias':row.kind==='aso'?'ASO':'NR / treinamento'}</span></div><div><strong>{row.startsOn?.split('-').reverse().join('/')??'—'}</strong><span>{row.endsOn?`até ${row.endsOn.split('-').reverse().join('/')}`:row.expiresOn?`vence ${row.expiresOn.split('-').reverse().join('/')}`:'Sem vencimento'}</span></div></div></div>})}</div>}</Card></div>;
+type EmployeeRef={employmentContractId:string;fullName:string;contractStatus:string;companyName:string;costCenterName?:string|null};
+const columns=[{key:'aso',label:'ASO'},{key:'nr06',label:'NR-06'},{key:'nr10',label:'NR-10'},{key:'nr12',label:'NR-12'},{key:'nr18',label:'NR-18'},{key:'nr33',label:'NR-33'},{key:'nr35',label:'NR-35'},{key:'os',label:'Ordem de Serviço'},{key:'vacation',label:'Férias'}] as const;
+type Status='valid'|'soon'|'expired'|'missing'|'review'|'scheduled'|'ongoing'|'completed';
+const statusNames:Record<Status,string>={valid:'Vigente',soon:'A vencer',expired:'Vencido',missing:'Sem cadastro',review:'Revisar',scheduled:'Programadas',ongoing:'Em férias',completed:'Concluídas'};
+const dateText=(date:string|null)=>date?date.split('-').reverse().join('/'):'—';
+function documentKey(r:HrComplianceRecord){
+ if(r.kind==='aso'||r.kind==='vacation')return r.kind;
+ const title=normalizeSearch(r.title).toLowerCase();
+ if(title.includes('ordem de servico')||/^os$/.test(title))return 'os';
+ const match=title.match(/nr[\s-]*0?(6|10|12|18|33|35)\b/);
+ return match?'nr'+match[1]!.padStart(2,'0'):'other';
 }
-
+function statusOf(r:HrComplianceRecord|undefined,today:string,soon:string):Status{
+ if(!r)return 'missing';
+ if(r.kind==='vacation'){
+  if(!r.startsOn||!r.endsOn)return 'review';
+  return r.startsOn>today?'scheduled':r.endsOn<today?'completed':'ongoing';
+ }
+ if(r.status!=='valid'&&r.status!=='expired')return 'review';
+ if(!r.expiresOn||!r.startsOn||r.startsOn>today)return 'review';
+ if(r.status==='expired'||r.expiresOn<today)return 'expired';
+ return r.expiresOn<=soon?'soon':'valid';
+}
+function latest(records:HrComplianceRecord[],key:string){
+ const items=records.filter(r=>documentKey(r)===key);
+ return [...items].sort((a,b)=>(b.startsOn??'').localeCompare(a.startsOn??'')||(b.expiresOn??'').localeCompare(a.expiresOn??'')||a.id.localeCompare(b.id))[0];
+}
+function StatusLabel({status}:{status:Status}){return <span className={'hr-doc-status hr-doc-status--'+status}>{statusNames[status]}</span>}
+type Edit={record:HrComplianceRecord;startsOn:string;expiresOn:string;notes:string};
+export function HrComplianceSection({loading,records,employees,feedback,onNew,onChanged}:{loading:boolean;records:HrComplianceRecord[];employees:EmployeeRef[];feedback:string|null;onNew:(kind:'aso'|'nr'|'vacation')=>void;onChanged:()=>void}){
+ const [view,setView]=useState<'map'|'cards'>('map'),[search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[doc,setDoc]=useState('all'),[work,setWork]=useState(''),[editing,setEditing]=useState<Edit|null>(null),[deleting,setDeleting]=useState<HrComplianceRecord|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState<{tone:'success'|'danger';text:string}|null>(null);
+ const today=localToday(),date=new Date(today+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+30);const soon=date.toISOString().slice(0,10);
+ const active=employees.filter(e=>e.contractStatus==='active').sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR'));
+ const works=[...new Set(active.map(e=>e.costCenterName??'').filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const scoped=active.filter(e=>(!work||e.costCenterName===work)&&normalizeSearch(e.fullName+' '+e.companyName).includes(normalizeSearch(search)));
+ const byEmployee=new Map<string,HrComplianceRecord[]>();
+ for(const r of records){const rows=byEmployee.get(r.employmentContractId)??[];rows.push(r);byEmployee.set(r.employmentContractId,rows);}
+ const entries=scoped.map(e=>({e,cells:columns.map(col=>({col,record:latest(byEmployee.get(e.employmentContractId)??[],col.key)}))}));
+ const allCells=entries.flatMap(row=>row.cells.filter(c=>c.col.key!=='vacation').map(c=>({e:row.e,...c,status:statusOf(c.record,today,soon)})));
+ const registered=allCells.filter(c=>c.record);
+ const counts={aso:registered.filter(c=>c.col.key==='aso'&&['valid','soon'].includes(c.status)).length,soon:registered.filter(c=>c.status==='soon').length,expired:registered.filter(c=>c.status==='expired').length,missing:allCells.filter(c=>c.col.key!=='aso'&&c.status==='missing').length};
+ const visibleColumns=columns.filter(c=>doc==='all'||c.key===doc);
+ const visibleRows=entries.filter(row=>filter==='all'||row.cells.some(c=>(doc==='all'||doc===c.col.key)&&statusOf(c.record,today,soon)===filter));
+ const visibleRecords=scoped.flatMap(e=>(byEmployee.get(e.employmentContractId)??[]).filter(r=>(doc==='all'||documentKey(r)===doc)&&(filter==='all'||statusOf(r,today,soon)===filter)).map(r=>({e,r})));
+ const upcoming=registered.filter(c=>c.status==='soon'&&c.record?.expiresOn).sort((a,b)=>(a.record?.expiresOn??'').localeCompare(b.record?.expiresOn??''));
+ const showHistory=(name:string,key:string)=>{setSearch(name);setDoc(key);setFilter('all');setView('cards');};
+ async function remove(){
+  if(!deleting||busy)return;setBusy(true);setMessage(null);
+  try{await deleteHrComplianceRecord(deleting);setDeleting(null);setMessage({tone:'success',text:'Registro excluído com sucesso.'});onChanged();}catch(error){setMessage({tone:'danger',text:messageFrom(error)});}finally{setBusy(false);}
+ }
+ async function saveEdit(){
+  if(!editing||busy)return;
+  if(!editing.startsOn||!editing.expiresOn||editing.expiresOn<editing.startsOn){setMessage({tone:'danger',text:'Confira as datas de emissão e validade.'});return;}
+  setBusy(true);setMessage(null);
+  try{await updateHrComplianceRecord(editing.record,editing);setEditing(null);setMessage({tone:'success',text:'Registro atualizado com sucesso.'});onChanged();}catch(error){setMessage({tone:'danger',text:messageFrom(error)});}finally{setBusy(false);}
+ }
+ return <div className="hr-compliance"><Card className="hr-compliance-card">
+  <header className="hr-compliance-heading"><div><ShieldCheck size={26}/><div><h2>Saúde, segurança e férias</h2><p>Controle de documentos por colaborador</p></div></div><div className="hr-compliance-buttons"><Button size="sm" onClick={()=>onNew('aso')}>+ ASO</Button><Button size="sm" onClick={()=>onNew('nr')}>+ NR / treinamento</Button><Button size="sm" onClick={()=>onNew('vacation')}>+ Férias</Button></div></header>
+  <div className="hr-compliance-filters"><div className="hr-compliance-search"><Search size={16}/><input aria-label="Buscar colaborador" placeholder="Buscar colaborador..." value={search} onChange={e=>setSearch(e.target.value)}/></div><Select label="Obra" value={work} options={[{value:'',label:'Todas as obras'},...works.map(w=>({value:w,label:w}))]} onChange={e=>setWork(e.target.value)}/><Select label="Documento" value={doc} options={[{value:'all',label:'Todos os documentos'},...columns.map(c=>({value:c.key,label:c.label})),{value:'other',label:'Outros treinamentos'}]} onChange={e=>{setDoc(e.target.value);if(e.target.value==='other')setView('cards');}}/><div className="hr-compliance-switch"><Button size="sm" variant={view==='cards'?'primary':'secondary'} onClick={()=>setView('cards')}><LayoutGrid size={14}/> Cards</Button><Button size="sm" variant={view==='map'?'primary':'secondary'} onClick={()=>{setView('map');if(doc==='other')setDoc('all');}}><Table2 size={14}/> Mapa de documentação</Button></div></div>
+  <div className="hr-compliance-chips">{[{value:'all',label:'Todos'},{value:'soon',label:'A vencer em 30 dias'},{value:'expired',label:'Vencidos'},{value:'missing',label:'Sem cadastro'},{value:'review',label:'Revisar'}].map(c=><Button key={c.value} size="sm" variant={filter===c.value?'primary':'secondary'} onClick={()=>{setFilter(c.value);if(c.value==='missing'){setView('map');if(doc==='other')setDoc('all');}}}>{c.label}</Button>)}</div>
+  <div className="hr-compliance-kpis"><div className="hr-doc-kpi hr-doc-kpi--valid"><ClipboardCheck size={22}/><div><span>ASOs vigentes</span><strong>{counts.aso}</strong></div></div><div className="hr-doc-kpi hr-doc-kpi--soon"><CalendarDays size={22}/><div><span>A vencer em 30 dias</span><strong>{counts.soon}</strong></div></div><div className="hr-doc-kpi hr-doc-kpi--expired"><TriangleAlert size={22}/><div><span>Vencidos</span><strong>{counts.expired}</strong></div></div><div className="hr-doc-kpi hr-doc-kpi--missing"><GraduationCap size={22}/><div><span>Treinamentos sem cadastro</span><strong>{counts.missing}</strong></div></div></div>
+  {feedback&&<Feedback title="RH" message={feedback} tone={feedback.includes('sucesso')?'success':'danger'}/>}
+  {message&&!editing&&!deleting&&<Feedback title="Documentação" message={message.text} tone={message.tone}/>}
+  {loading?<p className="ui-muted">Atualizando documentação...</p>:view==='map'?<>
+    <h3>Mapa de documentação</h3>
+    <div className="hr-compliance-scroll"><table className="hr-compliance-table"><thead><tr><th scope="col">Colaborador</th>{visibleColumns.map(c=><th scope="col" key={c.key}>{c.label}</th>)}</tr></thead><tbody>{visibleRows.map(({e,cells})=><tr key={e.employmentContractId}><th scope="row">{e.fullName}<small>{e.companyName}{e.costCenterName?' · '+e.costCenterName:''}</small></th>{cells.filter(c=>doc==='all'||c.col.key===doc).map(({col,record})=>{const state=statusOf(record,today,soon);return <td key={col.key}><button type="button" className="hr-doc-cell" onClick={()=>showHistory(e.fullName,col.key)}><StatusLabel status={state}/>{record&&<small>{dateText(record.startsOn)}<br/>{record.kind==='vacation'?'até ': 'vence '}{dateText(record.kind==='vacation'?record.endsOn:record.expiresOn)}</small>}</button></td>})}</tr>)}</tbody></table>{!visibleRows.length&&<p className="ui-muted">Nenhum colaborador neste filtro.</p>}</div>
+    <p className="hr-compliance-note">O mapa mostra o último registro de cada tipo. Sem cadastro não significa obrigatoriedade da NR para a função. Férias exibem o período registrado, não o prazo legal de concessão.</p>
+  </>:<><h3>Documentos e histórico</h3><div className="hr-compliance-cards">{visibleRecords.map(({e,r})=><article className="hr-compliance-record" key={r.id}><div className="hr-compliance-record-heading"><div><strong>{e.fullName}</strong><small>{r.title}</small></div><StatusLabel status={statusOf(r,today,soon)}/></div><div className="hr-compliance-record-dates"><div><small>{r.kind==='vacation'?'Início':'Emissão'}</small><strong>{dateText(r.startsOn)}</strong></div><div><small>{r.kind==='vacation'?'Término':'Validade'}</small><strong>{dateText(r.kind==='vacation'?r.endsOn:r.expiresOn)}</strong></div></div>{r.notes&&<small>{r.notes}</small>}{r.kind!=='vacation'&&!r.hasAttachment&&<div className="hr-compliance-buttons"><Button size="sm" variant="secondary" onClick={()=>{setMessage(null);setEditing({record:r,startsOn:r.startsOn??'',expiresOn:r.expiresOn??'',notes:r.notes??''});}}>Editar</Button><Button size="sm" variant="danger" onClick={()=>{setMessage(null);setDeleting(r);}}>Excluir</Button></div>}</article>)}</div>{!visibleRecords.length&&<p className="ui-muted">Nenhum registro neste filtro.</p>}</>}
+  {!loading&&<div className="hr-compliance-upcoming"><h3><CalendarDays size={18}/> Próximos vencimentos</h3>{upcoming.length?upcoming.map(c=><button key={c.e.employmentContractId+c.col.key} type="button" onClick={()=>showHistory(c.e.fullName,c.col.key)}><span>{c.col.label} · {c.e.fullName}</span><strong>{dateText(c.record?.expiresOn??null)}</strong></button>):<p className="ui-muted">Nenhum vencimento nos próximos 30 dias.</p>}</div>}
+ </Card>
+ <Dialog open={!!editing} title="Editar documento" loading={busy} onClose={()=>{if(!busy)setEditing(null);}} onConfirm={()=>void saveEdit()} confirmLabel="Salvar alterações">{editing&&<div className="hr-workspace__edit-grid"><strong className="hr-workspace__edit-wide">{editing.record.title}</strong><Input label="Emissão" type="date" value={editing.startsOn} onChange={e=>setEditing({...editing,startsOn:e.target.value})}/><Input label="Validade" type="date" value={editing.expiresOn} min={editing.startsOn} onChange={e=>setEditing({...editing,expiresOn:e.target.value})}/><Input label="Observações" value={editing.notes} onChange={e=>setEditing({...editing,notes:e.target.value})}/>{message&&<Feedback title="Documento" tone={message.tone} message={message.text}/>}</div>}</Dialog>
+ <Dialog open={!!deleting} title="Excluir documento?" loading={busy} onClose={()=>{if(!busy)setDeleting(null);}} onConfirm={()=>void remove()} confirmLabel="Excluir registro">{deleting&&<><p>{deleting.title} · {employees.find(e=>e.employmentContractId===deleting.employmentContractId)?.fullName} · {dateText(deleting.startsOn)}</p><p>Somente este registro será excluído. Os demais documentos serão preservados.</p>{message&&<Feedback title="Documento" tone={message.tone} message={message.text}/>}</>}</Dialog>
+ </div>;
+}
