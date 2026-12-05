@@ -236,7 +236,7 @@ export async function transferEmployeeCompany(input: {
 }
 
 
-type ComplianceDocumentDbRow={id:string;tenant_id:string;company_id:string;employment_contract_id:string;document_type:string;document_number:string|null;issued_on:string|null;expires_on:string|null;notes:string|null};
+type ComplianceDocumentDbRow={id:string;tenant_id:string;company_id:string;employment_contract_id:string;document_type:string;document_number:string|null;issued_on:string|null;expires_on:string|null;notes:string|null;status:string;file_path:string|null;file_name:string|null};
 type ComplianceOccurrenceDbRow={id:string;tenant_id:string;company_id:string;employment_contract_id:string;occurrence_type:string;starts_on:string;ends_on:string;description:string|null};
 
 export type HrComplianceRecord = {
@@ -250,6 +250,8 @@ export type HrComplianceRecord = {
   endsOn: string | null;
   expiresOn: string | null;
   notes: string | null;
+  status: string;
+  hasAttachment: boolean;
 };
 
 export async function listHrComplianceRecords(scopes: readonly { tenantId: string; companyId: string }[]): Promise<HrComplianceRecord[]> {
@@ -257,13 +259,13 @@ export async function listHrComplianceRecords(scopes: readonly { tenantId: strin
   const client = getSupabaseClient();
   const groups = await Promise.all(scopes.map(async (scope) => {
     const [documents, occurrences] = await Promise.all([
-      client.from('employee_documents').select('id,tenant_id,company_id,employment_contract_id,document_type,document_number,issued_on,expires_on,notes').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).in('document_type',['aso','other']).returns<ComplianceDocumentDbRow[]>(),
+      client.from('employee_documents').select('id,tenant_id,company_id,employment_contract_id,document_type,document_number,issued_on,expires_on,notes,status,file_path,file_name').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).in('document_type',['aso','other']).returns<ComplianceDocumentDbRow[]>(),
       client.from('employee_occurrences').select('id,tenant_id,company_id,employment_contract_id,occurrence_type,starts_on,ends_on,description').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('status','active').eq('occurrence_type','vacation').returns<ComplianceOccurrenceDbRow[]>(),
     ]);
     if (documents.error) throw documents.error;
     if (occurrences.error) throw occurrences.error;
-    const documentRows=(documents.data??[]).map((row):HrComplianceRecord=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,employmentContractId:row.employment_contract_id,kind:row.document_type==='aso'?'aso':'nr',title:row.document_type==='aso'?'ASO':(row.document_number||'NR / treinamento'),startsOn:row.issued_on,endsOn:null,expiresOn:row.expires_on,notes:row.notes}));
-    const occurrenceRows=(occurrences.data??[]).map((row):HrComplianceRecord=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,employmentContractId:row.employment_contract_id,kind:'vacation',title:'Férias',startsOn:row.starts_on,endsOn:row.ends_on,expiresOn:null,notes:row.description}));
+    const documentRows=(documents.data??[]).map((row):HrComplianceRecord=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,employmentContractId:row.employment_contract_id,kind:row.document_type==='aso'?'aso':'nr',title:row.document_type==='aso'?'ASO':(row.document_number||'NR / treinamento'),startsOn:row.issued_on,endsOn:null,expiresOn:row.expires_on,notes:row.notes,status:row.status,hasAttachment:!!(row.file_path||row.file_name)}));
+    const occurrenceRows=(occurrences.data??[]).map((row):HrComplianceRecord=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,employmentContractId:row.employment_contract_id,kind:'vacation',title:'Férias',startsOn:row.starts_on,endsOn:row.ends_on,expiresOn:null,notes:row.description,status:'active',hasAttachment:false}));
     return [...documentRows,...occurrenceRows];
   }));
   return groups.flat().sort((a,b)=>(b.startsOn??b.expiresOn??'').localeCompare(a.startsOn??a.expiresOn??''));
@@ -280,10 +282,33 @@ export async function saveHrComplianceRecord(input: {
     await saveAttendancePeriod({tenantId:input.tenantId,companyId:input.companyId,employmentContractId:input.employmentContractId,startDate:input.startsOn,endDate:input.endsOn||input.startsOn,status:'vacation',notes:input.notes??null});
     return;
   }
-  const result=await client.from('employee_documents').insert({tenant_id:input.tenantId,company_id:input.companyId,employment_contract_id:input.employmentContractId,document_type:input.kind==='aso'?'aso':'other',document_number:input.kind==='nr'?(input.title||'NR / treinamento'):null,issued_on:input.startsOn,expires_on:input.expiresOn??null,status:'valid',notes:input.notes??null});
+  const documentType=input.kind==='aso'?'aso':'other';
+  const number=input.kind==='nr'?(input.title||'NR / treinamento'):null;
+  let check=client.from('employee_documents').select('id').eq('tenant_id',input.tenantId).eq('company_id',input.companyId).eq('employment_contract_id',input.employmentContractId).eq('document_type',documentType).eq('issued_on',input.startsOn).eq('status','valid');
+  check=number===null?check.is('document_number',null):check.eq('document_number',number);
+  check=input.expiresOn?check.eq('expires_on',input.expiresOn):check.is('expires_on',null);
+  const existing=await check.limit(1);
+  if(existing.error)throw existing.error;
+  if(existing.data?.length)throw new Error('Este documento já está cadastrado para o colaborador com essas datas. Selecione o próximo ou revise o registro existente.');
+  const result=await client.from('employee_documents').insert({tenant_id:input.tenantId,company_id:input.companyId,employment_contract_id:input.employmentContractId,document_type:documentType,document_number:number,issued_on:input.startsOn,expires_on:input.expiresOn??null,status:'valid',notes:input.notes??null});
+  if(result.error?.code==='23505')throw new Error('Documento já cadastrado. Não foi criada uma cópia.');
   if(result.error)throw result.error;
 }
 
+
+export async function deleteHrComplianceRecord(record:HrComplianceRecord):Promise<void>{
+  if(record.kind==='vacation'||record.hasAttachment)throw new Error('Este registro exige tratamento pelo fluxo original de férias ou documentos anexados.');
+  const result=await getSupabaseClient().from('employee_documents').delete().eq('id',record.id).eq('tenant_id',record.tenantId).eq('company_id',record.companyId).eq('employment_contract_id',record.employmentContractId).eq('document_type',record.kind==='aso'?'aso':'other').is('file_path',null).is('file_name',null).select('id');
+  if(result.error)throw result.error;
+  if(result.data?.length!==1)throw new Error('Registro não encontrado ou sem autorização para excluir.');
+}
+export async function updateHrComplianceRecord(record:HrComplianceRecord,input:{startsOn:string;expiresOn:string;notes:string}):Promise<void>{
+  if(record.kind==='vacation'||record.hasAttachment)throw new Error('Este registro deve ser alterado no fluxo original.');
+  const result=await getSupabaseClient().from('employee_documents').update({issued_on:input.startsOn,expires_on:input.expiresOn,notes:input.notes||null}).eq('id',record.id).eq('tenant_id',record.tenantId).eq('company_id',record.companyId).eq('employment_contract_id',record.employmentContractId).eq('document_type',record.kind==='aso'?'aso':'other').is('file_path',null).is('file_name',null).select('id');
+  if(result.error?.code==='23505')throw new Error('Já existe documento com essas datas.');
+  if(result.error)throw result.error;
+  if(result.data?.length!==1)throw new Error('Registro não encontrado ou sem autorização para editar.');
+}
 
 type EpiDeliveryDbRow={id:string;tenant_id:string;company_id:string;employment_contract_id:string;epi_name:string;quantity:number;delivered_on:string;ca_number:string|null;notes:string|null;created_at:string};
 
