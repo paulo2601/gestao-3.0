@@ -29,12 +29,13 @@ function defaultDue(year:number,part:string){
  return dateIso(date);
 }
 type Preview={key:string;salary:number;avos:number;firstRegistered:number|null;currentRegistered:number|null};
-type Props={employees:FortnightEmployee[];competence:string;onChanged:()=>void};
-export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props){
- const [kind,setKind]=useState<HrPaymentKind>('net_salary'),[contractId,setContractId]=useState(''),[reference,setReference]=useState('1'),[amount,setAmount]=useState(0),[dueDate,setDueDate]=useState(''),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState<{tone:'success'|'danger';message:string}|null>(null);
+type Props={employees:FortnightEmployee[];competence:string;onCompetenceChange:(month:string)=>void;onChanged:()=>void;refreshing:boolean;payrollSaving:boolean;payrollFeedback:string|null;onEditEmployee:(employee:FortnightEmployee)=>void;onClosePayroll:(employee:FortnightEmployee)=>void};
+export function HrFinancialApprovalPanel({employees,competence,onCompetenceChange,onChanged,refreshing,payrollSaving,payrollFeedback,onEditEmployee,onClosePayroll}:Props){
+ const [kind,setKind]=useState<HrPaymentKind>('net_salary'),[contractId,setContractId]=useState(''),[reference,setReference]=useState('1'),[amount,setAmount]=useState(0),[dueDate,setDueDate]=useState(''),[saving,setBusy]=useState(false),[feedback,setFeedback]=useState<{tone:'success'|'danger';message:string}|null>(null);
  const [preview,setPreview]=useState<Preview|null>(null),[loadingPreview,setLoadingPreview]=useState(false),[previewError,setPreviewError]=useState(''),[firstAmount,setFirstAmount]=useState<number|null>(null),[extraBase,setExtraBase]=useState(0),[confirmed,setConfirmed]=useState(false),[edited,setEdited]=useState(false);
+ const busy=saving||refreshing||payrollSaving;
  const year=Number(competence.slice(0,4));
- const list=kind==='termination'?employees.filter(e=>e.terminatedOn):kind==='thirteenth'?employees.filter(e=>e.contractStatus==='active'&&e.employmentType==='clt'&&!e.terminatedOn&&e.hiredOn<=dateIso(new Date(Date.UTC(year,Number(competence.slice(5,7)),0)))).sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR')):employees;
+ const list=kind==='termination'?employees.filter(e=>e.terminatedOn):kind==='net_salary'?employees.filter(e=>e.contractStatus==='active'):kind==='thirteenth'?employees.filter(e=>e.contractStatus==='active'&&e.employmentType==='clt'&&!e.terminatedOn&&e.hiredOn<=dateIso(new Date(Date.UTC(year,Number(competence.slice(5,7)),0)))).sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR')):employees;
  const employee=list.find(e=>e.employmentContractId===contractId);
  const tenantId=employee?.tenantId??'',companyId=employee?.companyId??'',hiredOn=employee?.hiredOn??'',terminatedOn=employee?.terminatedOn??null;
  const key=kind+':'+contractId+':'+competence+':'+reference;
@@ -64,7 +65,7 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
  const hasNext=nextIndex<list.length;
  const selectEmployee=(id:string)=>{setContractId(id);setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);};
  async function approve(){
-  if(!employee||!dueDate||finalAmount<=0||unavailable||(kind==='vacation'&&!reference)){setFeedback({tone:'danger',message:'Confira o colaborador, o recibo, o valor líquido e o vencimento.'});return;}
+  if(busy||!employee||!dueDate||finalAmount<=0||unavailable||(kind==='vacation'&&!reference)){setFeedback({tone:'danger',message:'Confira o colaborador, o recibo, o valor líquido e o vencimento.'});return;}
   setBusy(true);setFeedback(null);
   try{
    await approveHrPayment({tenantId:employee.tenantId,companyId:employee.companyId,contractId:employee.employmentContractId,month:competence,kind,reference:kind==='vacation'||kind==='thirteenth'?reference:'',amount:cents(finalAmount),dueDate});
@@ -78,10 +79,10 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
  return <Card title="Fechamento financeiro do RH" description="Confira o recibo e aprove o líquido antes de gerar a conta a pagar."><div className="hr-financial-approval">
   <div className="hr-financial-approval-grid">
    <Select label="Tipo de fechamento" value={kind} disabled={busy} options={labels} onChange={e=>{const k=e.target.value as HrPaymentKind;const part=competence.slice(5,7)==='12'?'2':'1';setKind(k);setContractId('');setReference(k==='thirteenth'?part:'');setDueDate(k==='thirteenth'?defaultDue(year,part):'');setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);}}/>
-   <div className="hr-financial-approval-competence"><strong>Competência {competence.slice(0,7).split('-').reverse().join('/')}</strong><small>Altere o mês no cartão Salários e folha acima.</small></div>
+   <Input label="Competência" type="month" value={competence.slice(0,7)} disabled={busy} onChange={e=>{const month=e.target.value;if(!month||month===competence.slice(0,7))return;setContractId('');setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);if(kind==='thirteenth'){const part=month.slice(5,7)==='12'?'2':'1';setReference(part);setDueDate(defaultDue(Number(month.slice(0,4)),part));}else setDueDate('');onCompetenceChange(month);}}/>
    <Select label="Colaborador" value={contractId} disabled={busy} options={[{value:'',label:'Selecione…'},...list.map(e=>({value:e.employmentContractId,label:e.fullName+' · '+e.companyName}))]} onChange={e=>selectEmployee(e.target.value)}/>
    {kind==='thirteenth'&&<Select label="Parcela" value={reference} disabled={busy} options={[{value:'1',label:'1ª parcela'},{value:'2',label:'2ª parcela'}]} onChange={e=>{setReference(e.target.value);setDueDate(defaultDue(year,e.target.value));setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);}}/>}
-   {kind==='vacation'&&<Input label="Início das férias" type="date" value={reference} onChange={e=>setReference(e.target.value)}/>}
+   {kind==='vacation'&&<Input label="Início das férias" type="date" value={reference} disabled={busy} onChange={e=>setReference(e.target.value)}/>}
   </div>
   {kind==='thirteenth'&&employee&&<div className="hr-financial-approval-preview">
    <strong>{employee.fullName} · {list.findIndex(e=>e.employmentContractId===contractId)+1} de {list.length}</strong>
@@ -100,15 +101,17 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
     {current.currentRegistered!==null?<Feedback tone="success" title="Parcela já registrada" message={money.format(current.currentRegistered)+' · O título existente foi preservado.'}/>:<label className="hr-financial-approval-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>Conferi os avos, verbas, encargos, adiantamento e valor final com o holerite.</span></label>}
    </>}
   </div>}
+  {kind==='net_salary'&&employee?.contractStatus==='active'&&<div className="hr-financial-approval-preview"><div className="hr-financial-approval-line"><span>Salário-base</span><strong>{money.format(employee.baseSalary)}</strong></div><div className="hr-financial-approval-actions"><Button size="sm" variant="secondary" disabled={busy} onClick={()=>onEditEmployee(employee)}>Editar salário / alocação</Button><Button size="sm" variant="secondary" disabled={busy} onClick={()=>onClosePayroll(employee)}>Fechar folha da competência</Button></div>{payrollFeedback&&<Feedback title="Folha" message={payrollFeedback} tone={payrollFeedback.includes('sucesso')?'success':'danger'}/>}</div>}
+  {refreshing&&<small className="ui-muted" role="status">Atualizando dados do RH…</small>}
   {kind!=='thirteenth'&&<small className="ui-muted">Para salário, feche a folha mensal primeiro. Para rescisão, registre o desligamento. Férias e rescisão exigem o líquido do recibo.</small>}
   <div className="hr-financial-approval-grid">
    <MoneyInput label="Valor líquido aprovado" value={finalAmount} disabled={busy||current?.currentRegistered!=null} onValueChange={v=>{setAmount(v);setEdited(true);setConfirmed(false);}}/>
-   <Input label="Vencimento" type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)} required/>
+   <Input label="Vencimento" type="date" value={dueDate} disabled={busy} onChange={e=>setDueDate(e.target.value)} required/>
   </div>
   {feedback&&<Feedback tone={feedback.tone} title="Integração financeira" message={feedback.message}/>}
   <div className="hr-financial-approval-actions">
    {kind==='thirteenth'&&employee&&<Button size="sm" variant="secondary" disabled={busy||currentIndex<=0} onClick={()=>selectEmployee(list[currentIndex-1]!.employmentContractId)}>Anterior</Button>}
-   {kind==='thirteenth'&&current?.currentRegistered!=null?<Button disabled={busy||!hasNext} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>{hasNext?'Próximo colaborador':'Último colaborador'}</Button>:<Button disabled={!employee||!dueDate||finalAmount<=0||busy||unavailable} loading={busy} onClick={()=>void approve()}>{kind==='thirteenth'?(hasNext?'Confirmar, gerar conta a pagar e próximo':'Confirmar e gerar conta a pagar'):'Confirmar e gerar conta a pagar'}</Button>}
+   {kind==='thirteenth'&&current?.currentRegistered!=null?<Button disabled={busy||!hasNext} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>{hasNext?'Próximo colaborador':'Último colaborador'}</Button>:<Button disabled={!employee||!dueDate||finalAmount<=0||busy||unavailable} loading={saving} onClick={()=>void approve()}>{kind==='thirteenth'?(hasNext?'Confirmar, gerar conta a pagar e próximo':'Confirmar e gerar conta a pagar'):'Confirmar e gerar conta a pagar'}</Button>}
    {kind==='thirteenth'&&employee&&hasNext&&current?.currentRegistered==null&&<Button size="sm" variant="secondary" disabled={busy} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>Pular por agora</Button>}
   </div>
  </div></Card>;
