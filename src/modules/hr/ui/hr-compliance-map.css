@@ -1,0 +1,71 @@
+
+.hr-compliance{display:grid;min-width:0;gap:10px}
+.hr-compliance-card.ui-card{padding:12px;min-width:0}
+.hr-compliance-card .ui-card__content{gap:10px;padding:0}
+.hr-compliance-heading,.hr-compliance-heading>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hr-compliance-heading>div:first-child{justify-content:flex-start;flex:1;min-width:230px}
+.hr-compliance-heading>div:first-child>svg{color:var(--primary);flex:none}
+.hr-compliance-heading h2{font-size:1.15rem;line-height:1.25;margin:0}
+.hr-compliance-heading p{margin:3px 0 0;font-size:.76rem;color:var(--muted)}
+.hr-compliance-buttons,.hr-compliance-switch,.hr-compliance-chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.hr-compliance .ui-button{min-height:33px;padding:5px 10px;font-size:.78rem;border-radius:7px}
+.hr-compliance-filters{display:grid;grid-template-columns:minmax(160px,1.4fr) minmax(130px,.8fr) minmax(130px,.8fr) auto;gap:8px;align-items:end}
+.hr-compliance-filters .ui-field{gap:3px;min-width:0}
+.hr-compliance-filters .ui-field__label{font-size:.72rem}
+.hr-compliance-filters .ui-select{min-height:34px;font-size:.8rem}
+.hr-compliance-search{display:flex;align-items:center;gap:7px;min-width:0;border:1px solid var(--border);border-radius:7px;padding:0 8px;background:var(--surface);height:36px}
+.hr-compliance-search svg{color:var(--muted);flex:none}
+.hr-compliance-search input{min-width:0;width:100%;background:transparent;color:var(--text);border:0;font:inherit;font-size:.8rem;outline-offset:2px}
+.hr-compliance-switch{justify-content:flex-end}
+.hr-compliance-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hr-doc-kpi{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:9px;min-width:0}
+.hr-doc-kpi>svg{flex:none}
+.hr-doc-kpi>div{display:grid;gap:2px;min-width:0}
+.hr-doc-kpi span{font-size:.73rem;font-weight:600;line-height:1.15}
+.hr-doc-kpi strong{font-size:1.5rem;line-height:1.1}
+.hr-doc-kpi--valid{background:#eaf7ef;border-color:#a9dfbc;color:#166534}
+.hr-doc-kpi--soon{background:#fff7df;border-color:#f1d49a;color:#92400e}
+.hr-doc-kpi--expired{background:#fff0f1;border-color:#f1b7bd;color:#a91b28}
+.hr-doc-kpi--missing{background:#ecf3ff;border-color:#b3cdfb;color:#1e40af}
+.hr-compliance h3{font-size:.96rem;margin:3px 0;line-height:1.2}
+.hr-compliance-scroll{overflow:auto;border:1px solid var(--border);border-radius:9px;max-width:100%;max-height:65vh}
+.hr-compliance-table{border-collapse:separate;border-spacing:0;width:100%;font-size:.76rem;table-layout:auto}
+.hr-compliance-table th,.hr-compliance-table td{padding:6px 7px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);text-align:left;vertical-align:middle;min-width:106px}
+.hr-compliance-table th:last-child,.hr-compliance-table td:last-child{border-right:0}
+.hr-compliance-table thead th{background:#dbeafe;color:#173763;position:sticky;top:0;z-index:2;white-space:nowrap}
+.hr-compliance-table th:first-child{position:sticky;left:0;min-width:156px;max-width:220px;z-index:1;background:var(--surface)}
+.hr-compliance-table thead th:first-child{background:#dbeafe;z-index:3}
+.hr-compliance-table tbody tr:nth-child(even) td,.hr-compliance-table tbody tr:nth-child(even) th{background:var(--surface-subtle)}
+.hr-compliance-table tbody th small{display:block;font-weight:400;color:var(--muted);margin-top:3px;font-size:.68rem}
+.hr-doc-cell{display:grid;justify-items:start;gap:3px;text-align:left;width:100%;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer}
+.hr-doc-cell:hover .hr-doc-status{text-decoration:underline}
+.hr-doc-cell small{font-size:.68rem;color:var(--muted);line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hr-doc-status{display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:20px;font-size:.68rem;font-weight:700;white-space:nowrap;line-height:1.1}
+.hr-doc-status:before{content:'●';font-size:.63rem}
+.hr-doc-status--valid,.hr-doc-status--ongoing{background:#dcfce7;color:#166534}
+.hr-doc-status--soon{background:#fef3c7;color:#92400e}
+.hr-doc-status--expired{background:#fee2e2;color:#991b1b}
+.hr-doc-status--missing,.hr-doc-status--completed{background:#e2e8f0;color:#475569}
+.hr-doc-status--review{background:#ffedd5;color:#9a3412}
+.hr-doc-status--scheduled{background:#dbeafe;color:#1e40af}
+.hr-compliance-note{font-size:.7rem;color:var(--muted);margin:0}
+.hr-compliance-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.hr-compliance-record{display:grid;gap:8px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.hr-compliance-record-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.hr-compliance-record-heading>div,.hr-compliance-record-dates>div{display:grid;gap:3px}
+.hr-compliance-record-heading small,.hr-compliance-record-dates small{font-size:.73rem;color:var(--muted)}
+.hr-compliance-record-dates{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px 0;border-block:1px solid var(--border);font-size:.84rem}
+.hr-compliance-upcoming{display:grid;gap:5px;border:1px solid var(--border);border-radius:9px;padding:10px}
+.hr-compliance-upcoming h3{display:flex;gap:6px;align-items:center}
+.hr-compliance-upcoming button{display:flex;justify-content:space-between;gap:7px;text-align:left;padding:6px 8px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);cursor:pointer;font:inherit;font-size:.78rem}
+.hr-compliance-upcoming button strong{color:var(--text);white-space:nowrap}
+.hr-compliance-upcoming p{margin:3px 0;font-size:.78rem}
+.hr-compliance-entry{min-width:0;border:0;margin:0;padding:0}
+.hr-compliance-entry .hr-workspace__edit-grid{gap:8px}
+.hr-compliance-entry .ui-field{gap:4px}
+.hr-compliance-entry .ui-input,.hr-compliance-entry .ui-select{min-height:36px;font-size:.85rem}
+.hr-compliance-entry .ui-muted{font-size:.74rem;margin:3px 0}
+.hr-compliance-entry-footer{display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-end}
+.hr-compliance-entry-footer .ui-button{min-height:35px;flex:1 1 auto}
+@media(max-width:980px){.hr-compliance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-compliance-switch{justify-content:flex-start}.hr-compliance-table th:first-child{min-width:145px}}
+@media(max-width:560px){.hr-compliance-card.ui-card{padding:8px}.hr-compliance-heading h2{font-size:1rem}.hr-compliance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-doc-kpi{padding:7px;gap:5px}.hr-doc-kpi>svg{width:18px}.hr-doc-kpi span{font-size:.7rem}.hr-compliance-table th,.hr-compliance-table td{padding:5px;min-width:95px}.hr-compliance-entry-footer .ui-button{font-size:.76rem}}
