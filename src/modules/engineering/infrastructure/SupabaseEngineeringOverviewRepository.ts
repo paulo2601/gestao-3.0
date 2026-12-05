@@ -30,8 +30,10 @@ export class SupabaseEngineeringOverviewRepository implements EngineeringOvervie
     const workById=new Map((works.data??[]).map(row=>[row.id,row.name]));
     const negotiatedByProvisional=new Map<string,number>();
     for (const row of provisionalLines.data??[]) negotiatedByProvisional.set(row.provisional_id,(negotiatedByProvisional.get(row.provisional_id)??0)+Number(row.line_total||0));
+    // Contract cards must use only amounts consuming the contract balance.
+    // Gross measurements (including manual extras) remain in measurements below.
     return {
-      contracts:(contracts.data ?? []).map(r=>{const meta=metaByContract.get(r.contract_id);return{companyId:scope.companyId,contractId:r.contract_id,contractNumber:r.contract_number,workName:meta?workById.get(meta.work_id)??r.contract_number:r.contract_number,clientName:meta?.client_name??null,status:r.status,updatedContractValue:Number(r.updated_contract_value),measuredNet:Number(r.measured_gross),grossBalance:Number(r.gross_balance),measuredPercent:Number(r.measured_percent)};}),
+      contracts:(contracts.data ?? []).map(r=>{const meta=metaByContract.get(r.contract_id);return{companyId:scope.companyId,contractId:r.contract_id,contractNumber:r.contract_number,workName:meta?workById.get(meta.work_id)??r.contract_number:r.contract_number,clientName:meta?.client_name??null,status:r.status,updatedContractValue:Number(r.updated_contract_value),measuredNet:Math.round((Number(r.updated_contract_value)-Number(r.gross_balance))*100)/100,grossBalance:Number(r.gross_balance),measuredPercent:Number(r.measured_percent)};}),
       measurements:(measurements.data ?? []).map(r=>({measurementId:r.measurement_id,competence:r.competence,status:r.status,grossAmount:Number(r.gross_amount),retainedAmount:Number(r.retained_amount),netAmount:Number(r.net_amount)})),
       production:(production.data ?? []).map(r=>({employmentContractId:r.employment_contract_id,competence:r.competence,executedQuantity:Number(r.executed_quantity),productionValue:Number(r.production_value)})),
       addenda:(addenda.data ?? []).map(r=>({id:r.id,addendumNumber:r.addendum_number,addendumType:r.addendum_type,status:r.status,statedValue:r.stated_value===null?null:Number(r.stated_value)})),
