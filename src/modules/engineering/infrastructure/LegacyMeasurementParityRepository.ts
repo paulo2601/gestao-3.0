@@ -14,6 +14,7 @@ export interface MeasurementParityStage {
   contractedQuantity:number;
   unitPrice:number;
   scopeActive:boolean;
+  balanceClosed?:boolean;
   startFloor:number|null;
   scopeFloors:string[];
   scopeUnits:string[];
@@ -56,7 +57,7 @@ export interface MeasurementParityModel {
 
 type ContractRow={id:string;work_id:string;contract_number:string};
 type ContractServiceRow={id:string;description:string;unit:string;contracted_quantity:number|string;unit_price:number|string;notes:string|null};
-type AddendumRow={id:string;addendum_number:string;status:string};
+type AddendumRow={id:string;addendum_number:string;status:string;notes:string|null};
 type AddendumLineRow={id:string;addendum_id:string;description:string;unit:string;quantity_delta:number|string;unit_price:number|string;notes:string|null};
 type MeasurementRow={id:string;competence:string;status:string;measurement_number:string|null};
 type MeasurementLineRow={id:string;measurement_id:string;contract_service_id:string|null;contract_addendum_line_id:string|null;measured_quantity:number|string;unit_price_snapshot:number|string;gross_value:number|string|null;exact_gross_value:number|string|null;manual_description:string|null;manual_unit:string|null;notes:string|null};
@@ -125,6 +126,7 @@ function stageFromContract(row:ContractServiceRow,scopeRows:readonly ScopeRow[])
     contractedQuantity:number(row.contracted_quantity),
     unitPrice:number(row.unit_price),
     scopeActive:Boolean(scope?.scope_active),
+    balanceClosed:row.notes?.includes('[SALDO_ENCERRADO]')??false,
     startFloor:scope?.start_floor===null||scope?.start_floor===undefined?null:number(scope.start_floor),
     scopeFloors:Array.isArray(scope?.scope_floors)?scope.scope_floors.map(value=>safeText(value)):[],
     scopeUnits:Array.isArray(scope?.scope_units)?scope.scope_units.map(value=>safeText(value)):[],
@@ -184,7 +186,7 @@ export async function loadMeasurementParity(scope:MeasurementParityScope,contrac
     client.from('engineering_measurement_origin_profiles').select('id,origin_key,origin_name,origin_type,floor_count,has_ground,units_per_floor,modes,enterprise_type,houses,legacy_origin_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('work_id',contract.work_id).eq('status','active').order('origin_name'),
     client.from('engineering_measurement_service_scopes').select('origin_key,service_code,scope_active,start_floor,scope_floors,scope_units').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('work_id',contract.work_id),
     client.from('contract_services').select('id,description,unit,contracted_quantity,unit_price,notes').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('contract_id',contractId).eq('status','active').order('created_at'),
-    client.from('contract_addenda').select('id,addendum_number,status').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('contract_id',contractId),
+    client.from('contract_addenda').select('id,addendum_number,status,notes').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('contract_id',contractId),
     client.from('measurements').select('id,competence,status,measurement_number').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('contract_id',contractId).order('competence',{ascending:false}),
   ]);
   const firstError=[profilesResponse.error,scopesResponse.error,contractServicesResponse.error,addendaResponse.error,measurementsResponse.error].find(Boolean);
@@ -203,6 +205,8 @@ export async function loadMeasurementParity(scope:MeasurementParityScope,contrac
     : {data:[],error:null};
   if(addendumLinesResponse.error)throw addendumLinesResponse.error;
   const addendumLines=(addendumLinesResponse.data??[]) as AddendumLineRow[];
+  const closedAddenda=new Set(addenda.filter(item=>item.notes?.includes('[SALDO_ENCERRADO]')).map(item=>item.id));
+  const addendumStage=(row:AddendumLineRow)=>({...stageFromAddendum(row),balanceClosed:closedAddenda.has(row.addendum_id)});
 
   const measurementIds=measurements.map(item=>item.id);
   const measurementRows=await loadAllMeasurementLines(scope,measurementIds);
@@ -217,7 +221,7 @@ export async function loadMeasurementParity(scope:MeasurementParityScope,contrac
       .map(row=>stageFromContract(row,scopeRows));
     const addendumStages=addendumLines
       .filter(row=>addendumProfileByLine.get(row.id)===profile.id)
-      .map(stageFromAddendum);
+      .map(addendumStage);
     return {
       id:profile.id,
       name:profile.origin_name,
@@ -231,7 +235,7 @@ export async function loadMeasurementParity(scope:MeasurementParityScope,contrac
   }).filter(origin=>origin.services.length>0);
 
   const unassignedContract=contractServices.filter(row=>!contractProfileByService.get(row.id)).map(row=>stageFromContract(row,scopeRows));
-  const unassignedAddenda=addendumLines.filter(row=>!addendumProfileByLine.get(row.id)).map(stageFromAddendum);
+  const unassignedAddenda=addendumLines.filter(row=>!addendumProfileByLine.get(row.id)).map(addendumStage);
   if(unassignedContract.length||unassignedAddenda.length){
     origins.push({
       id:'unassigned-services',

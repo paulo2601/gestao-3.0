@@ -72,6 +72,6 @@ export async function loadServiceControlContractBalances(scope:{tenantId:string;
   const measured=round(model.lines.filter(line=>line.targetKind===service.targetKind&&line.targetId===service.targetId).reduce((sum,line)=>sum+(line.exactGrossValue??line.measuredQuantity*(line.unitPriceSnapshot||service.unitPrice)),0));
   const ids=linked.get(service.targetId)??[];
   const primary=control.items.find(item=>ids.includes(item.id)&&item.category!=='Reserva');
-  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,balance:Math.max(0,round(contracted-measured))};
+  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,balance:service.balanceClosed?0:Math.max(0,round(contracted-measured))};
  });
 }
