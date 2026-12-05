@@ -5,7 +5,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Select } from '../../../shared/ui/Select';
 import { EmptyState, LoadingState } from '../../../shared/ui/Feedback';
 import { loadMeasurementParity, type MeasurementParityModel } from '../infrastructure/LegacyMeasurementParityRepository';
-import { sharePrintableElement } from '../../../shared/utils/reportShare';
+import { installReportShareButton } from '../../../shared/utils/reportShare';
 
 interface Props{scope:{tenantId:string;companyId:string};contractId:string;contractNumber:string;workName:string}
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -20,45 +20,80 @@ export function EngineeringContractBalanceReport({scope,contractId,contractNumbe
  const rows=useMemo(()=>selected.flatMap(origin=>origin.services.map(service=>{const lines=(model?.lines??[]).filter(l=>l.targetKind===service.targetKind&&l.targetId===service.targetId&&['draft','closed','approved'].includes(l.measurementStatus));const measured=lines.reduce((s,l)=>s+l.measuredQuantity,0);const measuredValue=lines.reduce((s,l)=>s+(l.exactGrossValue??l.measuredQuantity*(l.unitPriceSnapshot||service.unitPrice)),0);const remaining=Math.max(0,service.contractedQuantity-measured);const refs=[...new Set(lines.map(l=>l.reference).filter((v):v is string=>Boolean(v)))];const configured=service.scopeUnits.length?service.scopeUnits:service.scopeFloors;const pending=configured.length?configured.filter(v=>!refs.some(r=>r.toLocaleLowerCase('pt-BR').includes(v.toLocaleLowerCase('pt-BR')))):[];const balance=Math.max(0,service.contractedQuantity*service.unitPrice-measuredValue);const status=contractBalanceStatus(remaining,balance,lines.some(l=>l.measurementStatus==='draft'));return {origin,service,measured,measuredValue,remaining,balance,pending,status};})),[selected,model]);
  const totals=rows.reduce((a,r)=>({contracted:a.contracted+r.service.contractedQuantity*r.service.unitPrice,measured:a.measured+r.measuredValue,balance:a.balance+r.balance}),{contracted:0,measured:0,balance:0});
  async function print(mode:'print'|'share'='print'){
-   document.getElementById('measurement-goal-root')?.remove();
-   document.getElementById('measurement-goal-style')?.remove();
-   document.getElementById('contract-balance-print-root')?.remove();
-   document.getElementById('contract-balance-print-style')?.remove();
-   const root=document.createElement('div');root.id='contract-balance-print-root';
-   const style=document.createElement('style');style.id='contract-balance-print-style';
-   style.textContent='#contract-balance-print-root{position:absolute;left:-100000px;top:0;width:1060px;color:#111827;background:white;font:11px Arial,sans-serif}#contract-balance-print-root *{box-sizing:border-box}#contract-balance-print-root .page{position:relative;width:1060px;padding:12px;background:#fff;color:#111827}#contract-balance-print-root .report-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1d4ed8;padding-bottom:6px;margin-bottom:8px}#contract-balance-print-root .report-head img{width:150px;height:42px;object-fit:contain;object-position:left center}#contract-balance-print-root .report-head>div{text-align:right}#contract-balance-print-root h1{margin:0;font-size:17px}#contract-balance-print-root h2{display:flex;justify-content:space-between;background:#eef2ff;border:1px solid #dbe3ef;padding:6px;margin:8px 0;font-size:13px}#contract-balance-print-root .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#contract-balance-print-root .totals div{border:1px solid #dbe3ef;padding:6px;border-radius:5px}#contract-balance-print-root .totals b{display:block;font-size:13px}#contract-balance-print-root table{width:100%;border-collapse:collapse;table-layout:fixed}#contract-balance-print-root thead{display:table-header-group}#contract-balance-print-root tr{break-inside:avoid;page-break-inside:avoid}#contract-balance-print-root th,#contract-balance-print-root td{border:1px solid #e5e7eb;padding:4px;vertical-align:top;overflow-wrap:anywhere;white-space:normal;font-size:10px;line-height:1.25}#contract-balance-print-root th{background:#f8fafc;font-weight:bold}#contract-balance-print-root .num{text-align:right}#contract-balance-print-root .contract-balance-zero td{background:#fee2e2;color:#991b1b;border-color:#fca5a5}#contract-balance-print-root .contract-balance-zero td *{color:#991b1b}#contract-balance-print-root .page-footer{text-align:right;padding-top:6px;font-size:10px;color:#475569}#contract-balance-print-root .watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.055}#contract-balance-print-root .watermark img{width:400px;max-width:60%;object-fit:contain}#contract-balance-print-root .page-content{position:relative}#contract-balance-print-root th:nth-child(1){width:6%}#contract-balance-print-root th:nth-child(2){width:25%}#contract-balance-print-root th:nth-child(3){width:5%}#contract-balance-print-root th:nth-child(4),#contract-balance-print-root th:nth-child(5),#contract-balance-print-root th:nth-child(6){width:8%}#contract-balance-print-root th:nth-child(7),#contract-balance-print-root th:nth-child(8){width:9%}#contract-balance-print-root th:nth-child(9){width:22%}@media print{@page{size:A4 landscape;margin:8mm}body>*{display:none!important}#contract-balance-print-root{display:block!important;position:static!important;width:100%!important;left:auto!important;top:auto!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}#contract-balance-print-root .page{width:100%!important;padding:8px;break-after:page;page-break-after:always;overflow:visible}#contract-balance-print-root .page:last-child{break-after:auto;page-break-after:auto}#contract-balance-print-root .page-content{overflow:visible}}';
-   document.head.appendChild(style);document.body.appendChild(root);
+   // Isolate printing from application-wide print styles and scroll containers.
+   const reportWindow=window.open('','_blank');
+   if(!reportWindow){setError('O navegador bloqueou a janela do relatório. Permita pop-ups e tente novamente.');return;}
+   const doc=reportWindow.document;
+   doc.open();
+   doc.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Saldo do contrato</title></head><body id="contract-balance-print-root"></body></html>');
+   doc.close();
+   const root=doc.body;
+   const style=doc.createElement('style');
+   style.textContent=`
+     *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111827;font:10px Arial,sans-serif}
+     .page{position:relative;width:1060px;padding:8px;background:#fff;color:#111827}
+     .report-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1d4ed8;padding-bottom:4px;margin-bottom:5px}
+     .report-head img{width:140px;height:34px;object-fit:contain;object-position:left center}.report-head>div{text-align:right}h1{margin:0;font-size:16px}
+     h2{display:flex;justify-content:space-between;background:#eef2ff;border:1px solid #dbe3ef;padding:4px;margin:5px 0 3px;font-size:12px}
+     .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:5px}.totals div{border:1px solid #dbe3ef;padding:4px;border-radius:4px}.totals b{display:block;font-size:12px}
+     table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:4px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}
+     th,td{border:1px solid #dbe3ef;padding:2px 3px;vertical-align:top;overflow-wrap:anywhere;white-space:normal;font-size:9px;line-height:1.15}
+     th{background:#f8fafc;font-weight:bold}.num{text-align:right}.contract-balance-zero td{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+     .page-footer{text-align:right;height:14px;padding-top:3px;font-size:9px;color:#475569}
+     .watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.055}.watermark img{width:400px;max-width:60%;object-fit:contain}.page-content{position:relative}
+     th:nth-child(1){width:6%}th:nth-child(2){width:25%}th:nth-child(3){width:5%}th:nth-child(4),th:nth-child(5),th:nth-child(6){width:8%}th:nth-child(7),th:nth-child(8){width:9%}th:nth-child(9){width:22%}
+     .report-actions{padding:8px}button{cursor:pointer}
+     @media print{@page{size:A4 landscape;margin:8mm}html,body{width:auto!important;height:auto!important;overflow:visible!important;margin:0!important;padding:0!important}.report-actions,.report-action{display:none!important}.page{width:100%!important;padding:8px;break-after:page;page-break-after:always;overflow:visible!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.page:last-of-type{break-after:auto;page-break-after:auto}}
+   `;
+   doc.head.appendChild(style);
    const logos:Record<string,string>={'1ac1cde3-30fa-4fab-9ea0-8afbb34732e5':'/company-cr.webp','68e55f19-6d77-45cf-a86b-6a661f4c285a':'/company-pr.webp'};
-   const logo=logos[scope.companyId]??'/gestao-brand.svg';
+   const logo=new URL(logos[scope.companyId]??'/gestao-brand.svg',window.location.origin).href;
    const columnHead='<thead><tr><th>Cód.</th><th>Serviço</th><th>Un.</th><th>Qtd. contratada</th><th>Qtd. medida</th><th>Qtd. saldo</th><th>V. unit.</th><th>Saldo</th><th>Falta medir / localização</th></tr></thead>';
    const totalHtml='<div class="totals"><div>Contratado (origens exibidas)<b>'+money.format(totals.contracted)+'</b></div><div>Medido (origens exibidas)<b>'+money.format(totals.measured)+'</b></div><div>Saldo atual<b>'+money.format(totals.balance)+'</b></div></div>';
    const pages:HTMLElement[]=[];
-   const makePage=(name:string,subtotal:number,continued:boolean)=>{
-     const page=document.createElement('section');page.className='page';
-     page.innerHTML='<div class="watermark"><img src="'+logo+'" alt=""></div><div class="page-content"><div class="report-head"><img src="'+logo+'" alt="Logo da empresa"><div><h1>Saldo do contrato</h1><strong>'+esc(workName)+'</strong><div>Contrato '+esc(contractNumber)+'</div></div></div>'+(pages.length===0?totalHtml:'')+'<h2><span>'+esc(name)+(continued?' — continuação':'')+'</span><b>Saldo '+money.format(subtotal)+'</b></h2><table>'+columnHead+'<tbody></tbody></table><div class="page-footer"></div></div>';
+   const makePage=()=>{
+     const page=doc.createElement('section');page.className='page';
+     page.innerHTML='<div class="watermark"><img src="'+logo+'" alt=""></div><div class="page-content"><div class="report-head"><img src="'+logo+'" alt="Logo da empresa"><div><h1>Saldo do contrato</h1><strong>'+esc(workName)+'</strong><div>Contrato '+esc(contractNumber)+'</div></div></div>'+(pages.length===0?totalHtml:'')+'<div class="report-groups"></div><div class="page-footer"></div></div>';
      root.appendChild(page);pages.push(page);
-     return {page,body:page.querySelector('tbody')!};
+     return {page,groups:page.querySelector<HTMLElement>('.report-groups')!};
    };
+   let current=makePage();
+   const addGroup=(name:string,subtotal:number,continued:boolean)=>{
+     const group=doc.createElement('section');
+     group.innerHTML='<h2><span>'+esc(name)+(continued?' — continuação':'')+'</span><b>Saldo '+money.format(subtotal)+'</b></h2><table>'+columnHead+'<tbody></tbody></table>';
+     current.groups.appendChild(group);
+     return {group,body:group.querySelector('tbody')!};
+   };
+   // A4 landscape: 194 mm of printable height. Leave room for browser rounding.
+   const maxPageHeight=710;
    for(const origin of selected){
      const rs=rows.filter(r=>r.origin.id===origin.id);
      if(!rs.length)continue;
      const subtotal=rs.reduce((sum,r)=>sum+r.balance,0);
-     let current=makePage(origin.name,subtotal,false);
-     for(const r of rs){
-       const tr=document.createElement('tr');if(r.status!=='pending')tr.className='contract-balance-zero';
+     let section=addGroup(origin.name,subtotal,false);
+     for(const [index,r] of rs.entries()){
+       const tr=doc.createElement('tr');if(r.status!=='pending')tr.className='contract-balance-zero';
        const cells=[r.service.code||'—',r.service.description,r.service.unit,qty.format(r.service.contractedQuantity),qty.format(r.measured),qty.format(r.remaining),money.format(r.service.unitPrice),money.format(r.balance),r.status==='completed'?'Concluído':r.status==='projected'?'Sem saldo · projetado':r.pending.length?r.pending.join(', '):'Saldo pendente sem unidade individual cadastrada'];
-       cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index>=3&&index<=7)td.className='num';tr.appendChild(td);});
-       current.body.appendChild(tr);
-       // Measure complete rendered rows; never slice a long bitmap at arbitrary y offsets.
-       if(current.page.scrollHeight>700&&current.body.rows.length>1){tr.remove();current=makePage(origin.name,subtotal,true);current.body.appendChild(tr);}
+       cells.forEach((value,cellIndex)=>{const td=doc.createElement('td');td.textContent=value;if(cellIndex>=3&&cellIndex<=7)td.className='num';tr.appendChild(td);});
+       section.body.appendChild(tr);
+       if(current.page.scrollHeight>maxPageHeight&&(section.body.rows.length>1||current.groups.children.length>1)){
+         tr.remove();if(section.body.rows.length===0)section.group.remove();
+         current=makePage();section=addGroup(origin.name,subtotal,index>0);section.body.appendChild(tr);
+       }
      }
    }
+   if(rows.length===0)current.groups.textContent='Nenhum serviço nesta seleção.';
    pages.forEach((page,index)=>{const footer=page.querySelector('.page-footer');if(footer)footer.textContent='Página '+(index+1)+' de '+pages.length;});
    try{
      await Promise.all([...root.querySelectorAll('img')].map(img=>img.decode().catch(()=>undefined)));
-     if(mode==='share')await sharePrintableElement(root,'Saldo contrato '+contractNumber,'landscape');
-     else window.print();
-   }catch(e){setError(e instanceof Error?e.message:'Não foi possível gerar o PDF.');}
+     if(mode==='share'){installReportShareButton(reportWindow,'Saldo contrato '+contractNumber,'landscape');}
+     else{
+       const bar=doc.createElement('div');bar.className='report-actions';
+       const button=doc.createElement('button');button.type='button';button.textContent='Imprimir / Salvar PDF';button.onclick=()=>reportWindow.print();bar.appendChild(button);root.prepend(bar);
+       reportWindow.focus();reportWindow.print();
+     }
+   }catch(e){reportWindow.alert(e instanceof Error?e.message:'Não foi possível gerar o PDF.');}
+
  }
 
  if(error)return <EmptyState title="Saldo indisponível" message={error}/>;
