@@ -1,4 +1,5 @@
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
+import { loadMeasurementParity } from './LegacyMeasurementParityRepository';
 
 export interface ServiceControlItem { id:string;description:string;category:string|null;unit:string;contractedQuantity:number;unitPrice:number;contractedValue:number;notes:string|null; }
 export interface ServiceControlEntry { id:string;itemId:string;executionDate:string;executedQuantity:number;notes:string|null; }
@@ -49,4 +50,28 @@ export async function deleteServiceControlEntryScoped(scope:{tenantId:string;com
  const r=await client.from('engineering_service_control_entries').delete().eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('control_id',controlId).eq('id',id).select('id');
  if(r.error)throw r.error;
  if(!r.data||r.data.length!==1)throw new Error('Lançamento não encontrado ou exclusão não autorizada.');
+}
+
+// Use the exact same financial source and formula as EngineeringContractBalanceReport.
+// Physical execution and internal reserves do not change the approved measurement history.
+export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; balance:number; }
+export async function loadServiceControlContractBalances(scope:{tenantId:string;companyId:string},control:ServiceControl):Promise<ServiceControlContractBalance[]> {
+ const db=getSupabaseClient();
+ const itemIds=control.items.map(item=>item.id);
+ const [model,links]=await Promise.all([
+  loadMeasurementParity(scope,control.contractId),
+  itemIds.length?db.from('engineering_goal_physical_service_links').select('addendum_line_id,control_item_id').in('control_item_id',itemIds):Promise.resolve({data:[],error:null})
+ ]);
+ if(links.error)throw links.error;
+ const linked=new Map<string,string[]>();
+ for(const link of links.data??[]){const key=String(link.addendum_line_id);const id=String(link.control_item_id);linked.set(key,[...new Set([...(linked.get(key)??[]),id])]);}
+ const services=new Map(model.origins.flatMap(origin=>origin.services).filter(service=>service.targetKind==='addendum'&&(linked.has(service.targetId)||(/^0*220$/.test(service.code)&&/elevador/i.test(service.description)))).map(service=>[service.targetId,service]));
+ const round=(value:number)=>Math.round(value*100)/100;
+ return [...services.values()].map(service=>{
+  const contracted=round(service.contractedQuantity*service.unitPrice);
+  const measured=round(model.lines.filter(line=>line.targetKind===service.targetKind&&line.targetId===service.targetId).reduce((sum,line)=>sum+(line.exactGrossValue??line.measuredQuantity*(line.unitPriceSnapshot||service.unitPrice)),0));
+  const ids=linked.get(service.targetId)??[];
+  const primary=control.items.find(item=>ids.includes(item.id)&&item.category!=='Reserva');
+  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,balance:Math.max(0,round(contracted-measured))};
+ });
 }
