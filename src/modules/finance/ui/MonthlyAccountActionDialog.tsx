@@ -73,13 +73,14 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    void finance.registries.listTenantAccounts(company.tenantId).then(accounts => { if (!cancelled) setPaymentAccounts(accounts.filter(account => account.status === 'active')); }).catch(() => { if (!cancelled) setPaymentAccounts([]); });
+    setPaymentAccounts([]);
+    void finance.registries.listAccounts(scope).then(accounts => { if (!cancelled) setPaymentAccounts(accounts.filter(account => account.status === 'active')); }).catch(() => { if (!cancelled) setPaymentAccounts([]); });
     setPaymentCards([]);
     if(canUseCard) void finance.cards.listCards(scope).then(cards=>{if(!cancelled)setPaymentCards(cards.filter(card=>card.status==='active'));}).catch(()=>{if(!cancelled)setPaymentCards([]);});
     return () => { cancelled = true; };
   }, [company.tenantId, scope, canUseCard, open]);
 
-  const activeAccounts = paymentAccounts.length ? paymentAccounts : (references?.accounts ?? []).filter(item => item.status === 'active');
+  const activeAccounts = paymentAccounts.filter(item => item.status === 'active' && item.tenantId === scope.tenantId && item.companyId === scope.companyId);
   const activeCostCenters = (references?.costCenters ?? []).filter(item => item.status === 'active');
   const categories = (references?.categories ?? []).filter(item => item.status === 'active' && (item.kind === 'both' || item.kind === entry.entryType));
   const accountOptions = [{ value: '', label: 'Selecione…' }, ...activeAccounts.map(item => ({ value: item.id, label: item.name }))];
@@ -101,7 +102,7 @@ export function MonthlyAccountActionDialog({ company, companies, entry, balance,
       setBusy(true);
       try{await recordExpenseCardPayment({...scope,installmentId:entry.installmentId,cardId:paymentCardId,paidOn:paymentForm.settledOn,amount:paymentAmount,notes:paymentForm.notes||null});window.dispatchEvent(new Event('finance-data-changed'));onChanged();onClose();}catch(error){setPaymentError(error instanceof Error?error.message:'Não foi possível pagar por cartão.');}finally{setBusy(false);}return;
     }
-    if (!paymentForm.accountId) { setPaymentError('Selecione o banco ou conta para continuar.'); return; }
+    if (!activeAccounts.some(account => account.id === paymentForm.accountId)) { setPaymentError('Selecione uma conta ativa da empresa responsável pelo lançamento.'); return; }
     if (paymentForm.amount <= 0) { setPaymentError('Informe um valor maior que zero.'); return; }
     if (paymentMode === 'partial' && paymentForm.amount > remaining + 0.005) { setPaymentError(`O valor parcial não pode ultrapassar ${currency.format(remaining)}.`); return; }
     if (paymentMode === 'total' && differsFromRemaining && !confirmed) { setDifferenceConfirm(true); return; }
