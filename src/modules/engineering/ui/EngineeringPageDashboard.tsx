@@ -20,7 +20,7 @@ function ceiling(value:number){if(value<=0)return 1;const power=10**Math.floor(M
 
 function EvolutionChart({measurements,year}:{measurements:EngineeringOverview['measurements'];year:number}){
  const values=months.map((_,index)=>Math.round(measurements.reduce((sum,m)=>{const p=period(m.competence);return p?.year===year&&p.month===index+1?sum+m.grossAmount:sum;},0)*100)/100);
- const recorded=measurements.map(m=>period(m.competence)).filter(p=>p!==null&&p.year===year);
+ const recorded=measurements.flatMap(m=>{const p=period(m.competence);return p&&p.year===year?[p]:[];});
  const first=Math.min(...recorded.map(p=>p.month-1)),last=Math.max(...recorded.map(p=>p.month-1));
  if(!recorded.length)return <div className="eng-dash-empty">Nenhuma medição fechada ou aprovada em {year} para este filtro.</div>;
  const series=values.map((value,index)=>({value,label:months[index]??'',cumulative:values.slice(0,index+1).reduce((sum,n)=>sum+n,0)})).slice(first,last+1);
