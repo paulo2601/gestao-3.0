@@ -1,3 +1,4 @@
+import {expiryFromMonths} from './hrComplianceDates';
 import {Button} from '../../../shared/ui/Button';
 import {Input} from '../../../shared/ui/Input';
 import {Select} from '../../../shared/ui/Select';
@@ -17,16 +18,6 @@ const trainings=[
  {value:'nr35',label:'NR-35 · Trabalho em altura',months:'24'},
 ];
 const periods=[{value:'',label:'Definir conforme certificado / norma'},{value:'3',label:'3 meses'},{value:'6',label:'6 meses'},{value:'12',label:'1 ano'},{value:'24',label:'2 anos'},{value:'manual',label:'Data específica'}];
-export function expiryFromMonths(issued:string,months:string):string{
- if(!/^\d{4}-\d{2}-\d{2}$/.test(issued)||!/^\d+$/.test(months))return '';
- const [year=0,month=0,day=0]=issued.split('-').map(Number);
- const date=new Date(Date.UTC(year,month-1,day));
- if(date.toISOString().slice(0,10)!==issued)return '';
- const first=new Date(Date.UTC(year,month-1+Number(months),1));
- const last=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
- first.setUTCDate(Math.min(day,last));
- return first.toISOString().slice(0,10);
-}
 export function HrComplianceForm({draft,employees,onChange,feedback}:{draft:ComplianceDraft;employees:Employee[];onChange:(draft:ComplianceDraft)=>void;feedback:string|null}){
  const employee=employees.find(e=>e.employmentContractId===draft.employmentContractId);
  const changeDate=(date:string)=>onChange({...draft,startsOn:date,expiresOn:draft.kind==='vacation'?'':expiryFromMonths(date,draft.periodMonths)});
