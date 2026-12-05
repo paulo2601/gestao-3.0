@@ -1,5 +1,7 @@
 import { useEffect,useState, type ReactNode } from 'react';
 import { checkModuleAccess, recoverModuleAccessSession } from '../infrastructure/PortalMasterRepository';
+const isExpiredAccessToken=(message:string)=>/JWT expired|JWT expirado|token (?:has )?expired|token expirado|PGRST303.*expir/i.test(message);
+const isRecoverableAccessToken=(message:string)=>isExpiredAccessToken(message)||/JWT issued at future/i.test(message);
 const routeModules:Record<string,string>={
  '/':'dashboard','/financeiro':'financeiro','/planejamento-familiar':'financeiro','/contas-do-mes':'financeiro',
  '/bancos':'bancos','/cartoes':'cartoes','/orcamento':'limites','/limites':'limites',
@@ -21,7 +23,8 @@ export function CommercialGate({tenantIds,path,children}:{tenantIds:string;path:
   const validate=()=>Promise.all(ids.map(id=>checkModuleAccess(id,moduleCode)));
   void validate().catch(async (failure:unknown)=>{
    const message=failure instanceof Error?failure.message:'';
-   if(!/JWT issued at future/i.test(message))throw failure;
+   if(!isRecoverableAccessToken(message))throw failure;
+   if(!current)throw failure;
    await recoverModuleAccessSession();
    return validate();
   }).then(results=>{
@@ -33,7 +36,7 @@ export function CommercialGate({tenantIds,path,children}:{tenantIds:string;path:
  },[moduleCode,tenantIds,attempt]);
  if(!moduleCode)return <>{children}</>;
  if(allowed===null)return <p role="status">Verificando permissões do módulo…</p>;
- if(!allowed&&error)return <section role="alert"><h2>Não foi possível validar o acesso</h2><p>{/JWT issued at future/i.test(error)?'O horário do dispositivo ou do servidor está diferente do horário do token de acesso. Confira se data e hora automáticas estão ativadas e tente novamente.':error}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>Tentar novamente</button></section>;
+ if(!allowed&&error)return <section role="alert"><h2>Não foi possível validar o acesso</h2><p>{/JWT issued at future/i.test(error)?'O horário do dispositivo ou do servidor está diferente do horário do token de acesso. Confira se data e hora automáticas estão ativadas e tente novamente.':isExpiredAccessToken(error)?'O acesso expirou e não pôde ser renovado. Tente novamente. Se continuar, saia da conta e entre novamente.':error}</p><button type="button" onClick={()=>setAttempt(value=>value+1)}>Tentar novamente</button></section>;
  if(!allowed)return <section role="alert"><h2>Acesso ao módulo indisponível</h2><p>Este módulo não está liberado para o cliente ou a assinatura não está ativa.</p></section>;
  return <>{children}</>;
 }
