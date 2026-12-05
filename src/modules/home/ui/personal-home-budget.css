@@ -34,3 +34,5 @@
 .personal-home-budget__toggle progress{min-width:0;max-width:100%;box-sizing:border-box}
 .personal-home-budget__toggle .budget-hero-footer{flex-wrap:wrap}
 @media(max-width:380px){.personal-home-budget__category{gap:6px;padding:9px}.personal-home-budget__category .personal-home-budget__icon{width:30px;height:30px}.personal-home-budget__category-title{gap:5px}.personal-home-budget__category-title strong:last-child{font-size:.78rem}.budget-category-arrow{font-size:1rem}}
+
+.personal-home-budget__toggle .budget-hero-values strong.budget-negative{color:#b91c1c}.personal-home-budget__category .is-danger{color:#b91c1c;font-weight:700}
