@@ -5,8 +5,8 @@ import {Feedback} from '../../../shared/ui/Feedback';
 import {Input} from '../../../shared/ui/Input';
 import {Select} from '../../../shared/ui/Select';
 import {MoneyInput} from '../../../shared/ui/MoneyInput';
-import {getSupabaseClient} from '../../../shared/infrastructure/supabase/client';
-import {approveHrPayment,type HrPaymentKind} from '../infrastructure/HrFinanceApprovalRepository';
+import './hrFinancialApproval.css';
+import {approveHrPayment,getThirteenthSalaryReference,type HrPaymentKind} from '../infrastructure/HrFinanceApprovalRepository';
 import {calculateInss,calculateIrrf} from './hrCompensation';
 import type {FortnightEmployee} from './HrFortnightClosingSection';
 
@@ -45,17 +45,9 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
   let cancelled=false;setLoadingPreview(true);
   const month=Number(competence.slice(5,7));
   const baseDate=reference==='1'?dateIso(new Date(Date.UTC(year,month-1,0))):year+'-12-31';
-  const source='thirteenth:'+contractId+':'+year+':';
-  void Promise.all([
-   getSupabaseClient().from('compensation_terms').select('base_salary').eq('tenant_id',tenantId).eq('company_id',companyId).eq('employment_contract_id',contractId).lte('valid_from',baseDate).or('valid_to.is.null,valid_to.gte.'+baseDate).order('valid_from',{ascending:false}).limit(1).maybeSingle(),
-   getSupabaseClient().from('payroll_finance_links').select('source_key,generated_amount').eq('tenant_id',tenantId).eq('company_id',companyId).eq('source_kind','thirteenth').in('source_key',[source+'1',source+'2'])
-  ]).then(([salary,links])=>{
+  void getThirteenthSalaryReference({tenantId,companyId,contractId,baseDate,year}).then(data=>{
    if(cancelled)return;
-   if(salary.error||links.error)throw Error(salary.error?.message??links.error?.message??'Erro na consulta');
-   if(!salary.data)throw Error('Não há salário vigente para a referência do cálculo. Confira o holerite.');
-   const rows=(links.data??[]) as {source_key:string;generated_amount:number|string}[];
-   const first=rows.find(x=>x.source_key===source+'1'),existing=rows.find(x=>x.source_key===source+reference);
-   const value={key,salary:Number(salary.data.base_salary),avos:countAvos(year,hiredOn,terminatedOn),firstRegistered:first?Number(first.generated_amount):null,currentRegistered:existing?Number(existing.generated_amount):null};
+   const value={key,salary:data.salary,avos:countAvos(year,hiredOn,terminatedOn),firstRegistered:data.firstRegistered,currentRegistered:reference==='1'?data.firstRegistered:data.secondRegistered};
    setPreview(value);setFirstAmount(value.firstRegistered);
   }).catch(error=>{if(!cancelled)setPreviewError(error instanceof Error?error.message:'Não foi possível calcular a prévia');}).finally(()=>{if(!cancelled)setLoadingPreview(false);});
   return()=>{cancelled=true;};
@@ -83,40 +75,38 @@ export function HrFinancialApprovalPanel({employees,competence,onChanged}:Props)
    }else{setFeedback({tone:'success',message:'Conta a pagar registrada com sucesso.'});setAmount(0);setDueDate('');onChanged();}
   }catch(e){setFeedback({tone:'danger',message:e instanceof Error?e.message:'Não foi possível gerar o título.'});}finally{setBusy(false);}
  }
- const grid={display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,210px),1fr))',gap:8};
- const line={display:'flex',justifyContent:'space-between',gap:8,padding:'4px 0',borderBottom:'1px solid var(--border)'};
- return <Card title="Fechamento financeiro do RH" description="Confira o recibo e aprove o líquido antes de gerar a conta a pagar."><div style={{display:'grid',gap:10}}>
-  <div style={grid}>
+ return <Card title="Fechamento financeiro do RH" description="Confira o recibo e aprove o líquido antes de gerar a conta a pagar."><div className="hr-financial-approval">
+  <div className="hr-financial-approval-grid">
    <Select label="Tipo de fechamento" value={kind} disabled={busy} options={labels} onChange={e=>{const k=e.target.value as HrPaymentKind;const part=competence.slice(5,7)==='12'?'2':'1';setKind(k);setContractId('');setReference(k==='thirteenth'?part:'');setDueDate(k==='thirteenth'?defaultDue(year,part):'');setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);}}/>
-   <div style={{alignSelf:'center'}}><strong>Competência {competence.slice(0,7).split('-').reverse().join('/')}</strong><small style={{display:'block',color:'var(--muted)'}}>Altere o mês no cartão Salários e folha acima.</small></div>
+   <div className="hr-financial-approval-competence"><strong>Competência {competence.slice(0,7).split('-').reverse().join('/')}</strong><small>Altere o mês no cartão Salários e folha acima.</small></div>
    <Select label="Colaborador" value={contractId} disabled={busy} options={[{value:'',label:'Selecione…'},...list.map(e=>({value:e.employmentContractId,label:e.fullName+' · '+e.companyName}))]} onChange={e=>selectEmployee(e.target.value)}/>
    {kind==='thirteenth'&&<Select label="Parcela" value={reference} disabled={busy} options={[{value:'1',label:'1ª parcela'},{value:'2',label:'2ª parcela'}]} onChange={e=>{setReference(e.target.value);setDueDate(defaultDue(year,e.target.value));setAmount(0);setEdited(false);setConfirmed(false);setFeedback(null);}}/>}
    {kind==='vacation'&&<Input label="Início das férias" type="date" value={reference} onChange={e=>setReference(e.target.value)}/>}
   </div>
-  {kind==='thirteenth'&&employee&&<div style={{display:'grid',gap:6}}>
+  {kind==='thirteenth'&&employee&&<div className="hr-financial-approval-preview">
    <strong>{employee.fullName} · {list.findIndex(e=>e.employmentContractId===contractId)+1} de {list.length}</strong>
    {loadingPreview&&<p className="ui-muted">Calculando prévia…</p>}
    {previewError&&<Feedback tone="danger" title="Prévia indisponível" message={previewError}/>}
    {current&&<>
-    <div style={{...grid,border:'1px solid var(--border)',borderRadius:10,padding:10}}>
+    <div className="hr-financial-approval-grid hr-financial-approval-summary">
      <div><small>Salário de referência</small><div><strong>{money.format(current.salary)}</strong></div></div>
      <div><small>Avos estimados pelo vínculo</small><div><strong>{current.avos}/12</strong></div></div>
      <div><small>13º bruto estimado</small><div><strong>{money.format(gross)}</strong></div></div>
-     <div><small>Parcela líquida prevista</small><div style={{fontSize:'1.25rem',color:'var(--primary)'}}><strong>{estimated===null?'Conferir':money.format(estimated)}</strong></div></div>
+     <div><small>Parcela líquida prevista</small><div className="hr-financial-approval-net"><strong>{estimated===null?'Conferir':money.format(estimated)}</strong></div></div>
     </div>
-    {reference==='2'&&<><div style={line}><span>1ª parcela registrada</span><strong>{current.firstRegistered===null?'Não localizada':money.format(current.firstRegistered)}</strong></div><MoneyInput label="1ª parcela efetivamente paga" value={firstAmount??0} disabled={busy||current.currentRegistered!==null} onValueChange={v=>{setFirstAmount(v);setEdited(false);setConfirmed(false);}}/><div style={line}><span>INSS sobre o 13º</span><strong>{year===2026?money.format(inss):'Conferir tabela do ano'}</strong></div><div style={line}><span>IRRF sobre o 13º</span><strong>{year===2026?money.format(irrf):'Conferir tabela do ano'}</strong></div></>}
+    {reference==='2'&&<><div className="hr-financial-approval-line"><span>1ª parcela registrada</span><strong>{current.firstRegistered===null?'Não localizada':money.format(current.firstRegistered)}</strong></div><MoneyInput label="1ª parcela efetivamente paga" value={firstAmount??0} disabled={busy||current.currentRegistered!==null} onValueChange={v=>{setFirstAmount(v);setEdited(false);setConfirmed(false);}}/><div className="hr-financial-approval-line"><span>INSS sobre o 13º</span><strong>{year===2026?money.format(inss):'Conferir tabela do ano'}</strong></div><div className="hr-financial-approval-line"><span>IRRF sobre o 13º</span><strong>{year===2026?money.format(irrf):'Conferir tabela do ano'}</strong></div></>}
     <details><summary>Verbas variáveis e ajustes do 13º</summary><MoneyInput label="Valor adicional na base do 13º" value={extraBase} disabled={busy||current.currentRegistered!==null} onValueChange={v=>{setExtraBase(v);setEdited(false);setConfirmed(false);}}/><p className="ui-muted">Informe a parcela das médias e demais verbas que integram o 13º, conforme holerite.</p></details>
     <small className="ui-muted">Prévia de salário fixo. Confira avos, afastamentos, faltas, transferências, médias e encargos. A 1ª parcela registrada não comprova pagamento bancário.{year!==2026?' A tabela tributária automática é somente de 2026.':''}</small>
-    {current.currentRegistered!==null?<Feedback tone="success" title="Parcela já registrada" message={money.format(current.currentRegistered)+' · O título existente foi preservado.'}/>:<label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>Conferi os avos, verbas, encargos, adiantamento e valor final com o holerite.</span></label>}
+    {current.currentRegistered!==null?<Feedback tone="success" title="Parcela já registrada" message={money.format(current.currentRegistered)+' · O título existente foi preservado.'}/>:<label className="hr-financial-approval-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>Conferi os avos, verbas, encargos, adiantamento e valor final com o holerite.</span></label>}
    </>}
   </div>}
   {kind!=='thirteenth'&&<small className="ui-muted">Para salário, feche a folha mensal primeiro. Para rescisão, registre o desligamento. Férias e rescisão exigem o líquido do recibo.</small>}
-  <div style={grid}>
+  <div className="hr-financial-approval-grid">
    <MoneyInput label="Valor líquido aprovado" value={finalAmount} disabled={busy||current?.currentRegistered!=null} onValueChange={v=>{setAmount(v);setEdited(true);setConfirmed(false);}}/>
    <Input label="Vencimento" type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)} required/>
   </div>
   {feedback&&<Feedback tone={feedback.tone} title="Integração financeira" message={feedback.message}/>}
-  <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+  <div className="hr-financial-approval-actions">
    {kind==='thirteenth'&&employee&&<Button size="sm" variant="secondary" disabled={busy||currentIndex<=0} onClick={()=>selectEmployee(list[currentIndex-1]!.employmentContractId)}>Anterior</Button>}
    {kind==='thirteenth'&&current?.currentRegistered!=null?<Button disabled={busy||!hasNext} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>{hasNext?'Próximo colaborador':'Último colaborador'}</Button>:<Button disabled={!employee||!dueDate||finalAmount<=0||busy||unavailable} loading={busy} onClick={()=>void approve()}>{kind==='thirteenth'?(hasNext?'Confirmar, gerar conta a pagar e próximo':'Confirmar e gerar conta a pagar'):'Confirmar e gerar conta a pagar'}</Button>}
    {kind==='thirteenth'&&employee&&hasNext&&current?.currentRegistered==null&&<Button size="sm" variant="secondary" disabled={busy} onClick={()=>selectEmployee(list[nextIndex]!.employmentContractId)}>Pular por agora</Button>}
