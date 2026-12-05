@@ -1,3 +1,4 @@
+import { compareServiceDescriptions } from '../domain/serviceOrdering';
 import { useMemo, useState, type ChangeEvent } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -25,7 +26,7 @@ export function EngineeringTowerServicesDialog({open,scope,contractId,workId,str
  const operations=useEngineeringOperations(scope);
  const[search,setSearch]=useState(''),[filter,setFilter]=useState<'all'|'priced'|'unpriced'>('all'),[manual,setManual]=useState(false),[description,setDescription]=useState(''),[unit,setUnit]=useState('UN'),[qty,setQty]=useState(''),[price,setPrice]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null),[info,setInfo]=useState<string|null>(null),[edit,setEdit]=useState<EditDraft|null>(null);
  const data=operations.state.data;
- const towerRows=useMemo(()=>{if(!data)return[];const contractIds=new Set(data.contractServices.filter(x=>x.contractId===contractId).map(x=>x.id));return data.allocations.filter(a=>a.structureId===structure.id&&a.status==='active'&&contractIds.has(a.contractServiceId)).map(a=>{const s=data.contractServices.find(x=>x.id===a.contractServiceId);return s?{service:s,allocation:a}:null;}).filter((x):x is NonNullable<typeof x>=>Boolean(x));},[data,contractId,structure.id]);
+ const towerRows=useMemo(()=>{if(!data)return[];const contractIds=new Set(data.contractServices.filter(x=>x.contractId===contractId).map(x=>x.id));return data.allocations.filter(a=>a.structureId===structure.id&&a.status==='active'&&contractIds.has(a.contractServiceId)).map(a=>{const s=data.contractServices.find(x=>x.id===a.contractServiceId);return s?{service:s,allocation:a}:null;}).filter((x):x is NonNullable<typeof x>=>Boolean(x)).sort((a,b)=>compareServiceDescriptions(a.service.description,b.service.description));},[data,contractId,structure.id]);
  const visibleRows=useMemo(()=>towerRows.filter(({service,allocation})=>{const term=search.trim().toLocaleLowerCase('pt-BR');const matches=!term||service.description.toLocaleLowerCase('pt-BR').includes(term)||String((service as {code?:string}).code??'').toLocaleLowerCase('pt-BR').includes(term);const value=allocation.allocatedQuantity*service.unitPrice;return matches&&(filter==='all'||(filter==='priced'?value>0:value<=0));}),[towerRows,search,filter]);
  const total=towerRows.reduce((sum,{service,allocation})=>sum+allocation.allocatedQuantity*service.unitPrice,0);
  const priced=towerRows.filter(({service,allocation})=>allocation.allocatedQuantity*service.unitPrice>0).length;

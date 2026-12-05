@@ -1,3 +1,4 @@
+import { compareServiceStages } from './serviceOrdering';
 import type { MeasurementParityModel, MeasurementParityLine } from '../infrastructure/LegacyMeasurementParityRepository';
 
 /**
@@ -26,7 +27,8 @@ export function deriveExecutionProjection(
   measurementId: string
 ): ExecutionProjectionItem[] {
   if (!measurementId || !model.measurements.some(item => item.id === measurementId)) return [];
-  const services = model.origins.flatMap(origin => origin.services);
+  const services = model.origins.flatMap(origin => [...origin.services].sort(compareServiceStages));
+  const rank=new Map(services.map((service,index)=>[`${service.targetKind}:${service.targetId}`,index]));
   return model.lines
     .filter(line => line.measurementId === measurementId && line.measuredQuantity > 0)
     .map(line => {
@@ -53,7 +55,7 @@ export function deriveExecutionProjection(
         unitPrice,
         plannedValue: line.exactGrossValue ?? quantity * unitPrice
       };
-    });
+    }).sort((a,b)=>(rank.get(`${a.targetKind}:${a.targetId}`)??Number.MAX_SAFE_INTEGER)-(rank.get(`${b.targetKind}:${b.targetId}`)??Number.MAX_SAFE_INTEGER));
 }
 
 export function chooseActiveExecutionMeasurement(model: MeasurementParityModel): string | null {

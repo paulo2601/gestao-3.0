@@ -1,3 +1,4 @@
+import { compareServiceStages } from '../domain/serviceOrdering';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 
 export interface MeasurementParityScope { tenantId:string; companyId:string }
@@ -230,7 +231,7 @@ export async function loadMeasurementParity(scope:MeasurementParityScope,contrac
       hasGround:Boolean(profile.has_ground),
       unitsPerFloor:number(profile.units_per_floor),
       modes:Array.isArray(profile.modes)?profile.modes.map(value=>safeText(value)):[],
-      services:[...contractStages,...addendumStages],
+      services:[...contractStages,...addendumStages].sort(compareServiceStages),
     };
   }).filter(origin=>origin.services.length>0);
 
@@ -245,7 +246,7 @@ export async function loadMeasurementParity(scope:MeasurementParityScope,contrac
       hasGround:false,
       unitsPerFloor:0,
       modes:['unidade','valor'],
-      services:[...unassignedContract,...unassignedAddenda],
+      services:[...unassignedContract,...unassignedAddenda].sort(compareServiceStages),
     });
   }
 

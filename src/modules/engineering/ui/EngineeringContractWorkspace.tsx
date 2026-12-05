@@ -1,3 +1,4 @@
+import { compareServiceDescriptions } from '../domain/serviceOrdering';
 import { useEffect, useMemo, useState } from 'react';
 import type { EngineeringContractSummary } from '../domain/overview';
 import { Button } from '../../../shared/ui/Button';
@@ -185,7 +186,7 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
     } else if(section==='planilhas'){
       const selectedStructure=sheetGroup?.type==='structure'?structures.find(item=>item.id===sheetGroup.id):undefined;
       const selectedAddendum=sheetGroup?.type==='addendum'?addenda.find(item=>item.id===sheetGroup.id):undefined;
-      const structureAllocations=selectedStructure?allocations.filter(item=>item.structureId===selectedStructure.id):[];
+      const structureAllocations=selectedStructure?allocations.filter(item=>item.structureId===selectedStructure.id).sort((a,b)=>compareServiceDescriptions(contractServices.find(s=>s.id===a.contractServiceId)?.description??'',contractServices.find(s=>s.id===b.contractServiceId)?.description??'')):[];
       const structureRows=selectedStructure?structureAllocations.flatMap((allocation,index)=>{const service=contractServices.find(item=>item.id===allocation.contractServiceId);return service?[{service,index,allocation}]:[]}).filter(row=>match(row.service.description,row.service.unit,selectedStructure.name)&&matchService(row.service.description,row.service.unit,String(row.index+1),String(row.allocation.allocatedQuantity))):[];
       const sheetStructures=structures.filter(item=>match(item.name));
       const sheetAddenda=addenda.filter(item=>match(item.number,labelStatus(item.status)));

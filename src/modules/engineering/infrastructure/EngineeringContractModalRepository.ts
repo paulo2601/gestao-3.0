@@ -1,3 +1,4 @@
+import { compareServiceDescriptions } from '../domain/serviceOrdering';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 
 export type RetentionType = 'inss' | 'iss' | 'rt';
@@ -110,5 +111,5 @@ export async function loadAddendumSheetLines(scope: Scope, addendumId: string): 
     unit: String(row.unit ?? ''),
     quantityDelta: Number(row.quantity_delta ?? 0),
     unitPrice: Number(row.unit_price ?? 0),
-  }));
+  })).sort((a,b)=>compareServiceDescriptions(a.description,b.description));
 }

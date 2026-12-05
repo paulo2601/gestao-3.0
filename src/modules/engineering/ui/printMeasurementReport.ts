@@ -1,3 +1,4 @@
+import { compareServiceStages } from '../domain/serviceOrdering';
 import { loadMeasurementGoalPhysicalQuantities } from '../infrastructure/MeasurementGoalPhysicalRepository';
 import type { MeasurementParityModel, MeasurementParityOrigin } from '../infrastructure/LegacyMeasurementParityRepository';
 
@@ -30,7 +31,7 @@ async function printMeasurementGoal(input:PrintMeasurementInput){
  const orderedOrigins=[...model.origins].sort((a,b)=>{const al=originLabel(a),bl=originLabel(b);const at=/torre\s*(\d+)/i.exec(al),bt=/torre\s*(\d+)/i.exec(bl);if(at&&bt)return Number(at[1])-Number(bt[1]);if(at)return -1;if(bt)return 1;return al.localeCompare(bl,'pt-BR',{numeric:true,sensitivity:'base'});});
  const referenceSort=(a:string,b:string)=>a.localeCompare(b,'pt-BR',{numeric:true,sensitivity:'base'});
  const groups=orderedOrigins.map(origin=>{
-  const services=[...origin.services].sort((a,b)=>(a.code||'').localeCompare(b.code||'','pt-BR',{numeric:true}));
+  const services=[...origin.services].sort(compareServiceStages);
   let printedServiceIndex=0;
   const rows=services.flatMap(service=>{
    const lines=model.lines.filter(line=>line.measurementId===activeMeasurementId&&line.targetKind===service.targetKind&&line.targetId===service.targetId);
@@ -126,7 +127,7 @@ export function printMeasurement(input:PrintMeasurementInput){
       return aLabel.localeCompare(bLabel,'pt-BR',{numeric:true,sensitivity:'base'});
     });
     const groupedRows=orderedOrigins.map(origin=>{
-      const services=origin.services.flatMap(service=>{
+      const services=[...origin.services].sort(compareServiceStages).flatMap(service=>{
         const lines=model.lines.filter(line=>line.measurementId===activeMeasurementId&&line.targetKind===service.targetKind&&line.targetId===service.targetId);
         if(!lines.length)return [];
         const quantity=lines.reduce((sum,line)=>sum+line.measuredQuantity,0);

@@ -1,3 +1,4 @@
+import { compareServiceDescriptions } from '../domain/serviceOrdering';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EngineeringOperationalSnapshot, EngineeringOperationsRepository, EngineeringScope } from '../application/EngineeringOperationsRepository';
 
@@ -51,12 +52,12 @@ export class SupabaseEngineeringOperationsRepository implements EngineeringOpera
       measurementLines:(measurementLines.data??[]).map(row=>({id:row.id,measurementId:row.measurement_id,contractServiceId:row.contract_service_id,structureId:row.structure_id,measuredQuantity:Number(row.measured_quantity),grossValue:Number(row.exact_gross_value??row.gross_value??(Number(row.measured_quantity)*Number(row.unit_price_snapshot??0)))})),
       services:(services.data??[]).map(row=>({id:row.id,name:row.name,unit:row.default_unit})),
       contracts:(contracts.data??[]).map(row=>({id:row.id,contractNumber:row.contract_number,workId:row.work_id,status:row.status})),
-      contractServices:(contractServices.data??[]).map(row=>({id:row.id,contractId:row.contract_id,description:row.description,unit:row.unit,quantity:Number(row.contracted_quantity),unitPrice:Number(row.unit_price)})),
+      contractServices:(contractServices.data??[]).sort((a,b)=>compareServiceDescriptions(a.description,b.description)).map(row=>({id:row.id,contractId:row.contract_id,description:row.description,unit:row.unit,quantity:Number(row.contracted_quantity),unitPrice:Number(row.unit_price)})),
       measurements:(measurements.data??[]).map(row=>({id:row.id,contractId:row.contract_id,competence:row.competence,status:row.status,measurementNumber:row.measurement_number??'',dueDate:row.due_date,expectedPaymentDate:row.expected_payment_date,paymentMethod:row.payment_method,originLabel:row.origin_label,notes:row.notes})),
       productionPeriods:(periods.data??[]).map(row=>({id:row.id,workId:row.work_id,competence:row.competence,status:row.status})),
       employees:(employees.data??[]).map(row=>({id:row.id,name:row.employees[0]?.full_name??''})),
       provisionals:(provisionals.data??[]).map(row=>({id:row.id,number:row.provisional_number,status:row.status,workId:row.work_id,title:row.title,clientName:row.client_name})),
-      provisionalLines:(provisionalLines.data??[]).map(row=>({id:row.id,provisionalId:row.provisional_id,serviceId:row.service_id,description:row.description,unit:row.unit,quantity:Number(row.quantity),unitPrice:Number(row.unit_price)})),
+      provisionalLines:(provisionalLines.data??[]).sort((a,b)=>compareServiceDescriptions(a.description,b.description)).map(row=>({id:row.id,provisionalId:row.provisional_id,serviceId:row.service_id,description:row.description,unit:row.unit,quantity:Number(row.quantity),unitPrice:Number(row.unit_price)})),
       addenda:(addenda.data??[]).map(row=>({id:row.id,contractId:row.contract_id,number:row.addendum_number,status:row.status})),
       accounts:(accounts.data??[]).map(row=>({id:row.account_id,name:row.name})),
     };
