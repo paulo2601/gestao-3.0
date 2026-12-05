@@ -1,0 +1,14 @@
+.hr-financial-approval{display:grid;gap:10px;min-width:0}
+.hr-financial-approval-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.hr-financial-approval-competence{align-self:center}
+.hr-financial-approval-competence small{display:block;color:var(--muted)}
+.hr-financial-approval-preview{display:grid;gap:6px}
+.hr-financial-approval-summary{border:1px solid var(--border);border-radius:10px;padding:10px}
+.hr-financial-approval-net{font-size:1.25rem;color:var(--primary)}
+.hr-financial-approval-line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+.hr-financial-approval-confirm{display:flex;align-items:center;gap:8px}
+.hr-financial-approval-confirm input{width:18px;height:18px;flex:none;accent-color:var(--primary)}
+.hr-financial-approval-actions{display:flex;gap:6px;flex-wrap:wrap}
+.hr-financial-approval-actions .ui-button{flex:1 1 auto;min-width:0}
+@media(max-width:700px){.hr-financial-approval{gap:6px}.hr-financial-approval-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-financial-approval-summary{padding:7px}.hr-financial-approval .ui-field{gap:4px}.hr-financial-approval .ui-field--adorned .ui-field__control{min-height:38px}.hr-financial-approval .ui-field--adorned .ui-input{min-height:36px;padding-left:40px}.hr-financial-approval .ui-field__control-icon{width:32px}.hr-financial-approval-actions{position:sticky;bottom:0;background:var(--surface);padding:6px 0;z-index:2}}
+@media(max-width:360px){.hr-financial-approval-grid{grid-template-columns:1fr}}
