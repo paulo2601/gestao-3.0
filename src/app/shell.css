@@ -29,3 +29,14 @@
 @media(max-width:760px){.app-desktop-finance-shortcuts{display:none}}
 @media(min-width:1200px){.app-desktop-finance-shortcuts{width:calc(100% - 48px);max-width:1560px}}
 @media(min-width:1600px){.app-desktop-finance-shortcuts{width:calc(100% - 64px);max-width:1760px}}
+
+@media(min-width:761px){
+.app-header .app-nav{box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:5px;margin-bottom:9px;border:1px solid color-mix(in srgb,var(--primary) 10%,var(--border));border-radius:12px;background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 5%,var(--surface)),color-mix(in srgb,var(--primary) 12%,var(--surface)));overflow-x:auto}
+.app-header .app-nav__link,.app-header .app-nav__more.ui-button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:0 10px;border:1px solid transparent;border-radius:8px;font-size:.86rem;font-weight:750;color:var(--text);white-space:nowrap;box-shadow:none;text-decoration:none}
+.app-header .app-nav__icon{width:23px;height:23px;min-width:23px;color:color-mix(in srgb,var(--primary) 72%,var(--text));display:grid;place-items:center}
+.app-header .app-nav__icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.app-header .app-nav__link:hover,.app-header .app-nav__more.ui-button:hover{background:color-mix(in srgb,var(--primary) 9%,var(--surface));color:var(--primary)}
+.app-header .app-nav__link--active,.app-header .app-nav__link--active:hover{color:#fff;background:linear-gradient(165deg,#2875e5,#0752be);border-color:#0a55bf;box-shadow:0 3px 7px #1555b526}
+.app-header .app-nav__link--active .app-nav__icon{color:#fff}
+.app-header .app-header__actions>.ui-button{gap:6px}.app-header__top{min-height:64px;padding-block:6px}.app-page{padding-top:15px}}
+@media(min-width:761px) and (max-width:1100px){.app-header .app-nav__link,.app-header .app-nav__more.ui-button{font-size:.78rem;gap:5px;padding-inline:7px}.app-header .app-nav__icon svg{width:19px;height:19px}}

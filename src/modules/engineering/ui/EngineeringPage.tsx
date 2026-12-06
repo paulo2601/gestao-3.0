@@ -1,3 +1,4 @@
+import { Building2, ChevronRight, FileText, LayoutDashboard, ChartNoAxesCombined, CheckCheck, Percent, List, Table2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
@@ -27,20 +28,20 @@ import './engineering-parity-production.css';
 
 interface EngineeringPageProps { companies: readonly CompanySummary[]; initialCompanyId?: string; renderDashboard?: (data:EngineeringOverview)=>ReactNode; }
 type ContractPageSection=EngineeringContractSection;
-type ContractNavItem={id:ContractPageSection;label:string;icon:string};
+type ContractNavItem={id:ContractPageSection;label:string;icon:typeof FileText};
 
 const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 function companyLabel(company:CompanySummary){const raw=`${company.tradeName??''} ${company.legalName}`.toLocaleUpperCase('pt-BR');if(raw.includes('PESSOAL'))return'Pessoal';if(raw.includes('PR-HIST')||/(^|\s)PR(\s|$)/.test(raw))return'PR';if(raw.includes('CR-HIST')||/(^|\s)CR(\s|$)/.test(raw))return'CR';return company.tradeName??company.legalName;}
 function statusLabel(status:string){const labels:Record<string,string>={active:'Ativo',draft:'Rascunho',suspended:'Suspenso',completed:'Concluído',cancelled:'Cancelado'};return labels[status]??status;}
 
 const primarySections:ContractNavItem[]=[
-  {id:'resumo',label:'Resumo',icon:'⌂'},
-  {id:'contrato',label:'Contrato',icon:'▤'},
-  {id:'medicao',label:'Medição',icon:'▥'},
-  {id:'fechamentos',label:'Fechamentos',icon:'✓'},
-  {id:'impostos',label:'Impostos',icon:'%'},
-  {id:'saldos',label:'Saldos',icon:'≡'},
-  {id:'saldo-contrato',label:'Saldo do contrato',icon:'▧'},
+  {id:'resumo',label:'Resumo',icon:LayoutDashboard},
+  {id:'contrato',label:'Contrato',icon:FileText},
+  {id:'medicao',label:'Medição',icon:ChartNoAxesCombined},
+  {id:'fechamentos',label:'Fechamentos',icon:CheckCheck},
+  {id:'impostos',label:'Impostos',icon:Percent},
+  {id:'saldos',label:'Saldos',icon:List},
+  {id:'saldo-contrato',label:'Saldo do contrato',icon:Table2},
 ];
 
 export function EngineeringPage({companies,initialCompanyId,renderDashboard}:EngineeringPageProps){
@@ -88,6 +89,7 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
       {!productionFocus&&<div className="engineering-header-actions"><Button onClick={()=>setCreateOpen(true)} disabled={engineeringCompanies.length===0}>＋ Novo contrato</Button></div>}
     </header>
 
+    {data.contracts.some(c=>c.status==='active')&&<section className="engineering-active-shortcuts" aria-label="Acesso rápido aos contratos ativos"><h2>Contratos ativos</h2><div className="engineering-active-shortcuts__grid">{data.contracts.filter(c=>c.status==='active').map(c=><button type="button" key={c.contractId} onClick={()=>openContract(c)} title={c.workName+' · '+c.contractNumber}><span className="engineering-active-shortcuts__icon"><Building2 size={19} aria-hidden="true"/></span><span><strong>{c.workName}</strong><small>{c.contractNumber} · {c.measuredPercent.toLocaleString('pt-BR',{maximumFractionDigits:1})}% medido</small></span><ChevronRight size={16} aria-hidden="true"/></button>)}</div></section>}
     {renderDashboard?.(data)}
     <section className="engineering-contracts-reference" aria-label="Contratos">
       <div className="engineering-parity-summaryline" aria-label="Resumo da carteira">
@@ -113,7 +115,7 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
       {selectedContract&&maintenanceScope&&<div className="engineering-contract-workspace engineering-parity-contract">
         <div className="engineering-contract-workspace__summary"><span>Contratado <strong>{currency.format(selectedContract.updatedContractValue)}</strong></span><span>Medido <strong>{currency.format(selectedContract.measuredNet)}</strong></span><span>Saldo <strong>{currency.format(selectedContract.grossBalance)}</strong></span></div>
         {!productionFocus&&<nav className="engineering-contract-workspace__nav engineering-parity-primary-nav" aria-label="Áreas do contrato">
-          {primarySections.map(section=><Button key={section.id} size="sm" variant="secondary" className={contractSection===section.id?'is-active':''} onClick={()=>navigateContract(section.id)}><span className="engineering-contract-workspace__nav-icon" aria-hidden="true">{section.icon}</span>{section.label}</Button>)}
+          {primarySections.map(section=><Button key={section.id} size="sm" variant="secondary" className={contractSection===section.id?'is-active':''} onClick={()=>navigateContract(section.id)}><span className="engineering-contract-workspace__nav-icon" aria-hidden="true"><section.icon size={17} strokeWidth={1.9}/></span>{section.label}</Button>)}
         </nav>}
         {productionFocus?<EngineeringProductionWorkspace scope={maintenanceScope} workName={selectedContract.workName} contractNumber={selectedContract.contractNumber} onChanged={refresh}/>:contractSection==='resumo'?<EngineeringContractSummaryDashboard contract={selectedContract} onNavigate={navigateLegacyContract}/>:<EngineeringContractWorkspace section={contractSection} scope={maintenanceScope} contract={selectedContract} onChanged={refresh}/>} 
       </div>}
