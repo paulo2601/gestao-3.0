@@ -35,6 +35,7 @@ function statusOf(r:HrComplianceRecord|undefined,today:string,soon:string):Statu
 }
 function latest(records:HrComplianceRecord[],key:string){
  const items=records.filter(r=>documentKey(r)===key);
+ const na=items.find(r=>r.status==='not_applicable');if(na)return na;
  return [...items].sort((a,b)=>(b.startsOn??'').localeCompare(a.startsOn??'')||(b.expiresOn??'').localeCompare(a.expiresOn??'')||a.id.localeCompare(b.id))[0];
 }
 function StatusLabel({status}:{status:Status}){return <span className={'hr-doc-status hr-doc-status--'+status}>{statusNames[status]}</span>}
