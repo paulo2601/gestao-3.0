@@ -6,20 +6,12 @@ import { Feedback } from '../../../shared/ui/Feedback';
 import { getFinanceRepositories } from '../infrastructure/createFinanceRepositories';
 import { recordExpensePaymentBatch, type ExpenseBatchItem } from '../infrastructure/recordExpensePaymentBatch';
 import type { FinancialAccount } from '../domain/registries';
+import { expenseBatchKey } from './useExpenseBatchSelection';
 import './expense-batch.css';
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const total = (items: readonly ExpenseBatchItem[]) => items.reduce((sum,item)=>sum+Math.round(item.amount*100),0)/100;
-export const expenseBatchKey = (item: ExpenseBatchItem) => `${item.tenantId}|${item.companyId}|${item.installmentId}`;
-export function homeExpenseBatchItem(item: ExpenseBatchItem & { sourceKind: string; entryType: string }): ExpenseBatchItem | null {
-  if (item.sourceKind !== 'financial_installment' || item.entryType !== 'expense' || item.amount <= 0) return null;
-  return { tenantId:item.tenantId, companyId:item.companyId, installmentId:item.installmentId.replace(/^financial:/,''), description:item.description, amount:item.amount };
-}
-export function useExpenseBatchSelection() {
-  const [keys,setKeys] = useState<readonly string[]>([]);
-  return { keys, setKeys, toggle: (item: ExpenseBatchItem) => setKeys(current => current.includes(expenseBatchKey(item)) ? current.filter(key=>key!==expenseBatchKey(item)) : [...current,expenseBatchKey(item)]), clear: () => setKeys([]) };
-}
 export function ExpenseBatchCheckbox({item,checked,onToggle}:{item:ExpenseBatchItem;checked:boolean;onToggle:()=>void}) {
   return <label className="expense-batch__checkbox"><input type="checkbox" checked={checked} onChange={onToggle} aria-label={`Selecionar ${item.description}`}/><span>Selecionar</span></label>;
 }
