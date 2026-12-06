@@ -18,7 +18,7 @@ const trainings=[
  {value:'nr35',label:'NR-35 · Trabalho em altura',months:'24'},
 ];
 const periods=[{value:'',label:'Definir conforme certificado / norma'},{value:'3',label:'3 meses'},{value:'6',label:'6 meses'},{value:'12',label:'1 ano'},{value:'24',label:'2 anos'},{value:'manual',label:'Data específica'}];
-export function HrComplianceForm({draft,employees,onChange,feedback}:{draft:ComplianceDraft;employees:Employee[];onChange:(draft:ComplianceDraft)=>void;feedback:string|null}){
+export function HrComplianceForm({draft,employees,onChange,feedback,notApplicable=false,canMarkNotApplicable=false,onApplicabilityChange}:{draft:ComplianceDraft;employees:Employee[];onChange:(draft:ComplianceDraft)=>void;feedback:string|null;notApplicable?:boolean;canMarkNotApplicable?:boolean;onApplicabilityChange?:(value:boolean)=>void}){
  const employee=employees.find(e=>e.employmentContractId===draft.employmentContractId);
  const changeDate=(date:string)=>onChange({...draft,startsOn:date,expiresOn:draft.kind==='vacation'?'':expiryFromMonths(date,draft.periodMonths)});
  const selectedTraining=trainings.find(t=>t.value===draft.trainingPreset);
@@ -27,6 +27,8 @@ export function HrComplianceForm({draft,employees,onChange,feedback}:{draft:Comp
   <Select label="Colaborador" value={draft.employmentContractId} onChange={e=>onChange({...draft,employmentContractId:e.target.value})} options={[{value:'',label:'Selecione'},...employees.map(e=>({value:e.employmentContractId,label:e.fullName+' · '+e.companyName}))]}/>
   {draft.kind==='nr'&&<Select label="NR / treinamento" value={draft.trainingPreset} options={[{value:'',label:'Selecione o treinamento'},...trainings.map(t=>({value:t.value,label:t.label})),{value:'other',label:'Outro treinamento'}]} onChange={e=>{const preset=e.target.value;const training=trainings.find(t=>t.value===preset);const months=training?.months??'';onChange({...draft,trainingPreset:preset,title:training?.label??'',periodMonths:months,expiresOn:expiryFromMonths(draft.startsOn,months)});}}/>}
   {draft.kind==='nr'&&draft.trainingPreset==='other'&&<Input label="Nome do treinamento" value={draft.title} onChange={e=>onChange({...draft,title:e.target.value})}/>}
+  {canMarkNotApplicable&&<label className="hr-workspace__edit-wide hr-vacation-check"><input type="checkbox" checked={notApplicable} onChange={e=>onApplicabilityChange?.(e.target.checked)}/>Não se aplica</label>}
+  {!notApplicable&&<>
   <Input label={draft.kind==='vacation'?'Data inicial':draft.kind==='aso'?'Data de emissão do ASO':draft.trainingPreset==='os'?'Data de emissão da ordem de serviço':'Data de realização do treinamento'} type="date" value={draft.startsOn} onChange={e=>changeDate(e.target.value)} required/>
   {draft.kind!=='vacation'&&employee&&<div><p className="ui-muted">Admissão: {employee.hiredOn.split('-').reverse().join('/')}</p><Button size="sm" variant="secondary" onClick={()=>changeDate(employee.hiredOn)}>Usar data de admissão</Button></div>}
   {draft.kind==='vacation'?<Input label="Data final" type="date" min={draft.startsOn} value={draft.endsOn} onChange={e=>onChange({...draft,endsOn:e.target.value})}/>:<>
@@ -34,7 +36,8 @@ export function HrComplianceForm({draft,employees,onChange,feedback}:{draft:Comp
    <Input label={selectedTraining&&'internal' in selectedTraining?'Próxima revisão (controle interno)':'Validade / próxima renovação'} type="date" min={draft.startsOn} value={draft.expiresOn} onChange={e=>onChange({...draft,periodMonths:'manual',expiresOn:e.target.value})}/>
    <small className="hr-workspace__edit-wide ui-muted">{draft.kind==='aso'?'Padrão interno anual. Ajuste conforme PCMSO e orientação médica. Use a admissão apenas se coincidir com a emissão real do ASO.':selectedTraining&&'internal' in selectedTraining?'Revisão anual sugerida para controle interno, não prazo fixo legal. Ajuste conforme o PGR, riscos, atividade e exigências aplicáveis. Revise também quando houver mudanças relevantes.':'Prazo de referência do treinamento selecionado. Confira o certificado, requisitos da atividade e reciclagens eventuais. Use a admissão apenas se coincidir com a realização.'}</small>
   </>}
-  <Input label="Observações" value={draft.notes} onChange={e=>onChange({...draft,notes:e.target.value})}/>
+  </>}
+  <Input label={notApplicable?'Justificativa':'Observações'} value={draft.notes} onChange={e=>onChange({...draft,notes:e.target.value})}/>
   {feedback&&<p role="alert" className="hr-workspace__edit-wide">{feedback}</p>}
  </div>;
 }
