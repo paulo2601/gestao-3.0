@@ -4,7 +4,7 @@ import {Input} from '../../../shared/ui/Input';
 import {Select} from '../../../shared/ui/Select';
 import {Feedback} from '../../../shared/ui/Feedback';
 import {Dialog} from '../../../shared/ui/Dialog';
-import {saveVacationReview,scheduleReviewedVacation,recordPastVacation,type VacationReview} from '../infrastructure/HrVacationRepository';
+import {saveVacationReview,scheduleReviewedVacation,recordPastVacation,replaceFutureVacation,type VacationReview} from '../infrastructure/HrVacationRepository';
 import type {HrComplianceRecord} from '../infrastructure/HrWorkspaceService';
 import {vacationCycles,vacationStatusLabels,daysBetween,shiftDay,type VacationEmployee,type VacationCycle} from './hrVacationCycles';
 import {localToday,messageFrom} from './hrWorkspaceHelpers';
@@ -19,9 +19,16 @@ export function HrVacationControl({employees,records,reviews,loading,error,initi
  const eligible=employees.filter(e=>e.contractStatus==='active'&&e.employmentType==='clt').sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR'));
  const [employeeId,setEmployeeId]=useState(initialEmployeeId||eligible[0]?.employmentContractId||''),[cycleId,setCycleId]=useState(''),[draft,setDraft]=useState<VacationReview|null>(null),[schedule,setSchedule]=useState<VacationEntryDraft|null>(null),[busy,setBusy]=useState(false),[feedback,setFeedback]=useState<{tone:'success'|'danger';message:string}|null>(null),[checked,setChecked]=useState(false);
  const [editDates,setEditDates]=useState(false);
+ const [futureId,setFutureId]=useState('');
  const today=localToday(),employee=eligible.find(e=>e.employmentContractId===employeeId);
  const cycles=employee?vacationCycles(employee,records,reviews,today):[];
  const cycle=cycles.find(c=>c.start===cycleId)??cycles.find(c=>c.status!=='acquiring'&&c.status!=='completed')??cycles[0];
+ const futureRecords=(cycle?.records??[]).filter(r=>!!r.startsOn&&!!r.endsOn&&r.startsOn>today).sort((a,b)=>(a.startsOn??'').localeCompare(b.startsOn??''));
+ const future=futureRecords.find(r=>r.id===futureId)??futureRecords[0];
+ const replacement=schedule?.replace;
+ const replacementValid=!replacement||futureRecords.some(r=>r.id===replacement.id&&r.startsOn===replacement.start&&r.endsOn===replacement.end);
+ const entryCycle=cycle&&replacement&&replacementValid?{...cycle,available:(cycle.available??0)+daysBetween(replacement.start,replacement.end)}:cycle;
+ const entryBalance=entryCycle?.available??0;
  const historical=records.filter(r=>r.employmentContractId===employeeId&&r.kind==='vacation'&&!r.vacationCycleStart);
  const pastGozo=reviews.filter(r=>r.employmentContractId===employeeId).flatMap(r=>(r.pastGozo??[]).map(h=>({...h,cycleStart:r.cycleStart,concessionEnd:r.concessionEnd})));
  const documented=(cycle?.review?.pastGozo??[]).reduce((sum,h)=>sum+daysBetween(h.start,h.end),0);
@@ -41,21 +48,27 @@ export function HrVacationControl({employees,records,reviews,loading,error,initi
   try{await saveVacationReview(draft);setDraft(null);setFeedback({tone:'success',message:'Período aquisitivo conferido e salvo.'});onChanged();}catch(e){setFeedback({tone:'danger',message:messageFrom(e)});}finally{setBusy(false);}
  }
  async function confirmSchedule(){
-  if(!employee||!cycle?.review||!schedule||!schedule.confirmed||busy)return;
+  if(!employee||!cycle?.review||!schedule||!schedule.confirmed||busy||loading||error||!replacementValid)return;
   const count=daysBetween(schedule.start,schedule.end);
   if(!schedule.start||!schedule.end||schedule.end!==vacationEnd(schedule.start,schedule.duration)||count!==Number(schedule.duration)){setFeedback({tone:'danger',message:'Confira a data inicial e a quantidade inteira de dias.'});return;}
   if(schedule.past){
-   const max=schedule.alreadyCounted?undocumented:(cycle.available??0);
+   const max=schedule.alreadyCounted?undocumented:entryBalance;
    if(!schedule.start||!schedule.end||schedule.start<=cycle.acquisitionEnd||schedule.end>=today||count<1||count>max||!schedule.notes.trim()){setFeedback({tone:'danger',message:'Confira datas encerradas, saldo ou dias já contabilizados e a referência do recibo.'});return;}
    setBusy(true);setFeedback(null);
-   try{await recordPastVacation(employee,cycle.start,schedule.start,schedule.end,schedule.notes,schedule.alreadyCounted);setSchedule(null);setFeedback({tone:'success',message:'Férias já gozadas registradas. Ponto e pagamentos preservados.'});onChanged();}catch(e){setFeedback({tone:'danger',message:messageFrom(e)});}finally{setBusy(false);}
+   try{if(schedule.replace)await replaceFutureVacation(employee,cycle.start,schedule.replace,schedule.start,schedule.end,schedule.notes,true);else await recordPastVacation(employee,cycle.start,schedule.start,schedule.end,schedule.notes,schedule.alreadyCounted);setSchedule(null);setFeedback({tone:'success',message:schedule.replace?'Gozo histórico registrado e programação futura substituída. Ponto histórico e pagamentos preservados.':'Férias já gozadas registradas. Ponto e pagamentos preservados.'});onChanged();}catch(e){setFeedback({tone:'danger',message:messageFrom(e)});}finally{setBusy(false);}
    return;
   }
-  if(schedule.start<today||schedule.start<=cycle.acquisitionEnd||schedule.end>cycle.concessionEnd||count<5||count>(cycle.available??0)){setFeedback({tone:'danger',message:'Confira as datas de gozo e o saldo disponível. Este fluxo atende à programação normal dentro do prazo concessivo.'});return;}
+  if(schedule.start<today||schedule.start<=cycle.acquisitionEnd||schedule.end>cycle.concessionEnd||count<5||count>entryBalance){setFeedback({tone:'danger',message:'Confira as datas de gozo e o saldo disponível. Este fluxo atende à programação normal dentro do prazo concessivo.'});return;}
   setBusy(true);setFeedback(null);
-  try{await scheduleReviewedVacation(employee,cycle.start,schedule.start,schedule.end,schedule.notes);setSchedule(null);setFeedback({tone:'success',message:'Gozo registrado e integrado à frequência. Nenhum pagamento foi gerado.'});onChanged();}catch(e){setFeedback({tone:'danger',message:messageFrom(e)});}finally{setBusy(false);}
+  try{if(schedule.replace)await replaceFutureVacation(employee,cycle.start,schedule.replace,schedule.start,schedule.end,schedule.notes,false);else await scheduleReviewedVacation(employee,cycle.start,schedule.start,schedule.end,schedule.notes);setSchedule(null);setFeedback({tone:'success',message:schedule.replace?'Programação alterada e frequência atualizada. Nenhum pagamento foi gerado.':'Gozo registrado e integrado à frequência. Nenhum pagamento foi gerado.'});onChanged();}catch(e){setFeedback({tone:'danger',message:messageFrom(e)});}finally{setBusy(false);}
  }
- const canPast=!!cycle?.review&&cycle.acquisitionEnd<today&&!loading&&!error&&((cycle.available??0)>0||undocumented>0)&&!historical.length;
+ const canPast=!!cycle?.review&&cycle.acquisitionEnd<today&&!loading&&!error&&((cycle.available??0)>0||undocumented>0||!!future)&&!historical.length;
+ const canReplace=!!cycle?.review&&!!future&&!loading&&!error&&!historical.length;
+ function openReplacement(past:boolean){
+  if(!cycle||!future?.startsOn||!future.endsOn||!canReplace)return;
+  setSchedule({start:past?'':future.startsOn,end:past?'':future.endsOn,duration:String(daysBetween(future.startsOn,future.endsOn)),notes:past?'':future.notes??'',confirmed:false,past,alreadyCounted:false,replace:{id:future.id,start:future.startsOn,end:future.endsOn}});
+  setFeedback(null);
+ }
  const canSchedule=!!cycle?.review&&!!cycle.available&&cycle.available>0&&cycle.acquisitionEnd<today&&cycle.concessionEnd>=today&&!historical.length&&!loading&&!error;
  return <section className="hr-vacation-control">
  <header><div><h3>Controle de férias</h3><p>Períodos, saldos e programação por colaborador</p></div><Button size="sm" variant="secondary" onClick={onClose}>Voltar ao mapa</Button></header>
@@ -70,7 +83,9 @@ export function HrVacationControl({employees,records,reviews,loading,error,initi
  {cycle&&!loading&&!error&&<>
  <div className={"hr-vacation-summary hr-vacation-tone--"+cycle.status}><div><small>Período aquisitivo</small><strong>{date(cycle.acquisitionStart)} a {date(cycle.acquisitionEnd)}</strong></div><div><small>Período concessivo</small><strong>{date(shiftDay(cycle.acquisitionEnd,1))} a {date(cycle.concessionEnd)}</strong></div><div><small>Situação</small><span className={'hr-doc-status hr-doc-status--'+statusClass(cycle.status)}>{vacationStatusLabels[cycle.status]}</span></div></div>
  <div className="hr-vacation-balances"><div><small>Dias de direito</small><strong>{cycle.review?.entitlementDays??'Até 30'}</strong></div><div><small>Gozados</small><strong>{cycle.review?cycle.used+cycle.review.externalTakenDays:'A conferir'}</strong></div><div><small>Abono</small><strong>{cycle.review?.soldDays??'A conferir'}</strong></div><div><small>Programados (a gozar)</small><strong>{cycle.reserved-cycle.used}</strong></div><div><small>Saldo para programar</small><strong>{cycle.available===null?'A conferir':cycle.available+' dias'}</strong></div></div>
- <div className="hr-compliance-buttons"><Button size="sm" variant="secondary" disabled={cycle.acquisitionEnd>=today} onClick={openReview}>{cycle.review?'Editar conferência':'Conferir período e saldo'}</Button><Button size="sm" disabled={!canSchedule} onClick={()=>{setSchedule({start:'',end:'',duration:String(Math.min(30,Math.max(0,cycle.available??0))),notes:'',confirmed:false,past:false,alreadyCounted:false});setFeedback(null);}}>+ Programar gozo</Button><Button size="sm" disabled={!canPast} onClick={()=>{setSchedule({start:'',end:'',duration:String(Math.min(30,Math.max(0,undocumented>0?undocumented:(cycle.available??0)))),notes:'',confirmed:false,past:true,alreadyCounted:undocumented>0});setFeedback(null);}}>+ Registrar férias já gozadas</Button></div>
+ {futureRecords.length>1&&<Select label="Programação a alterar" value={future?.id??''} options={futureRecords.map(r=>({value:r.id,label:date(r.startsOn)+' a '+date(r.endsOn)}))} onChange={e=>setFutureId(e.target.value)}/>}
+ <div className="hr-compliance-buttons"><Button size="sm" variant="secondary" disabled={cycle.acquisitionEnd>=today} onClick={openReview}>{cycle.review?'Editar conferência':'Conferir período e saldo'}</Button>{future&&<Button size="sm" disabled={!canReplace} onClick={()=>openReplacement(false)}>Editar programação</Button>}{(!future||canSchedule)&&<Button size="sm" disabled={!canSchedule} onClick={()=>{setSchedule({start:'',end:'',duration:String(Math.min(30,Math.max(0,cycle.available??0))),notes:'',confirmed:false,past:false,alreadyCounted:false});setFeedback(null);}}>{future?'+ Programar outro gozo':'+ Programar gozo'}</Button>}<Button size="sm" disabled={!canPast} onClick={()=>{if((cycle.available??0)<=0&&undocumented===0&&future){openReplacement(true);return;}setSchedule({start:'',end:'',duration:String(Math.min(30,Math.max(0,undocumented>0?undocumented:(cycle.available??0)))),notes:'',confirmed:false,past:true,alreadyCounted:undocumented>0});setFeedback(null);}}>+ Registrar férias já gozadas</Button></div>
+ {future&&<p className="hr-compliance-note">Programação futura: <strong>{date(future.startsOn)} a {date(future.endsOn)}</strong>. Os dias reservados podem ser reaproveitados ao editar a programação.</p>}
  {historical.length>0&&<p className="hr-vacation-warning">Existem gozos antigos sem período aquisitivo vinculado. O saldo precisa de conciliação antes de novas programações automáticas.</p>}
  {!cycle.review&&<p className="hr-vacation-warning">Datas projetadas pelo vínculo. Confirme faltas, afastamentos, férias anteriores, transferências e abono com o histórico do RH antes de assumir um saldo ou atraso.</p>}
  <h3>Histórico de períodos aquisitivos</h3>
@@ -93,8 +108,9 @@ export function HrVacationControl({employees,records,reviews,loading,error,initi
  {feedback&&<Feedback title="Conferência" tone={feedback.tone} message={feedback.message}/>}
  </div>}
  </Dialog>
- <Dialog open={!!schedule} title={schedule?.past?"Férias · Registro histórico":"Férias · Programação"} variant="vacation-entry" loading={busy} onClose={()=>{if(!busy){setSchedule(null);setFeedback(null);}}} footer={<><Button variant="secondary" disabled={busy} onClick={()=>{setSchedule(null);setFeedback(null);}}>Voltar</Button><Button loading={busy} disabled={busy||!schedule?.confirmed||!schedule.start||!schedule.end||!cycle||Number(schedule.duration)<(schedule.past?1:5)||Number(schedule.duration)>Math.min(30,schedule.alreadyCounted?undocumented:(cycle.available??0))||(schedule.past?(!schedule.notes.trim()||schedule.start<=cycle.acquisitionEnd||schedule.end>=today):(schedule.start<today||schedule.start<=cycle.acquisitionEnd||schedule.end>cycle.concessionEnd))} onClick={()=>void confirmSchedule()}>{schedule?.past?"Confirmar baixa de férias":"Salvar programação"}</Button></>}>
- {schedule&&cycle&&employee&&<VacationEntryForm entry={schedule} cycle={cycle} employee={employee} today={today} undocumented={undocumented} busy={busy} feedback={feedback} onChange={next=>{setSchedule(next);setFeedback(null);}}/>}
+ <Dialog open={!!schedule} title={schedule?.past?"Férias · Registro histórico":schedule?.replace?"Férias · Editar programação":"Férias · Programação"} variant="vacation-entry" loading={busy} onClose={()=>{if(!busy){setSchedule(null);setFeedback(null);}}} footer={<><Button variant="secondary" disabled={busy} onClick={()=>{setSchedule(null);setFeedback(null);}}>Voltar</Button><Button loading={busy} disabled={busy||loading||!!error||!replacementValid||!schedule?.confirmed||!schedule.start||!schedule.end||!cycle||Number(schedule.duration)<(schedule.past?1:5)||Number(schedule.duration)>Math.min(30,schedule.alreadyCounted?undocumented:entryBalance)||(schedule.past?(!schedule.notes.trim()||schedule.start<=cycle.acquisitionEnd||schedule.end>=today):(schedule.start<today||schedule.start<=cycle.acquisitionEnd||schedule.end>cycle.concessionEnd))} onClick={()=>void confirmSchedule()}>{schedule?.past?"Confirmar baixa de férias":schedule?.replace?"Salvar nova programação":"Salvar programação"}</Button></>}>
+ {schedule&&entryCycle&&employee&&<VacationEntryForm entry={schedule} cycle={entryCycle} employee={employee} today={today} undocumented={undocumented} busy={busy} feedback={feedback} onChange={next=>{setSchedule(next);setFeedback(null);}}/>}
+ {schedule?.replace&&!replacementValid&&<Feedback title="Programação" tone="danger" message="A programação original mudou. Volte e atualize a tela."/>}
  </Dialog>
  </section>;
 }
