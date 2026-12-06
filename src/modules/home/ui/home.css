@@ -81,7 +81,7 @@
 .home-approved .home-actions--five .ui-button{display:flex;gap:7px;align-items:center;justify-content:center;background:linear-gradient(165deg,#2875e5,#0752be);color:white;border:1px solid #115bc6}
 .home-approved .home-actions--five .ui-button svg{flex-shrink:0}
 .home-financial-charts{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px;align-items:stretch}
-.home-financial-charts:has(> :only-child){grid-template-columns:1fr}
+.home-financial-charts--single{grid-template-columns:1fr}
 .home-financial-charts .home-balance-card{min-width:0;margin:0}
 .home-approved .home-financial-charts .home-balance-card .balance-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto auto auto auto!important;gap:8px!important}
 .home-financial-charts .balance-privacy-heading{grid-column:1/-1!important;grid-row:1!important;display:flex;justify-content:space-between;align-items:center}
