@@ -108,3 +108,15 @@
 .home-expense-categories__row small{display:block;text-align:right;color:var(--muted);font-size:.65rem}
 @media(max-width:1000px){.home-financial-charts{grid-template-columns:1fr}.home-expense-categories__body{grid-template-columns:minmax(110px,.6fr) minmax(0,1.4fr)}}
 @media(max-width:480px){.home-approved .home-actions--five .ui-button{gap:4px}.home-approved .home-actions--five .ui-button svg{width:15px}.home-expense-categories__body{gap:8px}.home-expense-categories__row{font-size:.7rem}}
+
+/* Shared palette for expense category legend. */
+.home-expense-categories__row .home-expense-categories__swatch--0{background-color:#2563eb}
+.home-expense-categories__row .home-expense-categories__swatch--1{background-color:#16a34a}
+.home-expense-categories__row .home-expense-categories__swatch--2{background-color:#ea580c}
+.home-expense-categories__row .home-expense-categories__swatch--3{background-color:#7c3aed}
+.home-expense-categories__row .home-expense-categories__swatch--4{background-color:#0891b2}
+.home-expense-categories__row .home-expense-categories__swatch--5{background-color:#ca8a04}
+.home-expense-categories__row .home-expense-categories__swatch--6{background-color:#db2777}
+.home-expense-categories__row .home-expense-categories__swatch--7{background-color:#64748b}
+.home-expense-categories__row .home-expense-categories__swatch--8{background-color:#0f766e}
+.home-expense-categories__row .home-expense-categories__swatch--9{background-color:#9333ea}
