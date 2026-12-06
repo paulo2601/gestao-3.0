@@ -45,6 +45,8 @@ export function HrComplianceSection({loading,records,employees,feedback,onNew,on
  const [view,setView]=useState<'map'|'cards'>('map'),[search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[doc,setDoc]=useState('all'),[work,setWork]=useState(''),[editing,setEditing]=useState<Edit|null>(null),[deleting,setDeleting]=useState<HrComplianceRecord|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState<{tone:'success'|'danger';text:string}|null>(null);
  const [applicability,setApplicability]=useState<{employee:EmployeeRef;key:string;label:string;reason:string;record?:HrComplianceRecord}|null>(null);
  const [vacationEmployee,setVacationEmployee]=useState<string|null>(null);
+ const [indicatorDoc,setIndicatorDoc]=useState<string>('aso');
+ const [indicatorFilter,setIndicatorFilter]=useState<string|null>(null);
  const vacation=useVacationReviews(employees);
  const today=localToday(),date=new Date(today+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+30);const soon=date.toISOString().slice(0,10);
  const active=employees.filter(e=>e.contractStatus==='active').sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR'));
@@ -59,12 +61,36 @@ export function HrComplianceSection({loading,records,employees,feedback,onNew,on
  const entries=scoped.map(e=>({e,cells:columns.map(col=>({col,record:latest(byEmployee.get(e.employmentContractId)??[],col.key)}))}));
  const allCells=entries.flatMap(row=>row.cells.filter(c=>c.col.key!=='vacation'&&(c.col.key!=='nr33'||showNr33(row.e.companyId))).map(c=>({e:row.e,...c,status:statusOf(c.record,today,soon)})));
  const registered=allCells.filter(c=>c.record);
- const counts={aso:registered.filter(c=>c.col.key==='aso'&&['valid','soon'].includes(c.status)).length,soon:registered.filter(c=>c.status==='soon').length,expired:registered.filter(c=>c.status==='expired').length,missing:allCells.filter(c=>c.col.key!=='aso'&&c.status==='missing').length};
+ const indicatorColumn=columns.find(c=>c.key===indicatorDoc)??columns[0];
+ const isVacationIndicator=indicatorColumn.key==='vacation';
+ // The summary uses the same current record/cycle as the map, one per active contract.
+ const indicatorRows=isVacationIndicator?scoped.map(e=>({id:e.employmentContractId,status:e.employmentType!=='clt'?'not_applicable':vacationByEmployee.get(e.employmentContractId)?.status??'review'})):allCells.filter(c=>c.col.key===indicatorColumn.key).map(c=>({id:c.e.employmentContractId,status:c.status}));
+ const indicatorMatches=(status:string,key:string)=>status===key||(!isVacationIndicator&&key==='valid'&&status==='soon');
+ const indicatorLoading=loading||(isVacationIndicator&&(vacation.loading||!!vacation.error));
+ const indicatorCards:{key:string;label:string;tone:string;icon:typeof ClipboardCheck}[]=isVacationIndicator?[
+  {key:'acquiring',label:'Em aquisição',tone:'missing',icon:CalendarDays},
+  {key:'available',label:'Férias disponíveis',tone:'valid',icon:ClipboardCheck},
+  {key:'soon',label:'Prazo concessivo em 90 dias',tone:'soon',icon:CalendarDays},
+  {key:'expired',label:'Prazo vencido',tone:'expired',icon:TriangleAlert},
+  {key:'scheduled',label:'Programadas',tone:'scheduled',icon:CalendarDays},
+  {key:'ongoing',label:'Em gozo',tone:'ongoing',icon:CalendarDays},
+  {key:'review',label:'A conferir',tone:'review',icon:TriangleAlert},
+  {key:'completed',label:'Concluídas',tone:'neutral',icon:ClipboardCheck},
+  {key:'not_applicable',label:'Não se aplica',tone:'neutral',icon:ClipboardCheck},
+ ]:[
+  {key:'valid',label:indicatorColumn.key==='aso'?'ASOs vigentes':indicatorColumn.key==='os'?'Ordens de serviço vigentes':indicatorColumn.label+' vigentes',tone:'valid',icon:ClipboardCheck},
+  {key:'soon',label:'A vencer em 30 dias',tone:'soon',icon:CalendarDays},
+  {key:'expired',label:'Vencidos',tone:'expired',icon:TriangleAlert},
+  {key:'missing',label:'Sem cadastro',tone:'missing',icon:GraduationCap},
+  {key:'review',label:'Revisar',tone:'review',icon:TriangleAlert},
+  ...(canMarkNotApplicable(indicatorColumn.key)?[{key:'not_applicable',label:'Não se aplica',tone:'neutral',icon:ClipboardCheck}]:[]),
+ ];
+ const indicatorIds=indicatorFilter&&!indicatorLoading?new Set(indicatorRows.filter(r=>indicatorMatches(r.status,indicatorFilter)).map(r=>r.id)):null;
  const visibleColumns=columns.filter(c=>selectedDoc==='all'||c.key===selectedDoc);
- const visibleRows=entries.filter(row=>filter==='all'||row.cells.some(c=>(c.col.key!=='nr33'||showNr33(row.e.companyId))&&(selectedDoc==='all'||selectedDoc===c.col.key)&&(c.col.key==='vacation'?vacationCellStatus(vacationByEmployee.get(row.e.employmentContractId)):statusOf(c.record,today,soon))===filter));
+ const visibleRows=entries.filter(row=>(!indicatorIds||indicatorIds.has(row.e.employmentContractId))&&(filter==='all'||row.cells.some(c=>(c.col.key!=='nr33'||showNr33(row.e.companyId))&&(selectedDoc==='all'||selectedDoc===c.col.key)&&(c.col.key==='vacation'?vacationCellStatus(vacationByEmployee.get(row.e.employmentContractId)):statusOf(c.record,today,soon))===filter)));
  const visibleRecords=scoped.flatMap(e=>(byEmployee.get(e.employmentContractId)??[]).filter(r=>(selectedDoc==='all'||documentKey(r)===selectedDoc)&&(filter==='all'||statusOf(r,today,soon)===filter)).map(r=>({e,r})));
  const upcoming=registered.filter(c=>c.status==='soon'&&c.record?.expiresOn).sort((a,b)=>(a.record?.expiresOn??'').localeCompare(b.record?.expiresOn??''));
- const showHistory=(name:string,key:string)=>{if(key==='vacation'){setVacationEmployee(active.find(e=>e.fullName===name)?.employmentContractId??'');return;}setSearch(name);setDoc(key);setFilter('all');setView('cards');};
+ const showHistory=(name:string,key:string)=>{setIndicatorFilter(null);if(key==='vacation'){setVacationEmployee(active.find(e=>e.fullName===name)?.employmentContractId??'');return;}setSearch(name);setDoc(key);setFilter('all');setView('cards');};
  async function saveApplicability(clear=false){
  if(!applicability||busy)return;
  if(!clear&&!applicability.reason.trim()){setMessage({tone:'danger',text:'Informe por que o treinamento não se aplica à atividade.'});return;}
@@ -85,9 +111,12 @@ export function HrComplianceSection({loading,records,employees,feedback,onNew,on
  }
  return <div className="hr-compliance"><Card className="hr-compliance-card">
   <header className="hr-compliance-heading"><div><ShieldCheck size={26}/><div><h2>Saúde, segurança e férias</h2><p>Controle de documentos por colaborador</p></div></div><div className="hr-compliance-buttons"><Button size="sm" onClick={()=>onNew('aso')}>+ ASO</Button><Button size="sm" onClick={()=>onNew('nr')}>+ NR / treinamento</Button><Button size="sm" onClick={()=>setVacationEmployee('')}>+ Férias</Button></div></header>
-  <div className="hr-compliance-filters"><div className="hr-compliance-search"><Search size={16}/><input aria-label="Buscar colaborador" placeholder="Buscar colaborador..." value={search} onChange={e=>setSearch(e.target.value)}/></div><Select label="Obra" value={work} options={[{value:'',label:'Todas as obras'},...works.map(w=>({value:w,label:w}))]} onChange={e=>setWork(e.target.value)}/><Select label="Documento" value={selectedDoc} options={[{value:'all',label:'Todos os documentos'},...columns.map(c=>({value:c.key,label:c.label})),{value:'other',label:'Outros treinamentos'}]} onChange={e=>{setDoc(e.target.value);if(e.target.value==='other')setView('cards');}}/><div className="hr-compliance-switch"><Button size="sm" variant={view==='cards'?'primary':'secondary'} onClick={()=>setView('cards')}><LayoutGrid size={14}/> Cards</Button><Button size="sm" variant={view==='map'?'primary':'secondary'} onClick={()=>{setView('map');if(doc==='other')setDoc('all');}}><Table2 size={14}/> Mapa de documentação</Button></div></div>
-  <div className="hr-compliance-chips">{[{value:'all',label:'Todos'},{value:'soon',label:'Prazos próximos'},{value:'expired',label:'Vencidos'},{value:'missing',label:'Sem cadastro'},{value:'not_applicable',label:'Não se aplica'},{value:'review',label:'Revisar'}].map(c=><Button key={c.value} size="sm" variant={filter===c.value?'primary':'secondary'} onClick={()=>{setFilter(c.value);if(c.value==='missing'||c.value==='not_applicable'){setView('map');if(doc==='other')setDoc('all');}}}>{c.label}</Button>)}</div>
-  <div className="hr-compliance-kpis"><div className="hr-doc-kpi hr-doc-kpi--valid"><ClipboardCheck size={22}/><div><span>ASOs vigentes</span><strong>{counts.aso}</strong></div></div><div className="hr-doc-kpi hr-doc-kpi--soon"><CalendarDays size={22}/><div><span>A vencer em 30 dias</span><strong>{counts.soon}</strong></div></div><div className="hr-doc-kpi hr-doc-kpi--expired"><TriangleAlert size={22}/><div><span>Vencidos</span><strong>{counts.expired}</strong></div></div><div className="hr-doc-kpi hr-doc-kpi--missing"><GraduationCap size={22}/><div><span>Treinamentos sem cadastro</span><strong>{counts.missing}</strong></div></div></div>
+  <div className="hr-compliance-filters"><div className="hr-compliance-search"><Search size={16}/><input aria-label="Buscar colaborador" placeholder="Buscar colaborador..." value={search} onChange={e=>setSearch(e.target.value)}/></div><Select label="Obra" value={work} options={[{value:'',label:'Todas as obras'},...works.map(w=>({value:w,label:w}))]} onChange={e=>setWork(e.target.value)}/><Select label="Documento" value={selectedDoc} options={[{value:'all',label:'Todos os documentos'},...columns.map(c=>({value:c.key,label:c.label})),{value:'other',label:'Outros treinamentos'}]} onChange={e=>{setIndicatorFilter(null);setDoc(e.target.value);if(e.target.value==='other')setView('cards');}}/><div className="hr-compliance-switch"><Button size="sm" variant={view==='cards'?'primary':'secondary'} onClick={()=>{setIndicatorFilter(null);setView('cards');}}><LayoutGrid size={14}/> Cards</Button><Button size="sm" variant={view==='map'?'primary':'secondary'} onClick={()=>{setView('map');if(doc==='other')setDoc('all');}}><Table2 size={14}/> Mapa de documentação</Button></div></div>
+  <div className="hr-compliance-chips">{[{value:'all',label:'Todos'},{value:'soon',label:'Prazos próximos'},{value:'expired',label:'Vencidos'},{value:'missing',label:'Sem cadastro'},{value:'not_applicable',label:'Não se aplica'},{value:'review',label:'Revisar'}].map(c=><Button key={c.value} size="sm" variant={filter===c.value?'primary':'secondary'} onClick={()=>{setIndicatorFilter(null);setFilter(c.value);if(c.value==='missing'||c.value==='not_applicable'){setView('map');if(doc==='other')setDoc('all');}}}>{c.label}</Button>)}</div>
+  <div className="hr-compliance-document-tabs" role="group" aria-label="Indicadores por documento">{columns.map(c=><Button key={c.key} size="sm" aria-pressed={indicatorColumn.key===c.key} className="hr-compliance-document-tab" onClick={()=>{setIndicatorDoc(c.key);setIndicatorFilter(null);}}>{c.label}</Button>)}</div>
+  <div className={'hr-compliance-kpis hr-compliance-kpis--dynamic'+(isVacationIndicator?' hr-compliance-kpis--vacation':'')} aria-label={'Indicadores de '+indicatorColumn.label}>{indicatorCards.map(({key,label,tone,icon:Icon})=><button type="button" key={key} className={'hr-doc-kpi hr-doc-kpi--'+tone} aria-pressed={indicatorFilter===key} disabled={indicatorLoading} onClick={()=>{setIndicatorFilter(indicatorFilter===key?null:key);setFilter('all');setDoc('all');setView('map');setVacationEmployee(null);}}><Icon size={22}/><div><span>{label}</span><strong>{indicatorLoading?'—':indicatorRows.filter(r=>indicatorMatches(r.status,key)).length}</strong></div></button>)}</div>
+  {isVacationIndicator&&vacation.error&&<p className="ui-muted">Não foi possível consultar os períodos de férias. Atualize para tentar novamente.</p>}
+  {indicatorFilter&&<div className="hr-compliance-indicator-filter"><span>Filtro: {indicatorColumn.label} · {indicatorCards.find(c=>c.key===indicatorFilter)?.label}</span><Button size="sm" variant="secondary" onClick={()=>setIndicatorFilter(null)}>Limpar filtro</Button></div>}
   {feedback&&<Feedback title="RH" message={feedback} tone={feedback.includes('sucesso')?'success':'danger'}/>}
   {message&&!editing&&!deleting&&!applicability&&<Feedback title="Documentação" message={message.text} tone={message.tone}/>}
   {vacationEmployee!==null?<HrVacationControl key={vacationEmployee} employees={active} records={records} reviews={vacation.reviews} loading={vacation.loading||loading} error={vacation.error} initialEmployeeId={vacationEmployee} onChanged={()=>{vacation.reload();onChanged();}} onClose={()=>setVacationEmployee(null)}/>:loading?<p className="ui-muted">Atualizando documentação...</p>:view==='map'?<>
