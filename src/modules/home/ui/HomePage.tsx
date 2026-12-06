@@ -1,4 +1,5 @@
-import { ExpenseBatchToolbar, ExpenseBatchCheckbox, expenseBatchKey, useExpenseBatchSelection, homeExpenseBatchItem } from '../../finance/ui/ExpenseBatchToolbar';
+import { ExpenseBatchToolbar, ExpenseBatchCheckbox } from '../../finance/ui/ExpenseBatchToolbar';
+import { expenseBatchKey, useExpenseBatchSelection, homeExpenseBatchItem } from '../../finance/ui/useExpenseBatchSelection';
 import { Plus, CalendarCheck, Factory, ListChecks, FileText, CalendarDays, Wallet, ArrowUpRight, ArrowDownLeft, AlertCircle, Clock, ChartNoAxesCombined } from 'lucide-react';
 import { HomeExpenseCategories } from '../../budget/ui/HomeExpenseCategories';
 import { useEffect, useState } from 'react';
