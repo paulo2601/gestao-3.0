@@ -40,3 +40,45 @@
 .hr-vacation-control .hr-vacation-summary[class*="hr-vacation-tone--"]>div:last-child{background:var(--vacation-bg);color:var(--vacation-fg);border-left:3px solid var(--vacation-accent)}
 .hr-vacation-control .hr-vacation-summary[class*="hr-vacation-tone--"]>div:last-child small,
 .hr-vacation-control .hr-vacation-summary[class*="hr-vacation-tone--"]>div:last-child .hr-doc-status{color:inherit}
+
+
+/* Compact vacation entry — isolated from other RH dialogs. */
+.ui-dialog[data-variant="vacation-entry"] .ui-dialog__content{padding:12px 18px;overflow:auto;min-height:0}
+.ui-dialog[data-variant="vacation-entry"] .ui-dialog__footer{padding:9px 18px;gap:8px}
+.hr-vacation-entry{border:0;margin:0 auto;padding:0;display:grid;gap:10px;min-width:0;max-width:1160px;width:100%}
+.hr-vacation-entry-heading{display:flex;align-items:center;gap:12px}
+.hr-vacation-entry-heading h3{margin:0;font-size:1.2rem;line-height:1.25;color:var(--text)}
+.hr-vacation-entry-heading p{margin:4px 0 0;font-size:.8rem;color:var(--muted)}
+.hr-vacation-brand{width:56px;height:56px;display:grid;place-items:center;position:relative;border-radius:12px;color:#1d4ed8;background:#dbeafe;flex:none}
+.hr-vacation-brand svg:last-child{position:absolute;right:1px;top:1px;color:#b45309;background:#fef3c7;border-radius:50%;padding:2px}
+.hr-vacation-entry-person{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.hr-vacation-entry-person>svg{color:#2563eb}
+.hr-vacation-entry-person>div,.hr-vacation-entry-kpis>div{display:grid;gap:3px;min-width:0}
+.hr-vacation-entry-person small,.hr-vacation-entry-kpis small{font-size:.72rem}
+.hr-vacation-entry-person strong{font-size:.9rem;overflow-wrap:anywhere}
+.hr-vacation-entry-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hr-vacation-entry-kpis>div{padding:10px 12px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;color:#1e40af}
+.hr-vacation-entry-kpis>div:nth-child(2){background:#eef2ff;color:#3730a3;border-color:#c7d2fe}
+.hr-vacation-entry-kpis>div:nth-child(3){background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.hr-vacation-entry-kpis>div:last-child{background:var(--vacation-bg);color:var(--vacation-fg);border-color:var(--vacation-accent)}
+.hr-vacation-entry-kpis strong{font-size:1.05rem;line-height:1.2}
+.hr-vacation-entry-panel{display:grid;gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.hr-vacation-entry-panel h4{display:flex;align-items:center;gap:7px;margin:0;font-size:1rem}
+.hr-vacation-entry-panel h4 svg{color:#2563eb}
+.hr-vacation-entry-dates{display:grid;grid-template-columns:minmax(135px,1fr) minmax(240px,1.65fr) minmax(135px,1fr);gap:10px;align-items:start}
+.hr-vacation-duration{display:grid;gap:5px;min-width:0}
+.hr-vacation-duration>label{font-size:.8rem;font-weight:600}
+.hr-vacation-duration-options{display:flex;flex-wrap:wrap;gap:4px}
+.hr-vacation-duration-options button{font:inherit;font-size:.74rem;font-weight:600;border:1px solid var(--border);background:var(--surface-subtle);color:var(--text);padding:6px 9px;border-radius:16px;cursor:pointer}
+.hr-vacation-duration-options button[aria-pressed="true"]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.hr-vacation-duration-options button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.hr-vacation-duration .ui-input{width:100%;min-height:32px}
+.hr-vacation-duration small{font-size:.69rem;color:var(--muted)}
+.hr-vacation-entry input[readonly]{background:var(--surface-subtle);color:var(--text)}
+.hr-vacation-entry-total{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;border-radius:8px;background:#dbeafe;color:#1e3a8a;padding:9px 12px;font-size:.79rem}
+.hr-vacation-entry-total>span{display:flex;align-items:center;gap:4px}
+.hr-vacation-entry-total>span:nth-child(3){margin-left:auto}
+.hr-vacation-entry .ui-field{min-width:0;gap:4px}
+.hr-vacation-entry .ui-input{min-height:36px;font-size:.85rem}
+.hr-vacation-entry .hr-vacation-check{padding:2px 0}
+@media(max-width:780px){.hr-vacation-entry-dates{grid-template-columns:1fr}.hr-vacation-entry-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-vacation-entry-total>span:nth-child(3){margin-left:0}.hr-vacation-entry-person{grid-template-columns:auto 1fr}.hr-vacation-entry-person>div:last-child{grid-column:2}.ui-dialog[data-variant="vacation-entry"] .ui-dialog__content{padding:8px}.hr-vacation-entry-panel{padding:9px}}
