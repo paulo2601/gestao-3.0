@@ -1,0 +1,16 @@
+.expense-batch{display:grid;gap:10px;margin-block:8px;min-width:0}
+.expense-batch__bar,.expense-batch__confirm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface)}
+.expense-batch__bar>div{display:grid;gap:3px;flex:1 1 110px;min-width:0}
+.expense-batch__bar small{color:var(--muted);font-size:.75rem}
+.expense-batch__checkbox{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;min-height:32px;flex-shrink:0}
+.expense-batch__checkbox input{width:19px;height:19px;accent-color:var(--primary);flex-shrink:0}
+.expense-batch__confirm{display:grid;gap:10px}
+.expense-batch__review{display:grid;gap:6px}
+.expense-batch__review>div{display:flex;justify-content:space-between;gap:8px;align-items:start;border-bottom:1px solid var(--border);padding:6px 0}
+.expense-batch__review>div span{overflow-wrap:anywhere;min-width:0}
+.expense-batch__review>div strong{white-space:nowrap}
+.expense-batch__actions{display:flex;gap:8px;flex-wrap:wrap}
+.expense-batch__entry{display:flex;gap:8px;align-items:center;min-width:0}
+.expense-batch__entry>.monthly-entry{flex:1;min-width:0;width:auto!important}
+.expense-batch__entry .expense-batch__checkbox span{display:none}
+@media(max-width:480px){.expense-batch__bar>.ui-button{width:100%}.expense-batch__entry{gap:4px}.expense-batch__checkbox input{width:18px;height:18px}}
