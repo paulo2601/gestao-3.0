@@ -69,3 +69,5 @@
 .hr-compliance-entry-footer .ui-button{min-height:35px;flex:1 1 auto}
 @media(max-width:980px){.hr-compliance-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-compliance-switch{justify-content:flex-start}.hr-compliance-table th:first-child{min-width:145px}}
 @media(max-width:560px){.hr-compliance-card.ui-card{padding:8px}.hr-compliance-heading h2{font-size:1rem}.hr-compliance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-doc-kpi{padding:7px;gap:5px}.hr-doc-kpi>svg{width:18px}.hr-doc-kpi span{font-size:.7rem}.hr-compliance-table th,.hr-compliance-table td{padding:5px;min-width:95px}.hr-compliance-entry-footer .ui-button{font-size:.76rem}}
+
+.hr-doc-status--not_applicable{background:#edf0f4;color:#475569}.hr-doc-status--not_applicable:before{content:'—'}
