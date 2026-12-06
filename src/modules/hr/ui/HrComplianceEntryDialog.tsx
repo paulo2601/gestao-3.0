@@ -23,7 +23,7 @@ const canNA=!hiddenTraining&&canMarkNotApplicable(group)&&!records.some(r=>r.emp
 function nextComplianceDraft(d:ComplianceDraft,id:string):ComplianceDraft{
  const target=complianceEmployees.find(item=>item.employmentContractId===id);
  const hidden=!!target&&!showNr33(target.companyId)&&d.kind==='nr'&&complianceGroup(d.kind,d.title)==='nr33';
- return {...d,...(hidden?{trainingPreset:'',title:'',periodMonths:''}:{}),employmentContractId:id,startsOn:'',endsOn:'',expiresOn:'',notes:'',periodMonths:d.periodMonths==='manual'?(d.kind==='aso'?'12':''):d.periodMonths};
+ return {...d,...(hidden?{trainingPreset:'',title:'',periodMonths:''}:{}),employmentContractId:id,startsOn:'',endsOn:'',expiresOn:'',notes:'',periodMonths:hidden?'':d.periodMonths==='manual'?(d.kind==='aso'?'12':''):d.periodMonths};
 }
 function navigateCompliance(direction:number){
  if(!complianceDraft||complianceSaveInFlight.current||complianceDraft.kind==='vacation')return;
