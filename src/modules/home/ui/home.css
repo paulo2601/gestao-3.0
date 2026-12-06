@@ -45,3 +45,34 @@
 .home-approved .budget-limit-row--exceeded .budget-limit-row__meta strong{color:#dc2626}
 .home-approved .budget-limit-row__bar--exceeded::-webkit-progress-value{background:#ef4444}
 .home-approved .budget-limit-row__bar--exceeded::-moz-progress-bar{background:#ef4444}
+
+/* Página inicial empresarial: escala compacta, sem moldura nos atalhos. */
+.home-approved .home-hero{min-height:0!important;padding:12px 16px!important;margin:0;border-radius:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:none}
+.home-approved .home-hero:after{display:none}
+.home-approved .home-hero__greeting{gap:3px!important}
+.home-approved .home-hero__greeting strong{font-size:1.2rem!important;line-height:1.25;color:var(--primary);letter-spacing:0}
+.home-approved .home-hero__greeting>span:last-child{font-size:.8rem!important;color:var(--muted);font-weight:500;white-space:normal}
+.home-approved .home-quick-card{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.home-approved .home-actions--five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.home-approved .home-actions--five .ui-button{min-width:0;min-height:42px;font-size:.8rem;padding:7px 5px;line-height:1.2;white-space:normal;border-radius:8px;box-shadow:none}
+.home-approved .home-balance-card{padding:14px!important;border-radius:12px!important;box-shadow:none}
+.home-approved .home-balance-card .balance-card{min-width:0;gap:10px}
+.home-approved .home-balance-card .balance-card__value{font-size:clamp(1.7rem,2.7vw,2.5rem)!important;line-height:1.15;margin:0;letter-spacing:-.025em}
+.home-approved .home-balance-card .home-eyebrow{font-size:.8rem;margin:0}
+.home-approved .balance-chart-head strong{font-size:.9rem}
+.home-approved .balance-chart-head span,.home-approved .balance-legend .ui-button,.home-approved .balance-range .ui-button{font-size:.75rem}
+.home-approved .balance-chart{min-height:0;max-height:175px;padding:0;background:transparent}
+.home-approved .balance-chart__line{stroke-width:2.6;vector-effect:non-scaling-stroke}
+.home-approved .balance-chart__grid line{stroke-width:1;vector-effect:non-scaling-stroke;opacity:.45}
+.home-approved .balance-card__footer{font-size:.8rem;margin:0;padding-top:8px}
+@media(min-width:761px){
+.home-approved .home-balance-card .balance-card{grid-template-columns:minmax(180px,.3fr) minmax(0,.7fr);column-gap:20px;grid-template-rows:auto auto auto auto auto;align-items:start}
+.home-approved .home-balance-card .balance-privacy-heading{grid-column:1;grid-row:1}
+.home-approved .home-balance-card .balance-card__value{grid-column:1;grid-row:2}
+.home-approved .home-balance-card .balance-card__footer{grid-column:1;grid-row:3}
+.home-approved .home-balance-card .balance-chart-head{grid-column:2;grid-row:1}
+.home-approved .home-balance-card .balance-legend{grid-column:2;grid-row:2}
+.home-approved .home-balance-card .balance-chart{grid-column:2;grid-row:3 / span 2;min-height:0}
+.home-approved .home-balance-card .balance-range{grid-column:2;grid-row:5}
+}
+@media(max-width:760px){.home-approved .home-actions--five{grid-template-columns:repeat(3,minmax(0,1fr))}.home-approved .home-actions--five .ui-button{font-size:.72rem}.home-approved .home-balance-card .balance-card__value{font-size:1.9rem!important}}
