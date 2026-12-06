@@ -1,10 +1,11 @@
+import {showNr33} from './hrComplianceCompanySettings';
 import {expiryFromMonths} from './hrComplianceDates';
 import {Button} from '../../../shared/ui/Button';
 import {Input} from '../../../shared/ui/Input';
 import {Select} from '../../../shared/ui/Select';
 
 export type ComplianceDraft={kind:'aso'|'nr'|'vacation';employmentContractId:string;title:string;startsOn:string;endsOn:string;expiresOn:string;notes:string;periodMonths:string;trainingPreset:string};
-type Employee={employmentContractId:string;fullName:string;companyName:string;hiredOn:string};
+type Employee={employmentContractId:string;fullName:string;companyName:string;companyId:string;hiredOn:string};
 const trainings=[
  {value:'nr06',label:'NR-06 · Equipamentos de proteção individual (EPI)',months:'12',internal:true},
  {value:'nr12',label:'NR-12 · Segurança em máquinas e equipamentos',months:'12',internal:true},
@@ -21,11 +22,12 @@ const periods=[{value:'',label:'Definir conforme certificado / norma'},{value:'3
 export function HrComplianceForm({draft,employees,onChange,feedback,notApplicable=false,canMarkNotApplicable=false,onApplicabilityChange}:{draft:ComplianceDraft;employees:Employee[];onChange:(draft:ComplianceDraft)=>void;feedback:string|null;notApplicable?:boolean;canMarkNotApplicable?:boolean;onApplicabilityChange?:(value:boolean)=>void}){
  const employee=employees.find(e=>e.employmentContractId===draft.employmentContractId);
  const changeDate=(date:string)=>onChange({...draft,startsOn:date,expiresOn:draft.kind==='vacation'?'':expiryFromMonths(date,draft.periodMonths)});
- const selectedTraining=trainings.find(t=>t.value===draft.trainingPreset);
+ const availableTrainings=trainings.filter(t=>showNr33(employee?.companyId)||!t.value.startsWith('nr33'));
+ const selectedTraining=availableTrainings.find(t=>t.value===draft.trainingPreset);
  const choices=draft.kind==='nr'&&selectedTraining&&!('internal' in selectedTraining)?periods.filter(p=>p.value===''||p.value==='manual'||(Number(p.value)>0&&Number(p.value)<=Number(selectedTraining.months))):periods;
  return <div className="hr-workspace__edit-grid">
   <Select label="Colaborador" value={draft.employmentContractId} onChange={e=>onChange({...draft,employmentContractId:e.target.value})} options={[{value:'',label:'Selecione'},...employees.map(e=>({value:e.employmentContractId,label:e.fullName+' · '+e.companyName}))]}/>
-  {draft.kind==='nr'&&<Select label="NR / treinamento" value={draft.trainingPreset} options={[{value:'',label:'Selecione o treinamento'},...trainings.map(t=>({value:t.value,label:t.label})),{value:'other',label:'Outro treinamento'}]} onChange={e=>{const preset=e.target.value;const training=trainings.find(t=>t.value===preset);const months=training?.months??'';onChange({...draft,trainingPreset:preset,title:training?.label??'',periodMonths:months,expiresOn:expiryFromMonths(draft.startsOn,months)});}}/>}
+  {draft.kind==='nr'&&<Select label="NR / treinamento" value={draft.trainingPreset} options={[{value:'',label:'Selecione o treinamento'},...availableTrainings.map(t=>({value:t.value,label:t.label})),{value:'other',label:'Outro treinamento'}]} onChange={e=>{const preset=e.target.value;const training=availableTrainings.find(t=>t.value===preset);const months=training?.months??'';onChange({...draft,trainingPreset:preset,title:training?.label??'',periodMonths:months,expiresOn:expiryFromMonths(draft.startsOn,months)});}}/>}
   {draft.kind==='nr'&&draft.trainingPreset==='other'&&<Input label="Nome do treinamento" value={draft.title} onChange={e=>onChange({...draft,title:e.target.value})}/>}
   {canMarkNotApplicable&&<label className="hr-workspace__edit-wide hr-vacation-check"><input type="checkbox" checked={notApplicable} onChange={e=>onApplicabilityChange?.(e.target.checked)}/>Não se aplica</label>}
   {!notApplicable&&<>
