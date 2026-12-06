@@ -27,3 +27,8 @@ export async function recordPastVacation(scope:VacationScope,cycleStart:string,s
  const {error}=await getSupabaseClient().from('hr_vacation_past_gozo').insert({tenant_id:scope.tenantId,company_id:scope.companyId,employment_contract_id:scope.employmentContractId,cycle_start:cycleStart,starts_on:start,ends_on:end,notes:notes.trim(),already_counted:alreadyCounted});
  if(error)throw Error(error.message);
 }
+
+export async function replaceFutureVacation(scope:VacationScope,cycleStart:string,original:{id:string;start:string;end:string},start:string,end:string,notes:string,past:boolean):Promise<void>{
+ const {error}=await getSupabaseClient().rpc('hr_replace_future_vacation',{p_tenant:scope.tenantId,p_company:scope.companyId,p_contract:scope.employmentContractId,p_cycle:cycleStart,p_occurrence:original.id,p_old_start:original.start,p_old_end:original.end,p_start:start,p_end:end,p_notes:notes,p_past:past});
+ if(error)throw Error(error.message);
+}
