@@ -107,3 +107,17 @@
 .hr-compliance-indicator-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
 @media(max-width:980px){.hr-compliance-document-tabs{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}.hr-compliance-card .hr-compliance-switch .ui-button{white-space:normal}}
 @media(max-width:560px){.hr-compliance-card .hr-compliance-switch{grid-column:1/-1}.hr-compliance-card .hr-compliance-filters .hr-compliance-search{grid-column:1/-1}.hr-compliance-document-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-compliance-kpis--dynamic{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Espaçamento explícito entre filtros, abas, indicadores e mapa. */
+.hr-compliance-card.ui-card>.ui-card__content{display:grid;gap:12px;min-width:0}
+.hr-compliance-card .hr-compliance-document-tabs{margin:4px 0 0;gap:6px}
+.hr-compliance-card .hr-compliance-kpis--dynamic{margin:0 0 4px;gap:8px;align-items:stretch}
+.hr-compliance-card .hr-compliance-kpis--dynamic .hr-doc-kpi{box-sizing:border-box;min-height:66px;min-width:0}
+.hr-compliance-card .hr-compliance-kpis--vacation{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.hr-compliance-card .hr-compliance-kpis--vacation .hr-doc-kpi{padding:7px 6px;gap:5px}
+.hr-compliance-card .hr-compliance-kpis--vacation .hr-doc-kpi>svg{width:16px;height:16px}
+.hr-compliance-card .hr-compliance-kpis--vacation .hr-doc-kpi span{font-size:.68rem;line-height:1.2;overflow-wrap:normal}
+.hr-compliance-card .hr-compliance-kpis--vacation .hr-doc-kpi strong{font-size:1.3rem}
+.hr-compliance-card.ui-card>.ui-card__content>h3{margin:0}
+@media(max-width:980px){.hr-compliance-card .hr-compliance-kpis--vacation{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.hr-compliance-card .hr-compliance-kpis--vacation{grid-template-columns:repeat(2,minmax(0,1fr))}}
