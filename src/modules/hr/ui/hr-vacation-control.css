@@ -12,3 +12,31 @@
 .hr-vacation-check input{flex:none;width:17px;height:17px;accent-color:var(--primary)}
 @media(max-width:700px){.hr-vacation-balances{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-vacation-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.hr-vacation-filters,.hr-vacation-summary{grid-template-columns:1fr}}
+
+
+/* Vacation status fills the entire period row, including the sticky first cell. */
+.hr-vacation-tone--completed{--vacation-bg:#dcfce7;--vacation-fg:#166534;--vacation-accent:#16a34a}
+.hr-vacation-tone--expired{--vacation-bg:#fee2e2;--vacation-fg:#991b1b;--vacation-accent:#dc2626}
+.hr-vacation-tone--soon{--vacation-bg:#fef3c7;--vacation-fg:#92400e;--vacation-accent:#d97706}
+.hr-vacation-tone--available{--vacation-bg:#dbeafe;--vacation-fg:#1e40af;--vacation-accent:#2563eb}
+.hr-vacation-tone--acquiring{--vacation-bg:#f1f5f9;--vacation-fg:#475569;--vacation-accent:#94a3b8}
+.hr-vacation-tone--review{--vacation-bg:#ffedd5;--vacation-fg:#9a3412;--vacation-accent:#ea580c}
+.hr-vacation-tone--scheduled{--vacation-bg:#e0e7ff;--vacation-fg:#3730a3;--vacation-accent:#6366f1}
+.hr-vacation-tone--ongoing{--vacation-bg:#ccfbf1;--vacation-fg:#115e59;--vacation-accent:#0d9488}
+.hr-vacation-control .hr-vacation-period-table tbody tr[class*="hr-vacation-tone--"]>th,
+.hr-vacation-control .hr-vacation-period-table tbody tr[class*="hr-vacation-tone--"]>td{
+ background:var(--vacation-bg);color:var(--vacation-fg);border-bottom-color:color-mix(in srgb,var(--vacation-accent) 22%,var(--vacation-bg));padding-block:9px
+}
+.hr-vacation-control .hr-vacation-period-table tbody tr[class*="hr-vacation-tone--"]>th:first-child{
+ border-left:4px solid var(--vacation-accent)
+}
+.hr-vacation-period-table .hr-doc-cell{color:inherit;font-weight:600}
+.hr-vacation-period-table .hr-vacation-row--selected>th,
+.hr-vacation-period-table .hr-vacation-row--selected>td{box-shadow:inset 0 -2px var(--vacation-accent)}
+.hr-vacation-control .hr-vacation-period-table .hr-doc-status{background:transparent;color:inherit;font-weight:700}
+.hr-vacation-legend{display:flex;flex-wrap:wrap;gap:5px 12px;padding:2px 0}
+.hr-vacation-legend-item{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;white-space:nowrap}
+.hr-vacation-legend-item:before{content:'';width:10px;height:10px;background:var(--vacation-accent);border-radius:2px;flex:none}
+.hr-vacation-control .hr-vacation-summary[class*="hr-vacation-tone--"]>div:last-child{background:var(--vacation-bg);color:var(--vacation-fg);border-left:3px solid var(--vacation-accent)}
+.hr-vacation-control .hr-vacation-summary[class*="hr-vacation-tone--"]>div:last-child small,
+.hr-vacation-control .hr-vacation-summary[class*="hr-vacation-tone--"]>div:last-child .hr-doc-status{color:inherit}
