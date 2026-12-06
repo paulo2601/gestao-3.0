@@ -118,7 +118,7 @@
 @media(max-width:900px){.personal-home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.personal-home-category{grid-template-columns:1fr}}
 @media(max-width:500px){.personal-home-kpis{grid-template-columns:1fr 1fr;gap:7px}.personal-home-kpi{padding:12px}.personal-home-kpi span{font-size:.78rem}.personal-home-kpi strong{font-size:1rem}.personal-home-category-list>div{grid-template-columns:10px minmax(0,1fr) auto}.personal-home-category-list strong{grid-column:2/-1}}
 
-.personal-home-actions{border:1px solid #dbe4f0;background:#fff;border-radius:20px;padding:18px;box-shadow:0 4px 14px rgba(15,40,90,.06)}.personal-home-actions h2{font-size:1.2rem;margin:0 0 16px;color:#082d75}.personal-home-actions>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.personal-home-actions .ui-button{min-width:0;min-height:56px;white-space:normal}
+.personal-home-actions{border:1px solid #dbe4f0;background:#fff;border-radius:20px;padding:10px;box-shadow:0 4px 14px rgba(15,40,90,.06)}.personal-home-actions h2{font-size:1.2rem;margin:0 0 16px;color:#082d75}.personal-home-actions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.personal-home-actions .ui-button{min-width:0;min-height:44px;white-space:normal}
 @media(max-width:999px){.home-approved.home-approved--personal>.home-personal-summary-row,.home-approved.home-approved--personal>.home-secondary-finance-row{grid-template-columns:1fr}}
 
 .home-approved--personal .personal-home-donut{position:relative}.home-approved--personal .personal-home-donut svg{width:100%;height:100%;position:absolute;inset:0}.home-approved--personal .personal-home-donut>span{z-index:1}.personal-home-category-dot--0{background:#2563eb}.personal-home-category-dot--1{background:#10b981}.personal-home-category-dot--2{background:#f59e0b}.personal-home-category-dot--3{background:#ef4444}.personal-home-category-dot--4{background:#9333ea}.personal-home-category-dot--5{background:#9ca3af}
@@ -137,7 +137,7 @@
 @media(min-width:1000px){.home-approved--personal>.home-credit-row{grid-column:1/-1;grid-template-columns:minmax(0,1fr)}.home-approved--personal>.home-credit-row>.ui-card{min-width:0}}
 
 /* Cards, upcoming payments and benefits must not be squeezed into implicit desktop columns. */
-@media(min-width:1000px){.home-approved--personal>.home-credit-row,.home-approved--personal>.home-secondary-finance-row{min-width:0}.home-approved--personal>.home-credit-row{grid-row:auto}.home-approved--personal>.personal-home-actions>div{grid-template-columns:repeat(4,minmax(0,1fr))}.home-approved--personal>.home-secondary-finance-row>.ui-card{min-width:0}}
+@media(min-width:1000px){.home-approved--personal>.home-credit-row,.home-approved--personal>.home-secondary-finance-row{min-width:0}.home-approved--personal>.home-credit-row{grid-row:auto}.home-approved--personal>.personal-home-actions>div{grid-template-columns:repeat(3,minmax(0,1fr))}.home-approved--personal>.home-secondary-finance-row>.ui-card{min-width:0}}
 
 /* Personal desktop: approved compact side-by-side dashboard charts. */
 @media(min-width:1000px){
@@ -297,7 +297,7 @@
   .home-approved--personal .home-secondary-finance-row .section-head .ui-button {display:flex;width:100%;justify-content:center;min-height:42px}
   .home-approved--personal .daily-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .home-approved--personal .daily-summary > div {min-width:0;min-height:78px;padding:10px}
-  .home-approved--personal .personal-home-actions > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .home-approved--personal .personal-home-actions > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 }
 
 /* Approved personal mobile order: greeting, shortcuts, balance, budget, daily summary, categories, remaining sections. */
@@ -305,10 +305,10 @@
  .home-approved.home-approved--personal{display:flex;flex-direction:column;gap:14px}
  .home-approved--personal>.home-hero{order:0}
  .home-approved--personal>.personal-home-kpis{display:none}
- .home-approved--personal>.personal-home-actions{order:1;display:block;padding:14px;border:1px solid #d8e0ea;border-radius:18px;background:#fff;box-shadow:0 3px 10px rgba(15,23,42,.06)}
+ .home-approved--personal>.personal-home-actions{order:1;display:block;padding:10px;border:1px solid #d8e0ea;border-radius:18px;background:#fff;box-shadow:0 3px 10px rgba(15,23,42,.06)}
  .home-approved--personal>.personal-home-actions>h2{display:none}
- .home-approved--personal>.personal-home-actions>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
- .home-approved--personal>.personal-home-actions>div>.ui-button{min-width:0;min-height:64px;padding:7px 3px;border-radius:11px;background:#2866ed;color:#fff;border:0;font-size:clamp(.65rem,2.45vw,.82rem);line-height:1.25;white-space:normal;text-align:center;box-shadow:0 3px 6px rgba(37,99,235,.16)}
+ .home-approved--personal>.personal-home-actions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .home-approved--personal>.personal-home-actions>div>.ui-button{min-width:0;min-height:44px;padding:6px 4px;border-radius:11px;background:#2866ed;color:#fff;border:0;font-size:clamp(.65rem,2.45vw,.82rem);line-height:1.25;white-space:normal;text-align:center;box-shadow:0 3px 6px rgba(37,99,235,.16)}
  .home-approved--personal>.home-balance-card{order:2}
  .home-approved--personal>.home-personal-summary-row{order:3}
  .home-approved--personal>.personal-home-category{order:4}
@@ -345,3 +345,8 @@
  .home-approved--personal .personal-home-kpi span { font-size:clamp(.85rem,1.15vw,1rem); }
  .home-approved--personal .personal-home-kpi strong { font-size:clamp(1.2rem,1.8vw,1.8rem); line-height:1.2; }
 }
+
+/* Personal quick actions: compact, equal-width shortcuts across screen sizes. */
+.home-approved--personal>.personal-home-actions{padding:10px}
+.home-approved--personal>.personal-home-actions>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.home-approved--personal>.personal-home-actions>div>.ui-button{min-height:44px;padding:6px 4px;line-height:1.2}
