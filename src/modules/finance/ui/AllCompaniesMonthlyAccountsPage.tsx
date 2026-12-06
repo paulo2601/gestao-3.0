@@ -1,4 +1,5 @@
-import { ExpenseBatchToolbar, ExpenseBatchCheckbox, expenseBatchKey, useExpenseBatchSelection } from './ExpenseBatchToolbar';
+import { ExpenseBatchToolbar, ExpenseBatchCheckbox } from './ExpenseBatchToolbar';
+import { expenseBatchKey, useExpenseBatchSelection } from './useExpenseBatchSelection';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight, List, Search } from 'lucide-react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
