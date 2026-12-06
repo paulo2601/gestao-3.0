@@ -61,7 +61,7 @@ export function HrComplianceSection({loading,records,employees,feedback,onNew,on
  const entries=scoped.map(e=>({e,cells:columns.map(col=>({col,record:latest(byEmployee.get(e.employmentContractId)??[],col.key)}))}));
  const allCells=entries.flatMap(row=>row.cells.filter(c=>c.col.key!=='vacation'&&(c.col.key!=='nr33'||showNr33(row.e.companyId))).map(c=>({e:row.e,...c,status:statusOf(c.record,today,soon)})));
  const registered=allCells.filter(c=>c.record);
- const indicatorColumn=columns.find(c=>c.key===indicatorDoc)??columns[0];
+ const indicatorColumn=columns.find(c=>c.key===indicatorDoc)??allColumns[0];
  const isVacationIndicator=indicatorColumn.key==='vacation';
  // The summary uses the same current record/cycle as the map, one per active contract.
  const indicatorRows=isVacationIndicator?scoped.map(e=>({id:e.employmentContractId,status:e.employmentType!=='clt'?'not_applicable':vacationByEmployee.get(e.employmentContractId)?.status??'review'})):allCells.filter(c=>c.col.key===indicatorColumn.key).map(c=>({id:c.e.employmentContractId,status:c.status}));
