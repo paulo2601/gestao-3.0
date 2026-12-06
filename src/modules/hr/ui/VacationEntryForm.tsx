@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {CalendarDays,CalendarCheck,Sun,Layers,LockKeyhole,UserRound} from 'lucide-react';
 import {Input} from '../../../shared/ui/Input';
 import {Feedback} from '../../../shared/ui/Feedback';
@@ -14,8 +15,8 @@ export function VacationEntryForm({entry,cycle,employee,today,undocumented,busy,
  const valid=Number.isInteger(duration)&&duration>=min&&duration<=max;
  const end=entry.end;
  const remaining=balance-(entry.alreadyCounted?0:(valid?duration:0));
- const options=[...new Set([30,24,18,16,15,12,10,5,max])].filter(n=>n>=min&&n<=max).sort((a,b)=>b-a);
- const custom=!options.includes(duration);
+ const options=[30,24];
+ const [custom,setCustom]=useState(()=>!options.includes(Number(entry.duration)));
  function patch(next:Partial<VacationEntryDraft>){
   const value={...entry,...next,confirmed:false};
   value.end=vacationEnd(value.start,value.duration);
@@ -27,10 +28,10 @@ export function VacationEntryForm({entry,cycle,employee,today,undocumented,busy,
  <div className="hr-vacation-entry-kpis"><div><small>Saldo conferido</small><strong>{balance} dias</strong></div><div><small>Limite concessivo</small><strong>{date(cycle.concessionEnd)}</strong></div><div><small>{entry.alreadyCounted?'Dias sem datas':'Dias disponíveis'}</small><strong>{max} dias</strong></div><div className={'hr-vacation-tone--'+cycle.status}><small>Situação</small><strong>{vacationStatusLabels[cycle.status]}</strong></div></div>
  <div className="hr-vacation-entry-panel">
  <h4><CalendarDays size={19}/> Período de gozo</h4>
- {entry.past&&undocumented>0&&<label className="hr-vacation-check"><input type="checkbox" checked={entry.alreadyCounted} onChange={e=>{const alreadyCounted=e.target.checked;patch({alreadyCounted,duration:String(Math.min(30,Math.max(0,alreadyCounted?undocumented:balance)))});}}/>Dias já abatidos do saldo — somente registrar datas ({undocumented} dias sem datas).</label>}
+ {entry.past&&undocumented>0&&<label className="hr-vacation-check"><input type="checkbox" checked={entry.alreadyCounted} onChange={e=>{const alreadyCounted=e.target.checked;const nextDuration=Math.min(30,Math.max(0,alreadyCounted?undocumented:balance));setCustom(!options.includes(nextDuration));patch({alreadyCounted,duration:String(nextDuration)});}}/>Dias já abatidos do saldo — somente registrar datas ({undocumented} dias sem datas).</label>}
  <div className="hr-vacation-entry-dates">
  <Input label="Início do gozo" type="date" min={entry.past?shiftDay(cycle.acquisitionEnd,1):today} max={entry.past?shiftDay(today,-1):cycle.concessionEnd} value={entry.start} onChange={e=>patch({start:e.target.value})}/>
- <div className="hr-vacation-duration"><label htmlFor="vacation-duration">Duração / fracionamento</label><div className="hr-vacation-duration-options" role="group" aria-label="Quantidade de dias de gozo">{options.map(n=><button type="button" key={n} aria-pressed={duration===n} onClick={()=>patch({duration:String(n)})}>{n} dias</button>)}<button type="button" aria-pressed={custom} onClick={()=>patch({duration:''})}>Personalizado</button></div><input id="vacation-duration" aria-label="Quantidade de dias corridos" className="ui-input" type="number" min={min} max={max} step="1" value={entry.duration} onChange={e=>patch({duration:e.target.value})}/><small>Até {max} dias. A duração não altera o direito conferido.</small></div>
+ <div className="hr-vacation-duration"><span className="hr-vacation-duration-label">Duração / fracionamento</span><div className="hr-vacation-duration-options" role="group" aria-label="Quantidade de dias de gozo">{options.map(n=><button type="button" key={n} disabled={n>max||n<min} aria-pressed={!custom&&duration===n} onClick={()=>{setCustom(false);patch({duration:String(n)});}}>{n} dias</button>)}<button type="button" aria-pressed={custom} onClick={()=>{setCustom(true);onChange({...entry,confirmed:false});}}>Personalizado</button>{custom&&<input id="vacation-duration" aria-label="Quantidade de dias corridos" className="ui-input hr-vacation-custom-days" type="number" min={min} max={max} step="1" value={entry.duration} onChange={e=>patch({duration:e.target.value})}/>}</div></div>
  <Input label="Final do gozo (automático)" type="date" value={end} readOnly icon={<LockKeyhole/>}/>
  </div>
  <div className="hr-vacation-entry-total"><CalendarCheck size={19}/><span>Final calculado automaticamente</span><span>Total: <strong>{end?daysBetween(entry.start,end):valid?duration:0} dias</strong></span><span><Layers size={17}/> Saldo restante: <strong>{remaining} dias</strong></span></div>
