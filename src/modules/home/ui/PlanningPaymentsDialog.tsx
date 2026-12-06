@@ -1,4 +1,5 @@
-import { ExpenseBatchToolbar, ExpenseBatchCheckbox, expenseBatchKey, useExpenseBatchSelection, homeExpenseBatchItem } from '../../finance/ui/ExpenseBatchToolbar';
+import { ExpenseBatchToolbar, ExpenseBatchCheckbox } from '../../finance/ui/ExpenseBatchToolbar';
+import { expenseBatchKey, useExpenseBatchSelection, homeExpenseBatchItem } from '../../finance/ui/useExpenseBatchSelection';
 import { useEffect, useMemo, useState } from 'react';
 import { getFinanceRepositories } from '../../finance/infrastructure/createFinanceRepositories';
 import type { InstallmentMaintenanceScope } from '../../finance/application/FinancialEntryRepository';
