@@ -99,3 +99,18 @@
 @media(max-width:760px){.service-control__progress{min-width:64px}.service-control__progress-track{height:5px}}
 
 .service-control__entry-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Keep long contractual descriptions readable without widening the scroll area. */
+.service-control{min-width:0;grid-template-columns:minmax(0,1fr)}
+.service-control>article,.service-control .ui-card__content,.service-control__table{min-width:0;max-width:100%}
+.service-control__table:not(.service-control__table--screen) th:first-child,
+.service-control__table:not(.service-control__table--screen) td:first-child,
+.service-control__table--screen th:nth-child(2),
+.service-control__table--screen td:nth-child(2){text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:160px;max-width:280px;line-height:1.35}
+@media(max-width:800px){
+.service-control__table:not(.service-control__table--screen) th:first-child,
+.service-control__table:not(.service-control__table--screen) td:first-child,
+.service-control__table--screen th:nth-child(2),
+.service-control__table--screen td:nth-child(2){min-width:140px;max-width:180px}
+.service-control__table{overflow-x:auto;overscroll-behavior-x:contain}
+}
