@@ -8,7 +8,7 @@ type Entry={id:string;include_in_budget:boolean;payment_method:string|null};
 type Rule={id:string;category_id:string|null;cost_center_id:string|null;payment_method:string|null};
 type Forecast={item_key:string;description:string;due_date:string;entry_type:Flow;amount:number|string};
 type Payment={installment_id:string;account_id:string|null;card_transaction_id:string|null};
-type CardItem={id:string;card_id:string};type Named={id:string;name:string};
+type CardItem={id:string;card_id:string};type CardPurchase=CardItem&{purchase_date:string};type Named={id:string;name:string};
 export async function loadBudgetView(tenantId:string,companyId:string,period:string,center=''):Promise<Data>{
  const c=getSupabaseClient(),year=period.slice(0,4),annual=period.endsWith('-all'),from=annual?year+'-01-01':period+'-01',to=annual?year+'-12-01':from,last=new Date(Date.UTC(Number(to.slice(0,4)),Number(to.slice(5,7)),1)).toISOString().slice(0,10);
  const [plans,items,categories,centers,forecasts,rules]=await Promise.all([
@@ -25,7 +25,8 @@ export async function loadBudgetView(tenantId:string,companyId:string,period:str
  byIds<Payment>(financial.map(i=>i.item_id),(ids,a,b)=>c.from('financial_settlements').select('installment_id,account_id,card_transaction_id').eq('tenant_id',tenantId).eq('company_id',companyId).in('installment_id',ids).order('id').range(a,b).returns<Payment[]>()),
  byIds<CardItem>(items.filter(i=>i.source_kind==='card_installment').map(i=>i.item_id),(ids,a,b)=>c.from('card_installments').select('id,card_id').eq('tenant_id',tenantId).in('id',ids).order('id').range(a,b).returns<CardItem[]>())
  ]);
- const tx=await byIds<CardItem>(payments.flatMap(p=>p.card_transaction_id?[p.card_transaction_id]:[]),(ids,a,b)=>c.from('card_transactions').select('id,card_id').eq('tenant_id',tenantId).in('id',ids).order('id').range(a,b).returns<CardItem[]>());
+ const tx=await byIds<CardPurchase>([...payments.flatMap(p=>p.card_transaction_id?[p.card_transaction_id]:[]),...items.filter(i=>i.source_kind==='card_installment').map(i=>i.parent_id)],(ids,a,b)=>c.from('card_transactions').select('id,card_id,purchase_date').eq('tenant_id',tenantId).in('id',ids).order('id').range(a,b).returns<CardPurchase[]>());
+ const purchaseDates=new Map(tx.map(t=>[t.id,t.purchase_date]));
  const [cards,accounts]=await Promise.all([
  byIds<Named>([...cardItems,...tx].map(i=>i.card_id),(ids,a,b)=>c.from('credit_cards').select('id,name').eq('tenant_id',tenantId).in('id',ids).order('id').range(a,b).returns<Named[]>()),
  byIds<Named>(payments.flatMap(p=>p.account_id?[p.account_id]:[]),(ids,a,b)=>c.from('financial_accounts').select('id,name').eq('tenant_id',tenantId).in('id',ids).order('id').range(a,b).returns<Named[]>())
@@ -33,7 +34,7 @@ export async function loadBudgetView(tenantId:string,companyId:string,period:str
  const em=new Map(entries.map(e=>[e.id,e])),rm=new Map(rules.map(e=>[e.id,e])),cm=new Map(cards.map(e=>[e.id,e.name])),am=new Map(accounts.map(e=>[e.id,e.name])),im=new Map([...cardItems,...tx].map(e=>[e.id,e.card_id]));const inScope=(id:string|null)=>!center||center===id;
  const movements:Movement[]=items.filter(i=>inScope(i.cost_center_id)&&(i.source_kind==='card_installment'||em.get(i.parent_id)?.include_in_budget)).map(i=>{
  const via=payments.filter(p=>p.installment_id===i.item_id).map(p=>p.card_transaction_id?'Cartão · '+(cm.get(im.get(p.card_transaction_id)??'')??'Crédito'):am.get(p.account_id??'')??'Conta bancária');
- return {id:i.source_kind+':'+i.item_id,flow:i.entry_type,categoryId:i.category_id,centerId:i.cost_center_id,description:i.description,date:i.due_date,month:i.competence_month,planned:cents(i.planned_amount),realized:cents(i.realized_amount),pending:cents(i.pending_amount),source:i.source_kind,method:i.source_kind==='card_installment'?'Cartão · '+(cm.get(im.get(i.item_id)??'')??'Crédito'):[...new Set(via)].join(' / ')||em.get(i.parent_id)?.payment_method||'Conta a pagar/receber'};
+ return {id:i.source_kind+':'+i.item_id,flow:i.entry_type,categoryId:i.category_id,centerId:i.cost_center_id,description:i.description,date:i.source_kind==='card_installment'?(purchaseDates.get(i.parent_id)??i.due_date):i.due_date,...(i.source_kind==='card_installment'?{dueDate:i.due_date}:{}),month:i.competence_month,planned:cents(i.planned_amount),realized:cents(i.realized_amount),pending:cents(i.pending_amount),source:i.source_kind,method:i.source_kind==='card_installment'?'Cartão · '+(cm.get(im.get(i.item_id)??'')??'Crédito'):[...new Set(via)].join(' / ')||em.get(i.parent_id)?.payment_method||'Conta a pagar/receber'};
  });
  for(const f of forecasts){const id=f.item_key.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]??'';const r=rm.get(id);if(!r||!inScope(r.cost_center_id))continue;if(movements.some(i=>i.source==='financial_installment'&&i.date===f.due_date&&i.flow===f.entry_type&&i.categoryId===r.category_id&&i.centerId===r.cost_center_id&&i.description.trim().toLowerCase()===f.description.trim().toLowerCase()))continue;movements.push({id:f.item_key,flow:f.entry_type,categoryId:r.category_id,centerId:r.cost_center_id,description:f.description,date:f.due_date,month:f.due_date.slice(0,7)+'-01',planned:cents(f.amount),realized:0,pending:cents(f.amount),source:'forecast',method:r.payment_method||'Recorrência prevista'});}
  return {plans:plans.filter(p=>inScope(p.cost_center_id)),movements,categories,centers};
