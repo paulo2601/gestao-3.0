@@ -1,6 +1,6 @@
 export type Flow='income'|'expense';
 export type Plan={flow_type:Flow;category_id:string|null;cost_center_id:string|null;competence_month:string;planned_amount:number|string};
-export type Movement={id:string;flow:Flow;categoryId:string|null;centerId:string|null;description:string;date:string;month:string;planned:number;realized:number;pending:number;source:string;method:string};
+export type Movement={id:string;flow:Flow;categoryId:string|null;centerId:string|null;description:string;date:string;dueDate?:string;month:string;planned:number;realized:number;pending:number;source:string;method:string};
 export type Data={plans:Plan[];movements:Movement[];categories:{id:string;name:string;kind:string;status:string}[];centers:{id:string;name:string}[]};
 export type Group={id:string;categoryId:string|null;centerId:string|null;name:string;center:string;budget:number;hasBudget:boolean;committed:number;realized:number;pending:number;rows:Movement[]};
 export const cents=(v:number|string)=>Math.round(Number(v)*100)||0;
