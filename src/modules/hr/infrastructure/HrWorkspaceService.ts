@@ -3,6 +3,7 @@ import { getSupabaseClient } from '../../../shared/infrastructure/supabase/clien
 export type AttendanceStatus = 'present' | 'absence' | 'medical_certificate' | 'vacation' | 'day_off' | 'other';
 
 export interface AttendanceRecord {
+  holidayName?: string | null;
   id: string;
   tenantId: string;
   companyId: string;
@@ -15,6 +16,7 @@ export interface AttendanceRecord {
 }
 
 type AttendanceDbRow = {
+  holiday_name: string | null;
   id: string;
   tenant_id: string;
   company_id: string;
@@ -45,7 +47,7 @@ export async function listAttendanceForDate(scopes: readonly { tenantId: string;
   const rows = await Promise.all(scopes.map(async (scope) => {
     const result = await client
       .from('employee_attendance_daily')
-      .select('id,tenant_id,company_id,employment_contract_id,attendance_date,status,check_in,check_out,notes')
+      .select('id,tenant_id,company_id,employment_contract_id,attendance_date,status,check_in,check_out,notes,holiday_name')
       .eq('tenant_id', scope.tenantId)
       .eq('company_id', scope.companyId)
       .eq('attendance_date', attendanceDate)
@@ -63,12 +65,13 @@ export async function listAttendanceForDate(scopes: readonly { tenantId: string;
     checkIn: row.check_in,
     checkOut: row.check_out,
     notes: row.notes,
+    holidayName: row.holiday_name,
   }));
 }
 
 export async function listAttendanceForPeriod(scopes: readonly {tenantId:string;companyId:string}[], startDate:string, endDate:string):Promise<AttendanceRecord[]> {
- if(!scopes.length)return[];const client=getSupabaseClient();const groups=await Promise.all(scopes.map(async scope=>{const result=await client.from('employee_attendance_daily').select('id,tenant_id,company_id,employment_contract_id,attendance_date,status,check_in,check_out,notes').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).gte('attendance_date',startDate).lte('attendance_date',endDate).order('attendance_date').returns<AttendanceDbRow[]>();if(result.error)throw result.error;return result.data??[];}));
- return groups.flat().map(row=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,employmentContractId:row.employment_contract_id,attendanceDate:row.attendance_date,status:row.status as AttendanceStatus,checkIn:row.check_in,checkOut:row.check_out,notes:row.notes}));
+ if(!scopes.length)return[];const client=getSupabaseClient();const groups=await Promise.all(scopes.map(async scope=>{const result=await client.from('employee_attendance_daily').select('id,tenant_id,company_id,employment_contract_id,attendance_date,status,check_in,check_out,notes,holiday_name').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).gte('attendance_date',startDate).lte('attendance_date',endDate).order('attendance_date').returns<AttendanceDbRow[]>();if(result.error)throw result.error;return result.data??[];}));
+ return groups.flat().map(row=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,employmentContractId:row.employment_contract_id,attendanceDate:row.attendance_date,status:row.status as AttendanceStatus,checkIn:row.check_in,checkOut:row.check_out,notes:row.notes,holidayName:row.holiday_name}));
 }
 
 export async function saveAttendance(input: {
