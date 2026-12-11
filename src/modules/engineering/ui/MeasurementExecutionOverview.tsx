@@ -92,8 +92,10 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
   return [...map.entries()].map(([key,lines])=>({key,lines}));
  },[items]);
  const filteredGroups=groups.filter(group=>group.lines.some(item=>filtered.includes(item)));
- const activeGroup=groups.find(group=>group.key===selected);
- const current=items.find(item=>item.measurementLineId===selected)??activeGroup?.lines[0];
+ const matchedGroup=groups.find(group=>group.key===selected);
+ // A quantitative manual item is one aggregate line, not a list of named units.
+ const activeGroup=matchedGroup?.lines.length===1&&matchedGroup.lines[0]?.targetKind==='manual'?undefined:matchedGroup;
+ const current=items.find(item=>item.measurementLineId===selected)??matchedGroup?.lines[0];
  const groupCandidates=(activeGroup?.lines??[]).filter(item=>!external.has(item.targetId)&&Math.max(0,item.plannedQuantity-(doneByLine.get(item.measurementLineId)??0))>0.0000001);
  const floorOf=(reference:string|null)=>{const value=(reference??'').trim();const match=value.match(/^(\d+)$/);return match&&match[1]!.length>=3?Number(match[1]!.slice(0,-2))+'º pavimento':/^0?[1-8]$/.test(value)?'Térreo':'Outros'};
  const floorGroups=[...new Set(groupCandidates.map(item=>floorOf(item.reference)))].sort((a,b)=>{const n=(x:string)=>x==='Outros'?-1:parseInt(x,10);return n(a)-n(b)}).map(floor=>({floor,lines:groupCandidates.filter(item=>floorOf(item.reference)===floor).sort((a,b)=>(a.reference??'').localeCompare(b.reference??'','pt-BR',{numeric:true}))}));
@@ -122,6 +124,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
   });
   if(activeGroup&&!editing&&batch.length===0){setError('Selecione ao menos uma unidade.');return}
   if(!Number.isFinite(entered)||entered<=0||quantities.some(q=>!Number.isFinite(q)||q<=0)){setError('Informe uma quantidade, valor ou percentual válido.');return}
+  if(current.targetKind==='manual'&&quantities[0]!>remaining+0.0000001){setError('Quantidade maior que o saldo disponível deste serviço.');return}
   if(!date){setError('Informe a data da execução.');return}
   setSaving(true);setError(null);setNotice(null);
   try{
@@ -140,7 +143,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
   try{
    const refreshed=await loadLineExecutions(scope,ids);
    setEntries(refreshed);
-   setNotice('Execução salva com sucesso. Selecione as próximas unidades para continuar.');
+   setNotice(current.targetKind==='manual'?'Execução salva com sucesso. O saldo foi atualizado.':'Execução salva com sucesso. Selecione as próximas unidades para continuar.');
   }catch{
    setNotice('Execução gravada com sucesso, mas não foi possível atualizar a lista. Reabra a medição para consultar. Não salve novamente.');
   }finally{setSaving(false)}
@@ -203,7 +206,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
     </span>}
     <progress className="ex-card-progress" max={100} value={Math.min(100,progress)}/>
     <small>{progress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do projetado · {contractProgress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do contrato</small>
-    <span>{done>=planned?'Concluído · Consultar':'Selecionar unidades ›'}</span>
+    <span>{done>=planned?'Concluído · Consultar':group.lines.length===1&&group.lines[0]?.targetKind==='manual'?'Registrar quantidade ›':'Selecionar unidades ›'}</span>
    </button>})}</div>}
   <Dialog open={Boolean(current)} title={editing?"Editar execução":"Registrar execução"} description={current?`${current.originName} · ${current.description} · Medição ${measurement?.measurementNumber??"—"}`:undefined} onClose={()=>{if(!saving){setSelected(null);setEditing(null)}}}>
   {current&&<div className="measurement-execution-overview__entry" role="group" aria-label="Registrar execução">
@@ -217,12 +220,12 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
      <div className="measurement-execution-overview__unit-grid">{group.lines.map(item=><label key={item.measurementLineId}><input type="checkbox" checked={selectedReferences.includes(item.measurementLineId)} onChange={event=>setSelectedReferences(old=>event.target.checked?[...old,item.measurementLineId]:old.filter(id=>id!==item.measurementLineId))}/>{item.reference??'Serviço geral'}</label>)}</div>
     </fieldset>)}
    </div>}
-   <strong>{current.description}</strong><small>Previsto ainda não executado: {(activeGroup&&!editing?groupRemaining:remaining).toLocaleString('pt-BR')} {current.unit}</small>{activeGroup&&!editing&&<small>Selecionadas: {selectedReferences.length} · {entryMode==='percent'?'Percentual informado':entryMode==='value'?'Valor informado':'Quantidade solicitada'}: {entryMode==='quantity'?(selectedReferences.length*Number(quantity.replace(',','.'))||0).toLocaleString('pt-BR') :(entryMode==='value'?(quantity||money.format(0)):(quantity||'0'))}{entryMode==='percent'?'%':''}</small>}
+   <strong>{current.description}</strong>{current.targetKind==='manual'&&<div className="ex-card-metrics"><span><small>Previsto</small><strong>{current.plannedQuantity.toLocaleString('pt-BR')}</strong></span><span className="ex-card-done"><small>Executado</small><strong>{(doneByLine.get(current.measurementLineId)??0).toLocaleString('pt-BR')}</strong></span><span className="ex-card-pending"><small>Pendente</small><strong>{Math.max(0,current.plannedQuantity-(doneByLine.get(current.measurementLineId)??0)).toLocaleString('pt-BR')}</strong></span></div>}<small>Previsto ainda não executado: {(activeGroup&&!editing?groupRemaining:remaining).toLocaleString('pt-BR')} {current.unit}</small>{activeGroup&&!editing&&<small>Selecionadas: {selectedReferences.length} · {entryMode==='percent'?'Percentual informado':entryMode==='value'?'Valor informado':'Quantidade solicitada'}: {entryMode==='quantity'?(selectedReferences.length*Number(quantity.replace(',','.'))||0).toLocaleString('pt-BR') :(entryMode==='value'?(quantity||money.format(0)):(quantity||'0'))}{entryMode==='percent'?'%':''}</small>}
    <label>Data<input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label>
    <div role="group" aria-label="Forma de lançamento" className="measurement-execution-overview__mode">{(['quantity','value','percent'] as const).map(mode=><button key={mode} type="button" aria-pressed={entryMode===mode} onClick={()=>{setEntryMode(mode);setQuantity('');setError(null);setNotice(null)}}>{mode==='quantity'?'Quantidade':mode==='value'?'Valor (R$)':'Porcentagem (%)'}</button>)}</div>
    {entryMode==='percent'&&current.targetKind==='addendum'&&<small>Base: {money.format(groupContractValue(activeGroup?.lines??[current]))} do contrato do serviço. O avanço exibido compara o valor executado com o projetado.</small>}
    {entryMode==='percent'&&current.targetKind==='addendum'&&<small>O percentual é aplicado ao contrato completo deste serviço; selecione as unidades que receberão o valor. Não é percentual do projetado.</small>}
-   <label>{entryMode==='quantity'?'Quantidade por unidade':entryMode==='value'?'Valor total executado (R$)' :current.targetKind==='addendum'?'Percentual do contratado (%)':'Percentual do projetado (%)'}<input inputMode="decimal" value={quantity} onChange={event=>setQuantity(entryMode==='value'?formatMoneyInput(event.target.value):event.target.value)}/></label>
+   <label>{entryMode==='quantity'?(current.targetKind==='manual'?'Quantidade executada neste lançamento':'Quantidade por unidade'):entryMode==='value'?'Valor total executado (R$)' :current.targetKind==='addendum'?'Percentual do contratado (%)':'Percentual do projetado (%)'}<input inputMode="decimal" value={quantity} onChange={event=>setQuantity(entryMode==='value'?formatMoneyInput(event.target.value):event.target.value)}/></label>
    <div><button type="button" onClick={()=>{setSelected(null);setEditing(null)}} disabled={saving}>Cancelar</button><button type="button" onClick={()=>void submit()} disabled={saving||(activeGroup&&!editing?selectedReferences.length===0:remaining<=0)}>{saving?'Salvando…':editing?'Salvar alteração':'Salvar execução'}</button></div>
   </div>}
   </Dialog>
