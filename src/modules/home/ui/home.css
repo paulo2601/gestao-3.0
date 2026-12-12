@@ -350,3 +350,25 @@
 .home-approved--personal>.personal-home-actions{padding:10px}
 .home-approved--personal>.personal-home-actions>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .home-approved--personal>.personal-home-actions>div>.ui-button{min-height:44px;padding:6px 4px;line-height:1.2}
+
+/* Personal desktop dashboard: compact greeting and four financial indicators. */
+.home-approved--personal .personal-home-kpi__copy{display:grid;gap:4px;min-width:0}
+.home-approved--personal .personal-home-kpi__icon{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:color-mix(in srgb,currentColor 10%,transparent);flex-shrink:0}
+.home-approved--personal .personal-home-kpi--negative{color:var(--danger-text);--kpi-border:#ffc3c8;background:linear-gradient(135deg,#fff7f7,#ffecef)}
+.home-approved--personal .personal-home-kpi--positive{color:var(--success-text);--kpi-border:#b6e7c5;background:linear-gradient(135deg,#f4fcf6,#e8f8ee)}
+@media(min-width:761px){
+ .home-approved.home-approved--personal{row-gap:10px}
+ .home-approved.home-approved--personal>.home-hero{min-height:0;margin:0;padding:2px 4px 3px;gap:6px;background:transparent;box-shadow:none}
+ .home-approved--personal .home-hero__greeting{display:grid;gap:2px}
+ .home-approved--personal .home-hero__greeting strong{font-size:1.14rem;line-height:1.25;color:var(--primary);font-weight:750}
+ .home-approved--personal .home-hero__greeting span{font-size:.78rem;line-height:1.35;color:var(--muted);font-weight:500;opacity:1}
+ .home-approved--personal>.personal-home-kpis{gap:10px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+ .home-approved--personal .personal-home-kpi{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;align-content:center;gap:10px;min-height:72px;padding:10px 12px;border-radius:12px;border:1px solid var(--kpi-border,var(--border));box-shadow:0 2px 6px #182b4508}
+ .home-approved--personal .personal-home-kpi__copy span{font-size:.8rem;line-height:1.25;font-weight:700}
+ .home-approved--personal .personal-home-kpi__copy strong{font-size:clamp(1rem,1.65vw,1.48rem);line-height:1.16;font-variant-numeric:tabular-nums;letter-spacing:-.025em;overflow-wrap:normal}
+ .home-approved--personal .personal-home-kpi--negative{color:var(--danger-text);--kpi-border:#ffc3c8;background:linear-gradient(135deg,#fff7f7,#ffecef)}
+ .home-approved--personal .personal-home-kpi--positive{color:var(--success-text);--kpi-border:#b6e7c5;background:linear-gradient(135deg,#f4fcf6,#e8f8ee)}
+ .home-approved--personal .personal-home-kpi--bank{color:#174b99;--kpi-border:#bfd3ff;background:linear-gradient(135deg,#f6f9ff,#eaf0ff)}
+}
+@media(min-width:1000px){.home-approved--personal>.personal-home-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:761px) and (max-width:999px){.home-approved--personal>.personal-home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
