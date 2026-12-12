@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect,useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { loadPortalMaster, loadCustomerModules, setCustomerModule, resetCustomerModule, saveSaasCustomer, saveSaasSubscription, linkCustomerOwner, inviteCustomerOwner, type CommercialStatus, type CustomerModule, type TenantOverview, type SubscriptionOverview, type PlanOverview } from '../infrastructure/PortalMasterRepository';
@@ -30,7 +31,7 @@ export function PortalMasterPage(){
   catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar o Portal Master.');}
   finally{setLoading(false);}
  }
- useEffect(()=>{void refresh();},[]);
+ const screenRevision=useScreenRefreshRevision();useEffect(()=>{void refresh();},[screenRevision]);
  function editCustomer(t:TenantOverview){setCustomerId(t.id);setCustomerName(t.name);setCustomerSlug(t.slug);setCustomerStatus(t.status==='inactive'?'inactive':'active');}
  function clearCustomer(){setCustomerId(null);setCustomerName('');setCustomerSlug('');setCustomerStatus('active');}
  async function saveCustomer(){

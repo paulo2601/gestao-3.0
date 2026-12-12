@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FinancialAccountMovement } from '../domain/accounts';
 import type { FinancialEntryListItem } from '../domain/entries';
@@ -63,6 +64,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
   const availableCompanies = useMemo(() => [...new Map(companies.map((item) => [item.id, item])).values()], [companies]);
   const scope = useMemo(() => ({ tenantId: company.tenantId, companyId: company.id }), [company.id, company.tenantId]);
   const repositories = useMemo(() => getFinanceRepositories(), []);
+  const screenRevision=useScreenRefreshRevision();
   const [refreshToken, setRefreshToken] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState(monthKey());
   const selectedRange = useMemo(() => monthRange(selectedMonth), [selectedMonth]);
@@ -94,7 +96,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
       .catch(() => { if (!cancelled) setMovementsError('Não foi possível carregar o extrato deste período.'); })
       .finally(() => { if (!cancelled) setMovementsLoading(false); });
     return () => { cancelled = true; };
-  }, [repositories.accounts, refreshToken, scope, selectedRange.end, selectedRange.start]);
+  }, [repositories.accounts, refreshToken, scope, selectedRange.end, selectedRange.start, screenRevision]);
 
   useEffect(() => { const refreshOrder = () => setRefreshToken((value) => value + 1); window.addEventListener('finance-bank-order-changed', refreshOrder); return () => window.removeEventListener('finance-bank-order-changed', refreshOrder); }, []);
 

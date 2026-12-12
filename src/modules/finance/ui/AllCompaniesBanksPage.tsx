@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { FinancialAccountBalance } from '../domain/accounts';
@@ -43,7 +44,7 @@ export function AllCompaniesBanksPage({ companies }: { companies: readonly Compa
     finally { setLoading(false); }
   }, [companies, repositories]);
 
-  useEffect(() => { void load(); }, [load, refreshToken]);
+  const screenRevision=useScreenRefreshRevision();useEffect(() => { void load(); }, [load, refreshToken,screenRevision]);
   useEffect(() => { const refresh = () => setRefreshToken((value) => value + 1); window.addEventListener('finance-data-changed', refresh); return () => window.removeEventListener('finance-data-changed', refresh); }, []);
 
   useEffect(() => {

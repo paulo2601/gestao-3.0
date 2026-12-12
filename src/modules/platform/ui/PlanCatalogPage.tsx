@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useState } from 'react';
 import { loadCommercialCatalog, type Plan, type Module, type Assignment } from '../infrastructure/CommercialCatalogRepository';
 import './PlanCatalogPage.css';
@@ -21,7 +22,7 @@ export function PlanCatalogPage(){
     }catch(e){setError(e instanceof Error?e.message:'Falha ao carregar o catálogo comercial.');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{void load();},[]);
+  const screenRevision=useScreenRefreshRevision();useEffect(()=>{void load();},[screenRevision]);
   const plan=plans.find(item=>item.id===selected);
   const enabled=new Set(assignments.filter(a=>a.plan_id===selected&&a.habilitado).map(a=>a.modulo));
   return <section className="app-company-sections">

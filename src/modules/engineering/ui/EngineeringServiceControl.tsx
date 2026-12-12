@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { EngineeringContractSummary } from '../domain/overview';
@@ -35,7 +36,7 @@ export function EngineeringServiceControl({contracts,companies}:Props){
  const scope=useMemo(()=>company?{tenantId:company.tenantId,companyId:company.id}:null,[company]);
  const load=useCallback(async()=>{if(!scope||!selectedContract){setControl(null);return;}setLoading(true);setError('');try{const all=await listServiceControls(scope);const selected=all.find(x=>x.contractId===selectedContract.contractId);setControl(selected?{...selected,contractBalances:await loadServiceControlContractBalances(scope,selected)}:null);}catch(e){setError(e instanceof Error?e.message:'Falha ao carregar o controle.');}finally{setLoading(false);}},[scope,selectedContract]);
  useEffect(()=>{if(selectedContractId&&!contracts.some(c=>c.contractId===selectedContractId)){localStorage.removeItem(LAST_CONTRACT_KEY);setSelectedContractId('');}},[contracts,selectedContractId]);
- useEffect(()=>{void load();},[load]);
+ const screenRevision=useScreenRefreshRevision();useEffect(()=>{void load();},[load,screenRevision]);
  useEffect(()=>{if(!scope||!selectedContract||control||loading)return;void ensureServiceControl(scope,selectedContract.contractId,selectedContract.workName+' · '+selectedContract.contractNumber).then(load).catch(e=>setError(e instanceof Error?e.message:'Falha ao criar controle.'));},[scope,selectedContract,control,loading,load]);
  const contractGroups=control?.contractBalances??[];
  const contractTotals=contractGroups.reduce((sum,g)=>({contracted:sum.contracted+g.contracted,measured:sum.measured+g.measured,balance:sum.balance+g.balance}),{contracted:0,measured:0,balance:0});

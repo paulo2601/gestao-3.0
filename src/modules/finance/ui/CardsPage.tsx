@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { CardStatementActivity, CardStatementBalance, CreditCard, CreditCardLimit } from '../domain/cards';
@@ -114,7 +115,7 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
     finally { setLoading(false); }
   }, [repositories.cards, uniqueCompanies]);
 
-  useEffect(() => { void load(); }, [load]);
+  const screenRevision=useScreenRefreshRevision();useEffect(() => { void load(); }, [load,screenRevision]);
   useEffect(() => {
     const refreshCards = () => { void load(); };
     window.addEventListener('finance-card-order-changed', refreshCards);

@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import { Button } from '../../../shared/ui/Button';
@@ -27,7 +28,7 @@ export function PersonalSettlementsPage({companies}:Props){
   const[movementDate,setMovementDate]=useState(localToday());const[movementAmount,setMovementAmount]=useState(0);const[movementNote,setMovementNote]=useState('');const[movementAccountId,setMovementAccountId]=useState('');
 
   const reload=useCallback(async()=>{if(!personalCompany){setLoading(false);return;}setLoading(true);setError(null);try{setSnapshot(await repository.load({tenantId:personalCompany.tenantId,companyId:personalCompany.id}));}catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível carregar os acertos pessoais.');}finally{setLoading(false);}},[personalCompany,repository]);
-  useEffect(()=>{void reload();},[reload]);
+  const screenRevision=useScreenRefreshRevision();useEffect(()=>{void reload();},[reload,screenRevision]);
   const settlements=snapshot?.settlements??[];const items=snapshot?.items??[];const movements=snapshot?.movements??[];const accounts=snapshot?.accounts??[];
   const accountOptions=[{value:'',label:'Sem movimentar conta'},...accounts.map(account=>({value:account.id,label:`${account.name}${account.bankInstitution?` · ${account.bankInstitution}`:''} · ${currency.format(account.currentBalance)}`}))];
   const requiredAccountOptions=[{value:'',label:'Selecione uma conta'},...accounts.map(account=>({value:account.id,label:`${account.name}${account.bankInstitution?` · ${account.bankInstitution}`:''} · ${currency.format(account.currentBalance)}`}))];

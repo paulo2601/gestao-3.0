@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useState } from 'react';
 import { SupabaseAuthGateway } from '../infrastructure/SupabaseAuthGateway';
 import { Button } from '../../../shared/ui/Button';
@@ -16,7 +17,7 @@ export function SecurityAccessPage(){
   try{setKeys(await gateway.listPasskeys());setError('');}
   catch(e){setError(e instanceof Error?e.message:'Não foi possível consultar as credenciais.');}
  }
- useEffect(()=>{void refresh();},[]);
+ const screenRevision=useScreenRefreshRevision();useEffect(()=>{void refresh();},[screenRevision]);
  async function register(){
   setBusy(true);setMessage('');setError('');
   try{await gateway.registerPasskey();try{window.localStorage.setItem('gestao.biometric.unlock','enabled');}catch{/* preferência local indisponível */}await refresh();setMessage('Biometria cadastrada. Saia e use Entrar com biometria / passkey para testar.');}
