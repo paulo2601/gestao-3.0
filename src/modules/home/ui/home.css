@@ -415,3 +415,11 @@
  .home-approved--personal>.personal-balance-card .personal-balance-available .balance-card__value{font-size:1.25rem;margin-left:auto}
  .home-approved--personal>.personal-balance-card .balance-range .ui-button{font-size:.67rem;padding-inline:2px}
 }
+
+/* Compact official Select inside personal chart header; keep native control centralized. */
+.home-approved--personal .personal-balance-period{padding:0;border:0;background:transparent}
+.home-approved--personal .personal-balance-period .ui-field__label-row{display:none}
+.home-approved--personal .personal-balance-period .ui-field__control{min-height:31px;height:31px;border-radius:8px;box-shadow:none;border:1px solid #d8e1ed}
+.home-approved--personal .personal-balance-period .ui-field__control-icon{width:25px;border:0;background:transparent;color:var(--primary)}
+.home-approved--personal .personal-balance-period .ui-field__control-icon svg{width:15px;height:15px}
+.home-approved--personal .personal-balance-period .ui-field--adorned .ui-input{min-height:29px;height:29px;padding:0 5px 0 27px;font-size:.72rem;font-weight:700}
