@@ -72,3 +72,20 @@
  .app-shell--personal .app-mobile-nav__link--active::after{bottom:-3px;height:3px;width:24px}
 }
 
+
+/* Secondary desktop navigation — same visual pattern as the business app. */
+@media(min-width:761px){
+ .app-shell--personal .app-header .app-nav--personal{display:flex;align-items:center;gap:5px;padding:5px;margin-bottom:9px;box-sizing:border-box;border:1px solid #dce3ed;border-radius:12px;background:linear-gradient(110deg,#f3f5f8,#e9eef5);overflow-x:auto}
+ .app-shell--personal .app-nav--personal .app-nav__link,.app-shell--personal .app-nav--personal .app-nav__more.ui-button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:0 10px;border:1px solid transparent;border-radius:8px;font-size:.86rem;font-weight:750;color:var(--text);background:transparent;white-space:nowrap;box-shadow:none;text-decoration:none}
+ .app-shell--personal .app-nav--personal .app-nav__icon{width:23px;height:23px;min-width:23px;color:color-mix(in srgb,var(--primary) 72%,var(--text));display:grid;place-items:center}
+ .app-shell--personal .app-nav--personal .app-nav__icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ .app-shell--personal .app-nav--personal .app-nav__link:hover,.app-shell--personal .app-nav--personal .app-nav__more.ui-button:hover{background:color-mix(in srgb,var(--primary) 9%,var(--surface));color:var(--primary)}
+ .app-shell--personal .app-nav--personal .app-nav__link--active,.app-shell--personal .app-nav--personal .app-nav__link--active.ui-button,.app-shell--personal .app-nav--personal .app-nav__link--active:hover{color:#fff;background:linear-gradient(165deg,#2875e5,#0752be);border-color:#0a55bf;box-shadow:0 3px 7px #1555b526}
+ .app-shell--personal .app-nav--personal .app-nav__link--active .app-nav__icon{color:#fff}
+ .app-shell--personal .app-nav--personal :is(a,button):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+ .app-shell--personal .app-page{padding-top:10px}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .app-shell--personal .app-nav--personal .app-nav__link,.app-shell--personal .app-nav--personal .app-nav__more.ui-button{font-size:.78rem;gap:5px;padding-inline:7px}
+ .app-shell--personal .app-nav--personal .app-nav__icon svg{width:19px;height:19px}
+}
