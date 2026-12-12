@@ -108,7 +108,7 @@ export function usePlatformSession(): PlatformSession {
     if (nextCompanies.length === 0) {
       clearStoredContexts(currentUser.id);
       setUser(currentUser); setContexts([]); setActiveCompanyId(null);
-      setErrorMessage('Não foi possível localizar uma empresa autorizada para este cadastro. Verifique o vínculo do usuário com a empresa.'); setStatus('anonymous'); return;
+      setErrorMessage(PERSONAL_APP?'Seu acesso ao Gestão Pessoal não está autorizado. Verifique o convite ou entre em contato com o administrador.':'Não foi possível localizar uma empresa autorizada para este cadastro. Verifique o vínculo do usuário com a empresa.'); setStatus('anonymous'); return;
     }
     storeContexts(currentUser.id, nextContexts);
     const storedCompanyId = readStoredCompany(currentUser.id);
@@ -130,6 +130,31 @@ export function usePlatformSession(): PlatformSession {
     })();
     return()=>{cancelled=true;};
   }, [authGateway,hydrateAccess]);
+
+  // The authorization check uses current server memberships, not a cached JWT claim.
+  // Never globally revoke shared Supabase Auth sessions (the employee clock may use them).
+  const readyUserId=status==='ready'?user?.id:null;
+  useEffect(()=>{
+    if(!PERSONAL_APP||!readyUserId||!activeCompanyId)return;
+    let live=true;let checking=false;
+    async function verify(){
+      if(checking||!live||document.visibilityState==='hidden')return;
+      checking=true;
+      try{
+        const fresh=scopeContexts(await accessRepository.listContextsForCurrentUser());
+        if(!live)return;
+        if(flattenAuthorizedCompanies(fresh).some(company=>company.id===activeCompanyId))return;
+        clearStoredContexts(readyUserId!);
+        try{window.localStorage.removeItem('gestao-home-overview-v17');window.localStorage.removeItem(companyStorageKey(readyUserId!));}catch{/* armazenamento indisponível */}
+        setContexts([]);setActiveCompanyId(null);setUser(null);setErrorMessage('Seu acesso ao Gestão Pessoal não está mais autorizado. Entre em contato com o administrador.');setStatus('anonymous');
+      }catch{/* A network failure does not change permissions on the server. */}
+      finally{checking=false;}
+    }
+    const check=()=>{void verify();};
+    const interval=window.setInterval(check,15000);
+    window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
+    return()=>{live=false;window.clearInterval(interval);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};
+  },[accessRepository,readyUserId,activeCompanyId]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setStatus('loading'); setErrorMessage(null); setNoticeMessage(null);
