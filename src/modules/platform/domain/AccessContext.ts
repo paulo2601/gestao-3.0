@@ -15,6 +15,7 @@ export interface CompanySummary {
   tenantId: string;
   legalName: string;
   tradeName: string | null;
+  appVariant?: 'primary' | 'secondary';
 }
 
 export interface AccessContext {
