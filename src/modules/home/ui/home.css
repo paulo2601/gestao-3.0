@@ -139,3 +139,34 @@
 .home-expense-categories__total strong{max-width:65%;overflow-wrap:anywhere;font-size:clamp(.72rem,1.1vw,1.05rem)}
 @media(max-width:1000px){.home-financial-charts{grid-template-columns:1fr}}
 @media(max-width:420px){.home-expense-categories__body{grid-template-columns:1fr}.home-expense-categories__legend{width:100%}}
+
+/* Daily due detail: compact financial summary and readable transaction cards. */
+.home-due-detail{display:grid;gap:12px;min-width:0}
+.home-due-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.home-due-metric{display:flex;align-items:center;gap:10px;min-width:0;padding:13px 12px;border:1px solid var(--border);border-radius:12px}
+.home-due-metric-icon{flex:0 0 36px;height:36px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 10%,transparent);border-radius:9px}
+.home-due-metric-icon svg{width:21px;height:21px}
+.home-due-metric>div{display:grid;gap:4px;min-width:0}
+.home-due-metric small{font-size:.76rem;font-weight:650}
+.home-due-metric strong{font-size:clamp(.88rem,1.6vw,1.18rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.home-due-list-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.home-due-list-heading h3{display:flex;align-items:center;gap:7px;margin:0;font-size:1rem}
+.home-due-list-heading small{color:var(--muted);font-size:.78rem}
+.home-due-detail .home-due-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-left:4px solid var(--danger);border-radius:11px;background:var(--surface);min-width:0}
+.home-due-detail .home-due-entry--income{border-left-color:var(--success)}
+.home-due-detail .home-due-row{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(100px,auto) minmax(90px,auto);align-items:center;gap:10px;padding:0;border:0;background:transparent;min-width:0}
+.home-due-entry-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--danger-bg);color:var(--danger-text)}
+.home-due-entry--income .home-due-entry-icon{background:var(--success-bg);color:var(--success-text)}
+.home-due-entry-icon svg{width:19px;height:19px}
+.home-due-description{display:grid;gap:4px;min-width:0}
+.home-due-description strong,.home-due-description span{white-space:normal;overflow-wrap:anywhere}
+.home-due-description span,.home-due-date small{font-size:.76rem;color:var(--muted)}
+.home-due-date{display:grid;gap:3px;font-size:.83rem}
+.home-due-date small{display:flex;gap:4px;align-items:center}
+.home-due-state{font-size:.69rem;font-weight:700;color:var(--info-text)}
+.home-due-state.is-overdue{color:var(--danger-text)}
+.home-due-detail .home-due-row>b{font-size:.98rem;white-space:nowrap;background:none;text-align:right;font-variant-numeric:tabular-nums}
+.home-due-detail .daily-summary-detail__actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;padding:0}
+.home-due-detail .daily-summary-detail__actions .ui-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:5px 8px;font-size:.77rem}
+@media(max-width:1050px){.home-due-detail .home-due-entry{grid-template-columns:minmax(0,1fr)}.home-due-detail .daily-summary-detail__actions{border-top:1px solid var(--border);padding-top:7px}}
+@media(max-width:680px){.home-due-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.home-due-metric{padding:9px 7px;gap:6px}.home-due-metric-icon{flex-basis:28px;height:28px}.home-due-metric-icon svg{width:16px;height:16px}.home-due-detail .home-due-row{grid-template-columns:32px minmax(0,1fr) auto;gap:7px}.home-due-entry-icon{width:32px;height:32px}.home-due-date{grid-column:2;grid-row:2;display:flex;gap:5px;flex-wrap:wrap;align-items:center}.home-due-detail .home-due-row>b{grid-column:3;grid-row:1;font-size:.88rem}.home-due-detail .home-due-entry{padding:9px;gap:7px}.home-due-detail .daily-summary-detail__actions .ui-button{min-height:36px}}
