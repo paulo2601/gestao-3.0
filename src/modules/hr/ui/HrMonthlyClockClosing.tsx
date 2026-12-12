@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import './HrMonthlyClockClosing.css';
 import {useEffect,useMemo,useState} from 'react';
 import type {HrEmployeeRow} from '../application/HrOperationsRepository';
@@ -27,7 +28,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
  const [rows,setRows]=useState<Summary[]>([]);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
- const [refresh,setRefresh]=useState(0);
+ const [refresh,setRefresh]=useState(0);const screenRevision=useScreenRefreshRevision();
  const [editDate,setEditDate]=useState<string|null>(null);
  const [editPunch,setEditPunch]=useState<Punch>('entry');
  const [editTime,setEditTime]=useState('');
@@ -97,7 +98,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
    setRows(result);
   }catch(e){if(!cancelled)setError(e instanceof Error?e.message:'Falha ao consultar o ponto.');}
   finally{if(!cancelled)setLoading(false);}
- };void run();return()=>{cancelled=true;};},[month,scopes,employees,refresh]);
+ };void run();return()=>{cancelled=true;};},[month,scopes,employees,refresh,screenRevision]);
  const visible=rows.filter(r=>(!company||r.employee.companyId===company)&&(!work||r.employee.costCenterName===work)&&r.employee.fullName.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))).sort((a,b)=>a.employee.fullName.localeCompare(b.employee.fullName,'pt-BR'));
  const current=visible.find(r=>r.employee.employmentContractId===selected);
  const editingPunches=editDate&&current?punchesByDay.get(current.employee.employmentContractId+'|'+editDate):null;

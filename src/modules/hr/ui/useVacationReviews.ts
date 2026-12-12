@@ -12,5 +12,5 @@ export function useVacationReviews(employees:VacationEmployee[]){
   void listVacationReviews(list).then(rows=>{if(!cancelled)setState({key,rows,error:null});}).catch((e:unknown)=>{if(!cancelled)setState({key,rows:[],error:e instanceof Error?e.message:'Não foi possível consultar as férias.'});});
   return()=>{cancelled=true;};
  },[scopes,key]);
- return {reviews:state?.key===key?state.rows:[],loading:state?.key!==key,error:state?.key===key?state.error:null,reload:()=>setRevision(v=>v+1)};
+ return {reviews:state?.key.startsWith(scopes+'|')?state.rows:[],loading:state?.key!==key,error:state?.key===key?state.error:null,reload:()=>setRevision(v=>v+1)};
 }

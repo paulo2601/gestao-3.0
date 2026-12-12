@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { loadExternalServiceExecution, loadMeasurementGoalPhysicalQuantities } from '../infrastructure/MeasurementGoalPhysicalRepository';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,7 +17,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  const [entries,setEntries]=useState<LineExecution[]>([]);
  const [historicalEntries,setHistoricalEntries]=useState<LineExecution[]>([]);
  const [historyReady,setHistoryReady]=useState(false);
- const [historyRevision,setHistoryRevision]=useState(0);
+ const [historyRevision,setHistoryRevision]=useState(0);const screenRevision=useScreenRefreshRevision();
  const [physical,setPhysical]=useState<Map<string,{quantity:number;unit:string}>>(new Map());
  const [external,setExternal]=useState<Map<string,{ratio:number;value:number}>>(new Map());
  const [selected,setSelected]=useState<string|null>(null);
@@ -34,14 +35,14 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  const [statusFilter,setStatusFilter]=useState<'all'|'pending'|'done'>('all');
  const ids=useMemo(()=>items.map(item=>item.measurementLineId),[items]);
  const allLineIds=useMemo(()=>model.lines.map(line=>line.id),[model.lines]);
- useEffect(()=>{let live=true;setHistoryReady(false);void loadCompleteHistory(scope,allLineIds).then(rows=>{if(live){setHistoricalEntries(rows);setHistoryReady(true)}}).catch(cause=>{if(live){setHistoryReady(false);setError(cause instanceof Error?cause.message:'Falha ao carregar histórico acumulado')}});return()=>{live=false}},[scope,allLineIds,historyRevision]);
+ useEffect(()=>{let live=true;setHistoryReady(false);void loadCompleteHistory(scope,allLineIds).then(rows=>{if(live){setHistoricalEntries(rows);setHistoryReady(true)}}).catch(cause=>{if(live){setHistoryReady(false);setError(cause instanceof Error?cause.message:'Falha ao carregar histórico acumulado')}});return()=>{live=false}},[scope,allLineIds,historyRevision,screenRevision]);
  useEffect(()=>{let live=true;setLoading(true);setError(null);void loadLineExecutions(scope,ids)
  .then(rows=>{if(live)setEntries(rows)})
  .catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao carregar execução')})
  .finally(()=>{if(live)setLoading(false)});
- return()=>{live=false};},[scope,ids]);
- useEffect(()=>{let live=true;const addendumIds=[...new Set(model.origins.flatMap(origin=>origin.services.filter(item=>item.targetKind==='addendum').map(item=>item.targetId)))];void loadExternalServiceExecution(model,addendumIds,measurement?.competence,measurement?.measurementNumber).then(next=>{if(live)setExternal(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao sincronizar infraestrutura externa')});return()=>{live=false}},[model,items,measurement?.competence,measurement?.measurementNumber]);
- useEffect(()=>{let live=true;void loadMeasurementGoalPhysicalQuantities(model).then(next=>{if(live)setPhysical(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao consultar metragens físicas')});return()=>{live=false}},[model]);
+ return()=>{live=false};},[scope,ids,screenRevision]);
+ useEffect(()=>{let live=true;const addendumIds=[...new Set(model.origins.flatMap(origin=>origin.services.filter(item=>item.targetKind==='addendum').map(item=>item.targetId)))];void loadExternalServiceExecution(model,addendumIds,measurement?.competence,measurement?.measurementNumber).then(next=>{if(live)setExternal(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao sincronizar infraestrutura externa')});return()=>{live=false}},[model,items,measurement?.competence,measurement?.measurementNumber,screenRevision]);
+ useEffect(()=>{let live=true;void loadMeasurementGoalPhysicalQuantities(model).then(next=>{if(live)setPhysical(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao consultar metragens físicas')});return()=>{live=false}},[model,screenRevision]);
  const doneByLine=useMemo(()=>{const sums=new Map<string,number>();for(const entry of entries)sums.set(entry.measurementLineId,(sums.get(entry.measurementLineId)??0)+entry.executedQuantity);return sums},[entries]);
  // O Controle de Serviços é filtrado pela competência da medição aberta.
  const effectiveDone=(item:typeof items[number])=>external.has(item.targetId)?external.get(item.targetId)!.ratio:(doneByLine.get(item.measurementLineId)??0);

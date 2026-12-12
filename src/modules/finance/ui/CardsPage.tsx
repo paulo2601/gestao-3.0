@@ -122,6 +122,8 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
     return () => window.removeEventListener('finance-card-order-changed', refreshCards);
   }, [load]);
 
+  const handledDetailsRefresh=useRef(0);
+  useEffect(()=>{if(screenRevision===handledDetailsRefresh.current)return;handledDetailsRefresh.current=screenRevision;if(dialog==='details'&&selected)void loadDetails(selected,selectedStatementMonth);},[screenRevision,dialog,selected,selectedStatementMonth]);
   async function loadDetails(item: ListedCard, preferredMonth?: string) {
     setDetailsLoading(true);
     try {
@@ -234,7 +236,7 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
   function shareStatement(){setActivityFilter('all');window.setTimeout(()=>{const el=document.querySelector<HTMLElement>('.statement-print-surface');if(el)void sharePrintableElement(el,`Fatura ${selected?.name??'cartao'} ${selectedStatementMonth}`,'portrait').catch(e=>setError(e instanceof Error?e.message:'Não foi possível compartilhar o PDF.'));},0);}
   async function shareCompanyReport() { const el=document.querySelector<HTMLElement>('.company-report-print-surface'); if(!el)return; try { await sharePrintableElement(el,`Despesas por empresa - ${selected?.name??'cartao'} - ${selectedStatementMonth.slice(0,7)}`,'portrait'); } catch(e) {setError(e instanceof Error?e.message:'Não foi possível gerar o PDF.');} }
 
-  if (loading) return <LoadingState label="Carregando cartões…" />;
+  if (loading && !cards.length && !dialog) return <LoadingState label="Carregando cartões…" />;
   const totalLimit = cards.reduce((sum, item) => sum + item.creditLimit, 0), totalUsed = cards.reduce((sum, item) => sum + item.committedAmount, 0), totalAvailable = cards.reduce((sum, item) => sum + item.availableLimit, 0);
   const cardFormFields = <div className="finance-form-grid"><Select label="Empresa" value={cardForm.companyId} onChange={(event) => setCardForm((current) => ({ ...current, companyId: event.target.value }))} options={companyOptions} required /><Input label="Nome do cartão" value={cardForm.name} onChange={(event) => setCardForm((current) => ({ ...current, name: event.target.value }))} required /><Select label="Instituição" value={cardForm.bankInstitution} onChange={(event) => setCardForm((current) => ({ ...current, bankInstitution: event.target.value as FinancialBankInstitution | '' }))} options={bankInstitutionOptions} required /><Select label="Tipo" value="card" disabled options={[{ value: 'card', label: 'Cartão' }]} /><Select label="Status" value={cardForm.status} disabled={dialog === 'create'} onChange={(event) => setCardForm((current) => ({ ...current, status: event.target.value === 'inactive' ? 'inactive' : 'active' }))} options={[{ value: 'active', label: 'Ativo' }, { value: 'inactive', label: 'Inativo' }]} /><Input label="Limite" type="number" min="0" step="0.01" value={cardForm.creditLimit} onChange={(event) => setCardForm((current) => ({ ...current, creditLimit: event.target.value }))} required /><Input label="Dia de fechamento da fatura" type="number" min={1} max={31} value={cardForm.closingDay} onChange={(event) => setCardForm((current) => ({ ...current, closingDay: event.target.value }))} required /><Input label="Dia de vencimento da fatura" type="number" min={1} max={31} value={cardForm.dueDay} onChange={(event) => setCardForm((current) => ({ ...current, dueDay: event.target.value }))} required /></div>;
 

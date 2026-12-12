@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import { getFinanceRepositories } from '../infrastructure/createFinanceRepositories';
@@ -35,7 +36,7 @@ export function FamilyPlanningPage({ companies }: Props) {
   const [items, setItems] = useState<readonly FinanceMonthlyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [reload, setReload] = useState(0);
+  const [reload, setReload] = useState(0);const screenRevision=useScreenRefreshRevision();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const [detailFilter, setDetailFilter] = useState<'all' | 'income' | 'expense'>('all');
@@ -56,7 +57,7 @@ export function FamilyPlanningPage({ companies }: Props) {
       .catch((reason: unknown) => { if (active) { setItems([]); setError(reason instanceof Error ? reason.message : 'Não foi possível carregar o planejamento.'); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [tenantId, companyId, startMonth, reload]);
+  }, [tenantId, companyId, startMonth, reload,screenRevision]);
   const projectionResult = useMemo(() => {
     try { return { rows: buildFamilyProjection(items, startMonth, openingBalance), message: '' }; }
     catch (reason) { return { rows: [] as ReturnType<typeof buildFamilyProjection>, message: reason instanceof Error ? reason.message : 'Erro ao calcular a projeção.' }; }
