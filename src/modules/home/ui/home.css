@@ -372,3 +372,46 @@
 }
 @media(min-width:1000px){.home-approved--personal>.personal-home-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:761px) and (max-width:999px){.home-approved--personal>.personal-home-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Approved personal balance chart: compact header, full-width plot and synchronized period controls. */
+.home-approved--personal>.personal-balance-card .personal-balance-layout{display:flex;flex-direction:column;gap:8px;min-width:0;align-items:stretch;justify-content:flex-start}
+.home-approved--personal>.personal-balance-card .personal-balance-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.home-approved--personal .personal-balance-title{display:flex;align-items:center;gap:6px;white-space:nowrap;margin:0;font-size:clamp(.88rem,1.16vw,1.12rem);font-weight:800;color:var(--text);line-height:1.2}
+.home-approved--personal .personal-balance-title svg{flex:none;color:var(--primary)}
+.home-approved--personal .personal-balance-available{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}
+.home-approved--personal .personal-balance-available>span{font-size:.72rem;font-weight:700;color:var(--text)}
+.home-approved--personal>.personal-balance-card .personal-balance-available .balance-card__value{font-size:clamp(.95rem,1.24vw,1.35rem);font-weight:850;letter-spacing:-.025em;line-height:1.2;margin:0;white-space:nowrap;color:var(--success-text)}
+.home-approved--personal .personal-balance-available .balance-privacy-eye.ui-button{width:29px;height:29px;min-width:29px;min-height:29px;flex:0 0 29px;padding:4px!important;border-radius:7px;box-shadow:none}
+.home-approved--personal .personal-balance-available .balance-privacy-eye svg{width:17px;height:17px}
+.home-approved--personal .personal-balance-period{display:flex;align-items:center;gap:4px;min-width:0;flex:0 0 auto;border:1px solid #d8e1ed;border-radius:8px;background:var(--surface);padding:0 6px;color:var(--primary)}
+.home-approved--personal .personal-balance-period select{min-height:29px;padding:0 1px;border:0;background:transparent;color:var(--text);font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;max-width:100%}
+.home-approved--personal>.personal-balance-card .balance-legend{order:1;justify-content:center;gap:14px;flex-wrap:nowrap}
+.home-approved--personal>.personal-balance-card .balance-legend .ui-button{min-height:27px!important;padding:2px 5px;font-size:.8rem}
+.home-approved--personal>.personal-balance-card .personal-balance-chart{order:2;display:block;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:620/230;background:transparent;padding:0;overflow:visible}
+.home-approved--personal .personal-balance-grid line{stroke:#dce4ee;stroke-dasharray:4 4;stroke-width:1}
+.home-approved--personal .personal-balance-grid .personal-balance-zero{stroke:#9daec2;stroke-dasharray:none}
+.home-approved--personal .personal-balance-grid text{fill:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.home-approved--personal .personal-balance-area{fill:var(--primary);opacity:.08}
+.home-approved--personal .personal-balance-chart .balance-chart__line{stroke-width:2.6}
+.home-approved--personal>.personal-balance-card .balance-range{order:3;width:min(100%,480px);margin:3px auto 0;gap:6px}
+.home-approved--personal>.personal-balance-card .balance-range .ui-button{min-height:32px;padding:3px 6px;font-size:.76rem;white-space:nowrap}
+@media(min-width:1000px){
+ .home-approved.home-approved--personal{grid-template-columns:minmax(0,57fr) minmax(0,43fr);column-gap:12px}
+ .home-approved.home-approved--personal>.personal-balance-card{height:100%;align-self:stretch}
+ .home-approved--personal>.personal-balance-card>.ui-card__content{height:100%;padding:12px 15px}
+ .home-approved--personal>.personal-balance-card .personal-balance-layout{height:100%;justify-content:space-between;gap:8px}
+ .home-approved.home-approved--personal>.monthly-category-approved{height:100%;align-self:stretch;min-width:0}
+ .home-approved--personal>.monthly-category-approved .monthly-category-body{grid-template-columns:minmax(110px,.9fr) minmax(0,1.1fr);gap:10px}
+ .home-approved--personal>.monthly-category-approved .monthly-category-list-head,.home-approved--personal>.monthly-category-approved .monthly-category-list button{grid-template-columns:minmax(0,1fr) auto 30px;gap:4px;font-size:.72rem}
+}
+@media(min-width:1250px){
+ .home-approved--personal>.personal-balance-card .personal-balance-header{flex-wrap:nowrap;gap:7px}
+ .home-approved--personal .personal-balance-available{border-inline:1px solid var(--border);padding-inline:7px}
+}
+@media(max-width:760px){
+ .home-approved--personal>.personal-balance-card .personal-balance-header{gap:7px}
+ .home-approved--personal .personal-balance-title{font-size:1rem}
+ .home-approved--personal .personal-balance-available{order:3;width:100%}
+ .home-approved--personal>.personal-balance-card .personal-balance-available .balance-card__value{font-size:1.25rem;margin-left:auto}
+ .home-approved--personal>.personal-balance-card .balance-range .ui-button{font-size:.67rem;padding-inline:2px}
+}
