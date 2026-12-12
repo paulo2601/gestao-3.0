@@ -2,6 +2,7 @@ import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect,useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { loadPortalMaster, loadCustomerModules, setCustomerModule, resetCustomerModule, saveSaasCustomer, saveSaasSubscription, linkCustomerOwner, inviteCustomerOwner, type CommercialStatus, type CustomerModule, type TenantOverview, type SubscriptionOverview, type PlanOverview } from '../infrastructure/PortalMasterRepository';
+import { PersonalAccessPanel } from './PersonalAccessPanel';
 import './PortalMasterPage.css';
 type PortalState={authorized:boolean;tenants:TenantOverview[];subscriptions:SubscriptionOverview[];plans:PlanOverview[]};
 const statuses:CommercialStatus[]=['pending','trial','active','past_due','suspended','cancelled'];
@@ -89,6 +90,7 @@ export function PortalMasterPage(){
   {error&&<p role="alert">{error}</p>}
   {notice&&<p role="status">{notice}</p>}
   {loading?<p>Carregando clientes…</p>:!data?.authorized?<p role="alert">Acesso restrito aos operadores da plataforma.</p>:<>
+   <PersonalAccessPanel/>
    <div className="portal-master__summary"><div><small>Clientes</small><strong>{data.tenants.length}</strong></div><div><small>Assinaturas</small><strong>{data.subscriptions.length}</strong></div><div><small>Planos</small><strong>{data.plans.length}</strong></div></div>
    <section className="portal-master__assignment"><h2>{customerId?'Editar cliente':'Cadastrar cliente SaaS'}</h2>
     <div className="portal-master__fields"><label>Nome<input value={customerName} maxLength={160} onChange={e=>setCustomerName(e.target.value)}/></label>
