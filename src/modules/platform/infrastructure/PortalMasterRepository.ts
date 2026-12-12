@@ -88,3 +88,25 @@ export async function inviteCustomerOwner(tenantId:string,email:string):Promise<
  if(typeof payload.error==='string')throw new Error(payload.error);
  if(payload.sent!==true)throw new Error('Envio não confirmado.');
 }
+
+export type PersonalAccessRow={tenant_id:string;display_name:string;owner_email:string;status:'pending'|'active'|'blocked';created_at:string;invited_at:string|null};
+export async function loadPersonalAccess():Promise<readonly PersonalAccessRow[]>{
+ const result=await getSupabaseClient().rpc('list_personal_access');
+ if(result.error)throw new Error(result.error.message);
+ if(!Array.isArray(result.data))throw new Error('Resposta inválida.');
+ return result.data as PersonalAccessRow[];
+}
+export async function invitePersonalAccess(name:string,email:string):Promise<void>{
+ const raw:unknown=await getSupabaseClient().functions.invoke<unknown>('platform-invite-personal',{body:{name:name.trim(),email:email.trim().toLowerCase()}});
+ if(typeof raw!=='object'||raw===null)throw new Error('Resposta inválida do serviço de convite.');
+ const response=raw as {data:unknown;error:unknown};
+ if(response.error){if(response.error instanceof Error)throw response.error;throw new Error('Falha ao enviar convite.');}
+ if(typeof response.data!=='object'||response.data===null)throw new Error('Resposta inválida do serviço de convite.');
+ const payload=response.data as Record<string,unknown>;
+ if(typeof payload.error==='string')throw new Error(payload.error);
+ if(payload.sent!==true)throw new Error('O envio não foi confirmado.');
+}
+export async function setPersonalAccessStatus(tenantId:string,blocked:boolean):Promise<void>{
+ const result=await getSupabaseClient().rpc('set_personal_access_status',{p_tenant:tenantId,p_blocked:blocked});
+ if(result.error)throw new Error(result.error.message);
+}
