@@ -181,8 +181,8 @@
 .home-due-filters .ui-field__control{min-width:0;min-height:34px}
 .home-due-filters .ui-input{height:34px;min-height:34px;min-width:0;width:100%;box-sizing:border-box;font-size:.83rem}
 .home-due-flat-list{display:grid;gap:5px;min-width:0}
-.home-due-table-head,.home-due-flat-row{display:grid;grid-template-columns:25px minmax(160px,2.2fr) minmax(95px,1fr) minmax(100px,1fr) minmax(94px,.8fr) minmax(115px,auto) auto;align-items:center;gap:8px;min-width:0;padding:7px 9px}
-.home-due-table-head{background:var(--info-bg);color:var(--info-text);border-radius:8px;font-size:.76rem;font-weight:750}
+.home-due-table-head,.home-due-flat-row{display:grid;grid-template-columns:25px minmax(160px,2.2fr) minmax(95px,1fr) minmax(100px,1fr) minmax(94px,.8fr) 148px 250px;align-items:center;gap:8px;min-width:0;width:100%;box-sizing:border-box;padding:7px 9px}
+.home-due-table-head{background:var(--info-bg);color:var(--info-text);border:1px solid transparent;border-left-width:3px;border-radius:8px;font-size:.76rem;font-weight:750;text-align:center}
 .home-due-flat-row{border:1px solid var(--border);border-left:3px solid var(--danger);border-radius:9px;background:color-mix(in srgb,var(--danger-bg) 55%,var(--surface));}
 .home-due-flat-row.home-due-entry--income{border-left-color:var(--success);background:color-mix(in srgb,var(--success-bg) 65%,var(--surface))}
 .home-due-flat-row .home-due-value{color:var(--danger-text);text-align:right;white-space:nowrap;font-size:.9rem;font-variant-numeric:tabular-nums}
@@ -207,3 +207,11 @@
 .home-approved .due-tile--expense>b{color:var(--danger-text)}
 @container (max-width:1080px){.home-due-table-head{display:none}.home-due-flat-row{grid-template-columns:23px minmax(0,1.5fr) minmax(90px,.8fr) minmax(100px,auto);gap:7px}.home-due-flat-row .home-due-name{grid-column:2}.home-due-flat-row .home-due-company{grid-column:2;grid-row:2;padding-left:43px}.home-due-flat-row .home-due-date{grid-column:3;grid-row:1}.home-due-flat-row .home-due-value{grid-column:4;grid-row:1}.home-due-flat-row .home-due-category{grid-column:3;grid-row:2}.home-due-flat-row .daily-summary-detail__actions{grid-column:4;grid-row:2;flex-wrap:wrap}}
 @container (max-width:660px){.home-due-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.home-due-flat-row{grid-template-columns:22px minmax(0,1fr) auto;gap:6px;padding:8px}.home-due-flat-row .home-due-name{grid-column:2;grid-row:1}.home-due-flat-row .home-due-value{grid-column:3;grid-row:1;font-size:.83rem}.home-due-flat-row .home-due-company{grid-column:2;grid-row:2;padding:0}.home-due-flat-row .home-due-date{grid-column:3;grid-row:2;display:grid;text-align:right;gap:2px}.home-due-flat-row .home-due-category{grid-column:2/4;grid-row:3}.home-due-flat-row .daily-summary-detail__actions{grid-column:2/4;grid-row:4;flex-wrap:wrap}.home-due-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Identical desktop column tracks and insets for header and every transaction. */
+@container (min-width:1081px){
+ .home-due-flat-row .home-due-category{justify-content:center;text-align:center}
+ .home-due-flat-row .home-due-company,.home-due-flat-row .home-due-date{text-align:center}
+ .home-due-detail .home-due-flat-row .daily-summary-detail__actions{justify-content:center;flex-wrap:nowrap;min-width:0}
+ .home-due-head-value,.home-due-flat-row .home-due-value{text-align:right}
+}
