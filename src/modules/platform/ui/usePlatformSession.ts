@@ -9,6 +9,7 @@ import {
 } from '../application/companyContext';
 import { SupabaseAccessRepository } from '../infrastructure/SupabaseAccessRepository';
 import { SupabaseAuthGateway } from '../infrastructure/SupabaseAuthGateway';
+import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 
 type SessionStatus = 'loading' | 'anonymous' | 'ready' | 'error';
 
@@ -29,11 +30,10 @@ export interface PlatformSession {
 
 declare const __GESTAO_APP_VARIANT__: 'primary' | 'secondary';
 const PERSONAL_APP = __GESTAO_APP_VARIANT__ === 'secondary';
-const PERSONAL_COMPANY_ID = 'a01d9c46-fc5b-46ef-b742-5e54dca94d01';
 function scopeContexts(contexts: readonly AccessContext[]): readonly AccessContext[] {
-  return contexts.map(context => ({...context, companies: context.companies.filter(company => PERSONAL_APP ? company.id === PERSONAL_COMPANY_ID : company.id !== PERSONAL_COMPANY_ID)})).filter(context => context.companies.length > 0);
+  return contexts.map(context => ({...context, companies: context.companies.filter(company => PERSONAL_APP ? company.appVariant === 'secondary' : company.appVariant !== 'secondary')})).filter(context => context.companies.length > 0);
 }
-const ACCESS_CACHE_VERSION = PERSONAL_APP ? 'pessoal-novo-v1' : 'v1';
+const ACCESS_CACHE_VERSION = PERSONAL_APP ? 'pessoal-isolado-v2' : 'app-variant-v2';
 function companyStorageKey(userId: string): string { return `gestao.activeCompanyId:${userId}`; }
 function accessStorageKey(userId: string): string { return `gestao.accessContexts:${ACCESS_CACHE_VERSION}:${userId}`; }
 function readStoredContexts(userId: string): readonly AccessContext[] {
@@ -79,7 +79,7 @@ export function usePlatformSession(): PlatformSession {
     if (!currentUser) { setUser(null); setContexts([]); setActiveCompanyId(null); setStatus('anonymous'); return; }
     const cachedContexts = scopeContexts(readStoredContexts(currentUser.id));
     const cachedCompanies = flattenAuthorizedCompanies(cachedContexts);
-    if (cachedCompanies.length > 0) {
+    if (!PERSONAL_APP && cachedCompanies.length > 0) {
       const storedCompanyId = readStoredCompany(currentUser.id);
       const cachedCompanyId = resolveActiveCompanyId(cachedCompanies, storedCompanyId);
       setUser(currentUser); setContexts(cachedContexts); setActiveCompanyId(cachedCompanyId);
@@ -90,6 +90,14 @@ export function usePlatformSession(): PlatformSession {
     // Refresh the auth token once before concluding that a new tenant has no companies.
     let nextContexts = scopeContexts(await accessRepository.listContextsForCurrentUser());
     let nextCompanies = flattenAuthorizedCompanies(nextContexts);
+    if (PERSONAL_APP && nextCompanies.length === 0) {
+      const claim = await getSupabaseClient().rpc('claim_personal_access');
+      if (claim.error) throw claim.error;
+      if (claim.data === true) {
+        nextContexts = scopeContexts(await accessRepository.listContextsForCurrentUser());
+        nextCompanies = flattenAuthorizedCompanies(nextContexts);
+      }
+    }
     if (nextCompanies.length === 0) {
       const refreshError = await authGateway.refreshSessionError();
       if (!refreshError) {
@@ -153,6 +161,7 @@ export function usePlatformSession(): PlatformSession {
 
   const signOut = useCallback(async () => {
     if (user) clearStoredContexts(user.id);
+    if (PERSONAL_APP) { try { window.localStorage.removeItem('gestao-home-overview-v17'); } catch { /* storage unavailable */ } }
     await authGateway.signOut(); try{window.localStorage.removeItem('gestao.biometric.unlock');}catch{/* preferência indisponível */} setUser(null); setContexts([]); setActiveCompanyId(null); setErrorMessage(null); setNoticeMessage(null); setStatus('anonymous');
   }, [authGateway, user]);
 
