@@ -88,21 +88,3 @@ export async function inviteCustomerOwner(tenantId:string,email:string):Promise<
  if(typeof payload.error==='string')throw new Error(payload.error);
  if(payload.sent!==true)throw new Error('Envio não confirmado.');
 }
-
-export type PersonalAccessRow={tenant_id:string;display_name:string;owner_email:string;status:'pending'|'active'|'blocked';created_at:string;invited_at:string|null};
-export async function loadPersonalAccess():Promise<readonly PersonalAccessRow[]>{
- const result=await getSupabaseClient().rpc('list_personal_access');
- if(result.error)throw new Error(result.error.message);
- if(!Array.isArray(result.data))throw new Error('Resposta inválida.');
- return result.data as PersonalAccessRow[];
-}
-export async function invitePersonalAccess(name:string,email:string):Promise<void>{
- const result=await getSupabaseClient().functions.invoke<{sent?:boolean;error?:string}>('platform-invite-personal',{body:{name:name.trim(),email:email.trim().toLowerCase()}});
- if(result.error)throw new Error(result.error.message);
- if(result.data?.error)throw new Error(result.data.error);
- if(result.data?.sent!==true)throw new Error('O envio não foi confirmado.');
-}
-export async function setPersonalAccessStatus(tenantId:string,blocked:boolean):Promise<void>{
- const result=await getSupabaseClient().rpc('set_personal_access_status',{p_tenant:tenantId,p_blocked:blocked});
- if(result.error)throw new Error(result.error.message);
-}
