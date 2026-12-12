@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import {listDailyScheduleAssessments,type DailyScheduleAssessment} from '../infrastructure/listDailyScheduleAssessments';
 import { useEffect, useMemo, useState } from 'react';
 import type { HrEmployeeRow } from '../application/HrOperationsRepository';
@@ -62,7 +63,7 @@ export function HrAttendanceSection({date,setDate,search,setSearch,rows,employee
  const [correctedTime,setCorrectedTime]=useState('');
  const [reason,setReason]=useState('');
  const [saving,setSaving]=useState(false);
- const [clockRefresh,setClockRefresh]=useState(0);
+ const [clockRefresh,setClockRefresh]=useState(0);const screenRevision=useScreenRefreshRevision();
  const [showCorrectionRequests,setShowCorrectionRequests]=useState(false);
  const [correctionRequests,setCorrectionRequests]=useState<ClockCorrectionRequest[]>([]);
  const [correctionLoading,setCorrectionLoading]=useState(false);
@@ -100,7 +101,7 @@ export function HrAttendanceSection({date,setDate,search,setSearch,rows,employee
   if(active)setScheduleAssessments(new Map(items.map(item=>[item.contractId,item])));
  }).catch(error=>{if(active){setScheduleAssessments(new Map());onFeedback(error instanceof Error?error.message:'Falha ao apurar jornada.');}});
  return()=>{active=false};
- },[date,employees,clockRefresh,onFeedback]);
+ },[date,employees,clockRefresh,onFeedback,screenRevision]);
 
  useEffect(()=>{let active=true;void (async()=>{try{
  const ids=employees.map(e=>e.employmentContractId);
@@ -136,7 +137,7 @@ export function HrAttendanceSection({date,setDate,search,setSearch,rows,employee
   }
  }
  if(active){setClockData(data);setCancelled(removed);}
- }catch(error){if(active)onFeedback(error instanceof Error?error.message:'Erro ao carregar marcações.');}})();return()=>{active=false};},[date,employees,clockRefresh,onFeedback]);
+ }catch(error){if(active)onFeedback(error instanceof Error?error.message:'Erro ao carregar marcações.');}})();return()=>{active=false};},[date,employees,clockRefresh,onFeedback,screenRevision]);
  const punchKinds:ClockPunchKind[]=['entry','lunch_out','lunch_in','exit'];
  const punchLabels:Record<ClockPunchKind,string>={entry:'Entrada',lunch_out:'Saída para almoço',lunch_in:'Retorno do almoço',exit:'Saída'};
  function requestCancel(employee:Employee,kind:ClockPunchKind|'all'){setCancelling({employee,kind});setCancelReason('');}
