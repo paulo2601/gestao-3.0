@@ -110,3 +110,9 @@ export async function setPersonalAccessStatus(tenantId:string,blocked:boolean):P
  const result=await getSupabaseClient().rpc('set_personal_access_status',{p_tenant:tenantId,p_blocked:blocked});
  if(result.error)throw new Error(result.error.message);
 }
+
+/** Permanently revoke this personal workspace without deleting the shared Auth identity. */
+export async function revokePersonalAccess(tenantId:string):Promise<void>{
+ const result=await getSupabaseClient().rpc('revoke_personal_access',{p_tenant:tenantId});
+ if(result.error)throw new Error(result.error.message);
+}
