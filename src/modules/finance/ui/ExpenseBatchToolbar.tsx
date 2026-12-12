@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { Coins, ListChecks, Landmark, CalendarDays, Check, Info } from 'lucide-react';
+import { Dialog } from '../../../shared/ui/Dialog';
 import { Button } from '../../../shared/ui/Button';
 import { Input } from '../../../shared/ui/Input';
 import { Select } from '../../../shared/ui/Select';
@@ -64,10 +66,25 @@ export function ExpenseBatchToolbar({items,selectedKeys,onSelectionChange,onChan
   if(items.length===0&&!message&&!preview&&!error)return null;
   return <div className="expense-batch">
     {message&&<Feedback tone="success" title="Pagamento em lote" message={message}/>}
-    {error&&<Feedback tone="danger" title="Atenção" message={error}/>}
+    {error&&!preview&&<Feedback tone="danger" title="Atenção" message={error}/>}
     {items.length>0&&<div className="expense-batch__bar"><label className="expense-batch__checkbox"><input type="checkbox" checked={allSelected} disabled={busy||preview!==null} onChange={()=>{onSelectionChange(allSelected?[]:items.map(expenseBatchKey));setMessage(null);setError(null);}}/> Selecionar todas</label><div><small>{selected.length} selecionada(s)</small><strong>{currency.format(total(selected))}</strong></div><Button variant="success" size="sm" disabled={!selected.length||!sameCompany||selected.length>500||busy||preview!==null} loading={busy&&preview===null} onClick={()=>void prepare()}>Pagar selecionadas</Button></div>}
     {selected.length>0&&!sameCompany&&<p className="ui-muted">Selecione despesas de uma única empresa por lote.</p>}
     {selected.length>500&&<p className="ui-muted">Selecione até 500 despesas por lote.</p>}
-    {preview&&<div className="expense-batch__confirm"><strong>Confirmar pagamento de {preview.length} conta(s)</strong><p className="ui-muted">Saldos conferidos no financeiro. O valor abaixo será baixado individualmente em cada título.</p><div className="expense-batch__review">{preview.map(item=><div key={expenseBatchKey(item)}><span>{item.description}</span><strong>{currency.format(item.amount)}</strong></div>)}</div><strong>Total: {currency.format(total(preview))}</strong><Select label="Conta bancária" value={accountId} options={[{value:'',label:'Selecione…'},...accounts.map(account=>({value:account.id,label:account.name}))]} onChange={event=>setAccountId(event.target.value)} disabled={busy} required/><Input label="Data efetiva do pagamento" type="date" value={date} max={today()} onChange={event=>setDate(event.target.value)} disabled={busy} required/>{selectionChanged&&<p className="ui-muted">A seleção mudou. Cancele e confira novamente.</p>}<div className="expense-batch__actions"><Button variant="secondary" disabled={busy} onClick={closePreview}>Cancelar</Button><Button variant="success" loading={busy} disabled={selectionChanged||!accountId||!date||date>today()} onClick={()=>void confirm()}>Confirmar baixa</Button></div></div>}
+    {preview&&<div onKeyDown={event=>event.stopPropagation()}>
+      <Dialog open={true} variant="expense-batch" title="Confirmar pagamento" description={preview.length+' conta(s) selecionada(s)'} onClose={closePreview} loading={busy}
+        footer={<><Button variant="secondary" disabled={busy} onClick={closePreview}>Cancelar</Button><Button loading={busy} disabled={selectionChanged||!accountId||!date||date>today()} onClick={()=>void confirm()}><Check size={18}/> Confirmar baixa</Button></>}>
+        <div className="expense-batch__payment">
+          <div className="expense-batch__metrics">
+            <div className="expense-batch__metric expense-batch__metric--total"><Coins aria-hidden="true"/><div><small>Valor total</small><strong>{currency.format(total(preview))}</strong></div></div>
+            <div className="expense-batch__metric"><ListChecks aria-hidden="true"/><div><small>Contas selecionadas</small><strong>{preview.length}</strong></div></div>
+          </div>
+          <Select id="batch-payment-account" label="Conta bancária" icon={<Landmark/>} value={accountId} options={[{value:'',label:'Selecione…'},...accounts.map(account=>({value:account.id,label:account.name}))]} onChange={event=>setAccountId(event.target.value)} disabled={busy} required/>
+          <Input id="batch-payment-date" label="Data efetiva de pagamento" icon={<CalendarDays/>} type="date" value={date} max={today()} onChange={event=>setDate(event.target.value)} disabled={busy} required/>
+          <div className="expense-batch__notice"><Info size={18} aria-hidden="true"/><span>As contas selecionadas serão baixadas individualmente no financeiro, utilizando a mesma conta bancária e data informadas acima.</span></div>
+          {selectionChanged&&<Feedback tone="danger" title="Seleção alterada" message="Cancele e selecione as contas novamente."/>}
+          {error&&<Feedback tone="danger" title="Atenção" message={error}/>}
+        </div>
+      </Dialog>
+    </div>}
   </div>;
 }
