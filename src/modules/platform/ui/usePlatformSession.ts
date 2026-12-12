@@ -28,11 +28,10 @@ export interface PlatformSession {
 }
 
 // The dedicated green Gestão Pessoal company must never appear in the blue app.
-const GREEN_PERSONAL_COMPANY_ID = 'a01d9c46-fc5b-46ef-b742-5e54dca94d01';
 function excludeGreenPersonal(contexts: readonly AccessContext[]): readonly AccessContext[] {
-  return contexts.map(context => ({ ...context, companies: context.companies.filter(company => company.id !== GREEN_PERSONAL_COMPANY_ID) })).filter(context => context.companies.length > 0);
+  return contexts.map(context => ({ ...context, companies: context.companies.filter(company => company.appVariant !== 'secondary' && company.legalName.trim().toLowerCase() !== 'gestão pessoal - novo') })).filter(context => context.companies.length > 0);
 }
-const ACCESS_CACHE_VERSION = 'v1';
+const ACCESS_CACHE_VERSION = 'app-variant-v2';
 function companyStorageKey(userId: string): string { return `gestao.activeCompanyId:${userId}`; }
 function accessStorageKey(userId: string): string { return `gestao.accessContexts:${ACCESS_CACHE_VERSION}:${userId}`; }
 function readStoredContexts(userId: string): readonly AccessContext[] {
