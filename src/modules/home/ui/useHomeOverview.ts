@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { BankInstitution } from '../../finance/domain/accounts';
@@ -25,6 +26,7 @@ function isPersonalCompany(label:string){return normalizeLabel(label)==='PESSOAL
 function isPersonalBalanceAccount(name:string){const normalized=normalizeLabel(name);return normalized==='NUBANK PESSOAL'||normalized==='DINHEIRO';}
 
 export function useHomeOverview(companies:readonly CompanySummary[],refreshToken=0):HomeOverviewState{
+ const screenRevision=useScreenRefreshRevision();
  const finance=useMemo(()=>getFinanceRepositories(),[]); const supabase=useMemo(()=>getSupabaseClient(),[]); const companyKey=companies.map(c=>c.id).sort().join(','); const companySnapshot=JSON.stringify(companies); const stableCompanies=useMemo<readonly CompanySummary[]>(()=>JSON.parse(companySnapshot) as CompanySummary[],[companySnapshot]);
  const [state,setState]=useState<HomeOverviewState>(()=>{const cached=readHomeCache(companyKey);return cached?{status:'ready',data:cached,errorMessage:null}:{status:'idle',data:null,errorMessage:null};});
  useEffect(()=>{
@@ -75,5 +77,5 @@ export function useHomeOverview(companies:readonly CompanySummary[],refreshToken
    const nextData={month,bankBalance,incomePlanned,incomeRealized,expensePlanned,expenseRealized,entries,balanceMovements,budgets:[],bankAccounts,cards}; writeHomeCache(companyKey,nextData); setState({status:'ready',data:nextData,errorMessage:null});
   }).catch((error:unknown)=>{if(cancelled)return;console.error('Falha ao consultar painel financeiro',error);setState(previous=>({status:'error',data:previous.data??readHomeCache(companyKey),errorMessage:'Não foi possível atualizar todos os dados financeiros. Tente novamente pelo botão Atualizar.'}));});
   return()=>{cancelled=true;};
- },[finance,supabase,companyKey,refreshToken,stableCompanies]); return state;
+ },[finance,supabase,companyKey,refreshToken,stableCompanies,screenRevision]); return state;
 }

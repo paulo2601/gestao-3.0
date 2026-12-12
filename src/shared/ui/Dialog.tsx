@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './Button';
+import { requestScreenRefresh } from './screenRefresh';
 
 interface DialogProps {
   open: boolean;
@@ -127,7 +128,7 @@ export function Dialog({
             >
               ← {backLabel}
             </Button>
-            <Button variant="secondary" size="sm" disabled={loading} onClick={() => { if (window.confirm('Atualizar esta tela? Alterações não salvas poderão ser perdidas.')) window.location.reload(); }}>↻ Atualizar</Button></>}
+            <Button variant="secondary" size="sm" disabled={loading} onClick={requestScreenRefresh}>↻ Atualizar</Button></>}
             <div className="ui-dialog__heading">
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}

@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import type { EngineeringOverview } from '../domain/overview';
 import { getEngineeringOverviewRepository } from '../infrastructure/createEngineeringRepositories';
@@ -10,6 +11,7 @@ export type EngineeringOverviewState =
 type Scope={tenantId:string;companyId:string};
 
 export function useEngineeringOverview(scopes:readonly Scope[], refreshToken = 0):EngineeringOverviewState {
+  const screenRevision=useScreenRefreshRevision();
   const repository = useMemo(()=>getEngineeringOverviewRepository(),[]);
   const [state,setState] = useState<EngineeringOverviewState>({status:'idle',data:null,errorMessage:null});
 
@@ -41,7 +43,7 @@ export function useEngineeringOverview(scopes:readonly Scope[], refreshToken = 0
       if(!cancelled)setState(previous=>previous.status==='ready'?previous:{status:'error',data:null,errorMessage:'Não foi possível carregar a Engenharia para o filtro selecionado.'});
     });
     return ()=>{cancelled=true;};
-  },[repository,scopes,refreshToken]);
+  },[repository,scopes,refreshToken,screenRevision]);
 
   return state;
 }

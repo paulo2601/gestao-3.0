@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EngineeringOperationalSnapshot, EngineeringScope } from '../application/EngineeringOperationsRepository';
 import { getEngineeringOperationsRepository } from '../infrastructure/createEngineeringRepositories';
@@ -13,7 +14,8 @@ export function useEngineeringOperations(scope: EngineeringScope) {
     try { const data=await repository.getSnapshot(scope); setState(current=>({...current,busy:false,data})); return data; }
     catch(error){ setState(current=>({...current,busy:false,errorMessage:messageFrom(error)})); throw error; }
   },[repository,scope]);
-  useEffect(()=>{ void reload().catch(()=>undefined); },[reload]);
+  const screenRevision=useScreenRefreshRevision();
+  useEffect(()=>{ void reload().catch(()=>undefined); },[reload,screenRevision]);
   const execute = useCallback(async<T,>(action:()=>Promise<T>,successMessage:string):Promise<T>=>{
     setState(current=>({...current,busy:true,errorMessage:null,successMessage:null}));
     try { const result=await action(); const data=await repository.getSnapshot(scope); setState({busy:false,data,errorMessage:null,successMessage}); return result; }

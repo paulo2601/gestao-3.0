@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FinancialTransfer, CreateFinancialTransfer } from '../domain/accounts';
 import type {
@@ -94,7 +95,8 @@ export function useFinanceOperations(scope: CompanyScope, mode: 'full' | 'quick'
     }
   }, [mode, repositories, scope]);
 
-  useEffect(() => { void loadReferences().catch(() => undefined); }, [loadReferences]);
+  const screenRevision=useScreenRefreshRevision();
+  useEffect(() => { void loadReferences().catch(() => undefined); }, [loadReferences,screenRevision]);
 
   const execute = useCallback(async <T,>(operation: () => Promise<T>, successMessage: string): Promise<T> => {
     setState((current) => ({ ...current, busy: true, errorMessage: null, successMessage: null }));

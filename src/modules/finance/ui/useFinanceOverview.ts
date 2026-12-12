@@ -1,3 +1,4 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import type { CompanyScope } from '../domain/registries';
 import type { FinanceMonthlySummary } from '../domain/monthly';
@@ -27,6 +28,7 @@ function currentMonthStart(): string {
 }
 
 export function useFinanceOverview(scope: CompanyScope | null, refreshToken = 0): FinanceOverviewState {
+  const screenRevision=useScreenRefreshRevision();
   const repositories = useMemo(() => getFinanceRepositories(), []);
   const tenantId = scope?.tenantId ?? null;
   const companyId = scope?.companyId ?? null;
@@ -70,7 +72,7 @@ export function useFinanceOverview(scope: CompanyScope | null, refreshToken = 0)
       });
 
     return () => { cancelled = true; };
-  }, [repositories, tenantId, companyId, refreshToken, syncTick]);
+  }, [repositories, tenantId, companyId, refreshToken, syncTick, screenRevision]);
 
   return state;
 }

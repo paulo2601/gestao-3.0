@@ -1,10 +1,11 @@
+import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import {useEffect,useState} from 'react';
 import {listVacationReviews,type VacationReview} from '../infrastructure/HrVacationRepository';
 import type {VacationEmployee} from './hrVacationCycles';
 export function useVacationReviews(employees:VacationEmployee[]){
  const scopes=[...new Set(employees.map(e=>e.tenantId+':'+e.companyId))].sort().join(',');
  const [revision,setRevision]=useState(0),[state,setState]=useState<{key:string;rows:VacationReview[];error:string|null}|null>(null);
- const key=scopes+'|'+revision;
+ const screenRevision=useScreenRefreshRevision();const key=scopes+'|'+revision+'|'+screenRevision;
  useEffect(()=>{
   let cancelled=false;
   const list=scopes?scopes.split(',').map(s=>{const [tenantId='',companyId='']=s.split(':');return {tenantId,companyId};}):[];
