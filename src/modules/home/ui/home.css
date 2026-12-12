@@ -170,3 +170,39 @@
 .home-due-detail .daily-summary-detail__actions .ui-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:32px;padding:5px 8px;font-size:.77rem}
 @media(max-width:1050px){.home-due-detail .home-due-entry{grid-template-columns:minmax(0,1fr)}.home-due-detail .daily-summary-detail__actions{border-top:1px solid var(--border);padding-top:7px}}
 @media(max-width:680px){.home-due-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.home-due-metric{padding:9px 7px;gap:6px}.home-due-metric-icon{flex-basis:28px;height:28px}.home-due-metric-icon svg{width:16px;height:16px}.home-due-detail .home-due-row{grid-template-columns:32px minmax(0,1fr) auto;gap:7px}.home-due-entry-icon{width:32px;height:32px}.home-due-date{grid-column:2;grid-row:2;display:flex;gap:5px;flex-wrap:wrap;align-items:center}.home-due-detail .home-due-row>b{grid-column:3;grid-row:1;font-size:.88rem}.home-due-detail .home-due-entry{padding:9px;gap:7px}.home-due-detail .daily-summary-detail__actions .ui-button{min-height:36px}}
+
+/* Approved flat due-date list: all dates together, color by cash direction. */
+.home-due-detail{container-type:inline-size;gap:10px}
+.home-due-periods{display:flex;flex-wrap:wrap;gap:6px}
+.home-due-periods .ui-button{min-height:33px;padding:5px 10px;font-size:.8rem}
+.home-due-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.home-due-filters label{display:grid;gap:3px;min-width:0}
+.home-due-filters label>span{display:flex;align-items:center;gap:5px;font-size:.77rem;font-weight:700}
+.home-due-filters select,.home-due-filters input{height:34px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:4px 8px;font:inherit;font-size:.83rem}
+.home-due-flat-list{display:grid;gap:5px;min-width:0}
+.home-due-table-head,.home-due-flat-row{display:grid;grid-template-columns:25px minmax(160px,2.2fr) minmax(95px,1fr) minmax(100px,1fr) minmax(94px,.8fr) minmax(115px,auto) auto;align-items:center;gap:8px;min-width:0;padding:7px 9px}
+.home-due-table-head{background:var(--info-bg);color:var(--info-text);border-radius:8px;font-size:.76rem;font-weight:750}
+.home-due-flat-row{border:1px solid var(--border);border-left:3px solid var(--danger);border-radius:9px;background:color-mix(in srgb,var(--danger-bg) 55%,var(--surface));}
+.home-due-flat-row.home-due-entry--income{border-left-color:var(--success);background:color-mix(in srgb,var(--success-bg) 65%,var(--surface))}
+.home-due-flat-row .home-due-value{color:var(--danger-text);text-align:right;white-space:nowrap;font-size:.9rem;font-variant-numeric:tabular-nums}
+.home-due-flat-row.home-due-entry--income .home-due-value{color:var(--success-text)}
+.home-due-name{display:flex;align-items:center;gap:7px;min-width:0}
+.home-due-name>div,.home-due-company{display:grid;gap:3px;min-width:0}
+.home-due-name strong,.home-due-company strong{font-size:.84rem;overflow-wrap:anywhere}
+.home-due-name small,.home-due-company small{font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}
+.home-due-category{display:flex;align-items:center;gap:4px;font-size:.74rem;font-weight:650;min-width:0;overflow-wrap:anywhere;color:var(--danger-text)}
+.home-due-category svg{flex:none}
+.home-due-entry--income .home-due-category{color:var(--success-text)}
+.home-due-select .expense-batch__checkbox{display:flex;justify-content:center;align-items:center;padding:0;margin:0}
+.home-due-select .expense-batch__checkbox span{display:none}
+.home-due-select input{width:17px;height:17px;accent-color:var(--primary);margin:0}
+.home-due-flat-row .daily-summary-detail__actions{border:0;padding:0;flex-wrap:nowrap}
+.home-due-flat-row .daily-summary-detail__actions .ui-button{min-height:30px;white-space:nowrap}
+.home-due-table-head>span:nth-last-child(2){text-align:right}
+.home-due-table-head>span:last-child{text-align:center}
+.home-approved .due-tile--income{background:var(--success-bg);border-color:color-mix(in srgb,var(--success) 25%,var(--border))}
+.home-approved .due-tile--income>b{color:var(--success-text)}
+.home-approved .due-tile--expense{background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 25%,var(--border))}
+.home-approved .due-tile--expense>b{color:var(--danger-text)}
+@container (max-width:1080px){.home-due-table-head{display:none}.home-due-flat-row{grid-template-columns:23px minmax(0,1.5fr) minmax(90px,.8fr) minmax(100px,auto);gap:7px}.home-due-flat-row .home-due-name{grid-column:2}.home-due-flat-row .home-due-company{grid-column:2;grid-row:2;padding-left:43px}.home-due-flat-row .home-due-date{grid-column:3;grid-row:1}.home-due-flat-row .home-due-value{grid-column:4;grid-row:1}.home-due-flat-row .home-due-category{grid-column:3;grid-row:2}.home-due-flat-row .daily-summary-detail__actions{grid-column:4;grid-row:2;flex-wrap:wrap}}
+@container (max-width:660px){.home-due-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.home-due-flat-row{grid-template-columns:22px minmax(0,1fr) auto;gap:6px;padding:8px}.home-due-flat-row .home-due-name{grid-column:2;grid-row:1}.home-due-flat-row .home-due-value{grid-column:3;grid-row:1;font-size:.83rem}.home-due-flat-row .home-due-company{grid-column:2;grid-row:2;padding:0}.home-due-flat-row .home-due-date{grid-column:3;grid-row:2;display:grid;text-align:right;gap:2px}.home-due-flat-row .home-due-category{grid-column:2/4;grid-row:3}.home-due-flat-row .daily-summary-detail__actions{grid-column:2/4;grid-row:4;flex-wrap:wrap}.home-due-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
