@@ -123,8 +123,7 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
   }, [load]);
 
   const handledDetailsRefresh=useRef(0);
-  useEffect(()=>{if(screenRevision===handledDetailsRefresh.current)return;handledDetailsRefresh.current=screenRevision;if(dialog==='details'&&selected)void loadDetails(selected,selectedStatementMonth);},[screenRevision,dialog,selected,selectedStatementMonth]);
-  async function loadDetails(item: ListedCard, preferredMonth?: string) {
+  const loadDetails = useCallback(async (item: ListedCard, preferredMonth?: string) => {
     setDetailsLoading(true);
     try {
       const scope = { tenantId: item.tenantId, companyId: item.companyId };
@@ -136,7 +135,9 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
       setSelectedStatementMonth(preferredMonth && months.includes(preferredMonth) ? preferredMonth : activeMonth);
     } catch { setError('Não foi possível carregar a fatura deste cartão.'); }
     finally { setDetailsLoading(false); }
-  }
+  }, [repositories.cards]);
+
+  useEffect(()=>{if(screenRevision===handledDetailsRefresh.current)return;handledDetailsRefresh.current=screenRevision;if(dialog==='details'&&selected)void loadDetails(selected,selectedStatementMonth);},[screenRevision,dialog,selected,selectedStatementMonth,loadDetails]);
 
   async function loadPurchaseRegistries(companyId:string) {
     if (!selected || !companyId) { setPurchaseCategories([]); setPurchaseCostCenters([]); return; }
