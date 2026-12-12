@@ -12,6 +12,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { Input } from '../../../shared/ui/Input';
+import { Select } from '../../../shared/ui/Select';
 import { EmptyState, Feedback, LoadingState } from '../../../shared/ui/Feedback';
 import { SortableHandle } from '../../../shared/ui/SortableHandle';
 import { PlanningPaymentsDialog } from './PlanningPaymentsDialog';
@@ -72,7 +73,7 @@ export function HomePage({companies,canAccess}:HomePageProps){
  <div className="personal-balance-header">
   <h2 className="personal-balance-title"><ChartNoAxesCombined size={20} aria-hidden="true"/> Evolução do saldo</h2>
   <div className="personal-balance-available"><Button className="balance-privacy-eye gestao-privacy-exempt" variant="secondary" size="sm" aria-label={privacyHidden?'Mostrar valores':'Ocultar valores'} title={privacyHidden?'Mostrar valores':'Ocultar valores'} aria-pressed={privacyHidden} onClick={togglePrivacy}>{privacyHidden?<EyeOff size={17} aria-hidden="true"/>:<Eye size={17} aria-hidden="true"/>}</Button><span>Saldo disponível:</span><strong className="balance-card__value">{money(data.bankBalance)}</strong></div>
-  <label className="personal-balance-period"><CalendarDays size={15} aria-hidden="true"/><select aria-label="Período da evolução do saldo" value={chartDays} onChange={e=>setChartDays(Number(e.target.value))}>{periods.map(p=><option key={p.days} value={p.days}>{p.days===365?'Últimos 12 meses':'Últimos '+p.days+' dias'}</option>)}</select></label>
+  <div className="personal-balance-period"><Select id="personal-balance-period" label="Período da evolução do saldo" aria-label="Período da evolução do saldo" icon={<CalendarDays size={15} aria-hidden="true"/>} value={String(chartDays)} onChange={e=>setChartDays(Number(e.target.value))} options={periods.map(p=>({value:String(p.days),label:p.days===365?'Últimos 12 meses':'Últimos '+p.days+' dias'}))}/></div>
  </div>
  <div className="balance-legend" aria-label="Filtrar séries do gráfico"><Button size="sm" variant="tertiary" className={`balance-legend__item balance-legend__item--income ${chartFocus==='income'?'is-active':''}`.trim()} aria-pressed={chartFocus==='income'} onClick={()=>setChartFocus(chartFocus==='income'?null:'income')}><span aria-hidden="true">●</span>Entradas</Button><Button size="sm" variant="tertiary" className={`balance-legend__item balance-legend__item--expense ${chartFocus==='expense'?'is-active':''}`.trim()} aria-pressed={chartFocus==='expense'} onClick={()=>setChartFocus(chartFocus==='expense'?null:'expense')}><span aria-hidden="true">●</span>Saídas</Button><Button size="sm" variant="tertiary" className={`balance-legend__item balance-legend__item--balance ${chartFocus==='balance'?'is-active':''}`.trim()} aria-pressed={chartFocus==='balance'} onClick={()=>setChartFocus(chartFocus==='balance'?null:'balance')}><span aria-hidden="true">●</span>Saldo</Button></div>
  <svg className="balance-chart personal-balance-chart" viewBox="0 0 620 230" role="img" aria-label={`Entradas, saídas e evolução real do saldo nos últimos ${chartDays} dias`}>
