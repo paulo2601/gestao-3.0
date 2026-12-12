@@ -43,3 +43,64 @@
 .hr-payroll-actions .ui-button{flex:1 1 auto;min-width:0}
 @media(max-width:540px){.hr-payroll-card.ui-card{padding:8px}.hr-payroll-focus{inset:4px}.hr-payroll-ledger{column-gap:8px}.hr-payroll-ledger>div{align-items:flex-start;flex-direction:column;gap:1px}.hr-payroll-ledger>div:last-child{flex-direction:row}.hr-payroll-review{gap:6px}.hr-payroll-totals strong{font-size:1.05rem}}
 @media(max-width:340px){.hr-payroll-toolbar{flex-wrap:wrap}.hr-payroll-adjustment-grid{grid-template-columns:1fr}}
+
+/* Approved payroll setup: five compact filters, left preview and right roster. */
+.hr-fortnight-start{display:grid;gap:14px;min-width:0}
+.hr-fortnight-filters{display:grid;grid-template-columns:minmax(142px,1fr) minmax(216px,1.18fr) minmax(140px,.9fr) minmax(144px,1fr) minmax(185px,1.1fr);gap:12px;align-items:end;padding:14px;border:1px solid #d5e2f3;border-radius:13px;background:var(--surface);min-width:0}
+.hr-fortnight-filters .ui-field{min-width:0;gap:5px}
+.hr-fortnight-filters .ui-field__label-row{min-height:24px;align-items:center}
+.hr-fortnight-filters .ui-field__label{font-size:.85rem;font-weight:700;white-space:normal;line-height:1.2}
+.hr-fortnight-filters .ui-field__control{min-width:0;min-height:40px}
+.hr-fortnight-filters .ui-field__control-icon{display:none}
+.hr-fortnight-filters .ui-field--adorned .ui-input,.hr-fortnight-filters .ui-input{min-width:0;width:100%;min-height:40px;height:40px;padding:7px 10px;font-size:.91rem;border-radius:9px}
+.hr-fortnight-type{display:grid;gap:5px;min-width:0}
+.hr-fortnight-type>span{display:flex;align-items:center;gap:6px;min-height:24px;font-size:.85rem;font-weight:700}
+.hr-fortnight-type>div{display:grid;grid-template-columns:1fr 1fr;border:1px solid #c5d5e8;border-radius:9px;overflow:hidden;background:var(--surface-subtle)}
+.hr-fortnight-type button{border:0;min-height:38px;padding:6px 5px;background:transparent;color:var(--text);font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.hr-fortnight-type button[aria-pressed=true]{background:#075bd3;color:white;border-radius:8px}
+.hr-fortnight-columns{display:grid;grid-template-columns:minmax(280px, .82fr) minmax(0,2fr);gap:14px;align-items:stretch;min-width:0}
+.hr-fortnight-preview,.hr-fortnight-list{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--surface);border:1px solid #d5e2f3;border-radius:13px;min-width:0;box-shadow:0 3px 10px #163b7510}
+.hr-fortnight-preview header,.hr-fortnight-list header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hr-fortnight-preview h3,.hr-fortnight-list h3{display:flex;align-items:center;gap:7px;font-size:1rem;font-weight:750;margin:0;line-height:1.25}
+.hr-fortnight-preview header>div{display:flex;gap:6px}
+.hr-fortnight-preview header button{display:grid;place-items:center;width:32px;height:32px;border:1px solid #c5d5e8;border-radius:7px;background:var(--surface);color:var(--text);cursor:pointer}
+.hr-fortnight-preview header button:disabled{opacity:.35;cursor:default}
+.hr-fortnight-preview header svg{width:18px}
+.hr-fortnight-person{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.hr-fortnight-avatar{display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:50%;background:#cde0ff;color:#0757c7;font-weight:800}
+.hr-fortnight-person>div{display:grid;gap:3px;min-width:0;flex:1}
+.hr-fortnight-person strong{font-size:.96rem;overflow-wrap:anywhere}
+.hr-fortnight-person small,.hr-fortnight-ledger small{font-size:.72rem;color:var(--muted);line-height:1.3}
+.hr-fortnight-status{display:inline-block;border-radius:7px;background:#e4efff;color:#174d91;font-size:.74rem;font-weight:700;padding:4px 8px;white-space:nowrap}
+.hr-fortnight-ledger{display:grid;gap:5px}
+.hr-fortnight-ledger>div{display:grid;grid-template-columns:27px minmax(0,1fr) auto;align-items:center;gap:7px;padding:7px;border:1px solid var(--border);border-radius:9px;background:var(--surface-subtle);min-width:0}
+.hr-fortnight-ledger>div>svg{width:24px;height:24px;color:#075bd3;padding:3px;background:#e4efff;border-radius:5px}
+.hr-fortnight-ledger span{display:grid;gap:2px;min-width:0}
+.hr-fortnight-ledger b,.hr-fortnight-ledger strong{font-size:.8rem}
+.hr-fortnight-ledger strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hr-fortnight-net{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 9px;background:#075bd3;color:white;border-radius:10px;margin-top:auto}
+.hr-fortnight-net svg{flex:none;width:22px;height:22px}
+.hr-fortnight-net span{flex:1;font-size:.79rem;font-weight:700}
+.hr-fortnight-net strong{font-size:1.05rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hr-fortnight-list-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.hr-fortnight-list{flex:1}
+.hr-fortnight-list h3 svg{width:22px;height:22px}
+.hr-fortnight-search{display:flex;gap:7px;align-items:center;padding:5px 9px;border:1px solid #c5d5e8;border-radius:8px;min-width:0;color:var(--muted)}
+.hr-fortnight-search input{width:100%;min-width:0;border:0;background:transparent;color:inherit;font-size:.83rem;outline:none}
+.hr-fortnight-search:focus-within{outline:2px solid #075bd3}
+.hr-fortnight-extra{font-size:.74rem;color:var(--muted)}
+.hr-fortnight-extra summary{cursor:pointer}
+.hr-fortnight-extra>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+.hr-fortnight-table-wrap{max-height:340px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:9px;min-width:0}
+.hr-fortnight-table-wrap table{width:100%;border-collapse:collapse;text-align:left;font-size:.86rem}
+.hr-fortnight-table-wrap th{position:sticky;top:0;background:#e5eefb;color:#14294d;z-index:1;padding:10px 8px;font-weight:750;white-space:normal}
+.hr-fortnight-table-wrap td{padding:9px 8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.hr-fortnight-table-wrap tr{cursor:pointer}
+.hr-fortnight-table-wrap tr.is-selected,.hr-fortnight-table-wrap tbody tr:hover{background:var(--surface-subtle)}
+.hr-fortnight-table-wrap tr.is-selected td:first-child{box-shadow:inset 3px 0 #075bd3}
+.hr-fortnight-table-wrap td button{display:flex;align-items:center;gap:8px;text-align:left;font:inherit;font-weight:700;background:transparent;border:0;color:inherit;padding:0;cursor:pointer}
+.hr-fortnight-table-wrap td button svg{flex:none;color:#075bd3}
+.hr-fortnight-start-button.ui-button{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:1.08rem;font-weight:750;border-radius:10px}
+@media(max-width:1180px){.hr-fortnight-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.hr-fortnight-columns{grid-template-columns:minmax(260px,1fr) minmax(0,1.75fr)}}
+@media(max-width:760px){.hr-fortnight-columns{grid-template-columns:1fr}.hr-fortnight-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:9px}.hr-fortnight-type{grid-column:span 2;grid-row:1}.hr-fortnight-list-side{grid-row:1}.hr-fortnight-table-wrap table{min-width:430px}.hr-fortnight-preview,.hr-fortnight-list{padding:10px}.hr-fortnight-search{flex:1 1 100%}}
+@media(max-width:370px){.hr-fortnight-filters{grid-template-columns:1fr}.hr-fortnight-type{grid-column:auto}.hr-fortnight-ledger strong{font-size:.75rem}}
