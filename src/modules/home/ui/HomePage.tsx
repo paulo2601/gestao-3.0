@@ -11,6 +11,8 @@ import { CompanyBudgetHomeCard } from '../../budget/ui/CompanyBudgetHomeCard';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { Dialog } from '../../../shared/ui/Dialog';
+import { Input } from '../../../shared/ui/Input';
+import { Select } from '../../../shared/ui/Select';
 import { EmptyState, Feedback, LoadingState } from '../../../shared/ui/Feedback';
 import { SortableHandle } from '../../../shared/ui/SortableHandle';
 import { PlanningPaymentsDialog } from './PlanningPaymentsDialog';
@@ -70,15 +72,15 @@ export function HomePage({companies,canAccess}:HomePageProps){
      <div className={'home-due-metric '+(summaryBalance<0?'is-danger':'is-success')}><span className="home-due-metric-icon"><Wallet/></span><div><small>Resultado previsto</small><strong>{money(summaryBalance)}</strong></div></div>
     </div>
     <div className="home-due-filters">
-      <label><span><Building2 size={15}/> Empresa</span><select value={dueCompany} onChange={e=>{expenseBatch.clear();setDueCompany(e.target.value);setDueCategory('');setDueWork('');}}><option value="">Todas</option>{companies.map(company=><option key={company.id} value={company.id}>{company.tradeName??company.legalName}</option>)}</select></label>
-      <label><span><HardHat size={15}/> Obra / centro de custo</span><select disabled={dueMetaLoading||dueMetaError} value={dueWork} onChange={e=>{expenseBatch.clear();setDueWork(e.target.value)}}><option value="">Todas as obras</option>{workOptions.map(work=><option key={work}>{work}</option>)}</select></label>
-      <label><span><Tag size={15}/> Categoria</span><select disabled={dueMetaLoading||dueMetaError} value={dueCategory} onChange={e=>{expenseBatch.clear();setDueCategory(e.target.value)}}><option value="">Todas</option>{categoryOptions.map(category=><option key={category}>{category}</option>)}</select></label>
-      <label><span><Search size={15}/> Buscar lançamento</span><input value={dueSearch} placeholder="Buscar..." onChange={e=>{expenseBatch.clear();setDueSearch(e.target.value)}}/></label>
+      <Select label="Empresa" icon={<Building2 size={15}/>} value={dueCompany} onChange={e=>{expenseBatch.clear();setDueCompany(e.target.value);setDueCategory('');setDueWork('');}} options={[{value:'',label:'Todas'},...companies.map(company=>({value:company.id,label:company.tradeName??company.legalName}))]}/>
+      <Select label="Obra / centro de custo" icon={<HardHat size={15}/>} disabled={dueMetaLoading||dueMetaError} value={dueWork} onChange={e=>{expenseBatch.clear();setDueWork(e.target.value)}} options={[{value:'',label:'Todas as obras'},...workOptions.map(work=>({value:work,label:work}))]}/>
+      <Select label="Categoria" icon={<Tag size={15}/>} disabled={dueMetaLoading||dueMetaError} value={dueCategory} onChange={e=>{expenseBatch.clear();setDueCategory(e.target.value)}} options={[{value:'',label:'Todas'},...categoryOptions.map(category=>({value:category,label:category}))]}/>
+      <Input label="Buscar lançamento" icon={<Search size={15}/>} value={dueSearch} placeholder="Buscar..." onChange={e=>{expenseBatch.clear();setDueSearch(e.target.value)}}/>
     </div>
     {dueMetaLoading&&<small className="ui-muted">Carregando categorias e obras...</small>}{dueMetaError&&<small role="status" className="ui-muted">Categorias e obras indisponíveis. Os vencimentos continuam disponíveis.</small>}
     <div className="home-due-list-heading"><h3><CalendarDays size={19}/> Lançamentos</h3><small>{summaryTitle} · {summaryEntries.length} registro(s)</small></div>
     <ExpenseBatchToolbar key={[summaryDetail,dueCompany,dueWork,dueCategory,dueSearch].join('|')} items={summaryBatchItems} selectedKeys={expenseBatch.keys} onSelectionChange={expenseBatch.setKeys} onChanged={()=>setOrderRefreshToken(value=>value+1)}/>
-    <div className="home-due-table-head" aria-hidden="true"><span/><span>Lançamento</span><span>Categoria</span><span>Empresa / Obra</span><span>Vencimento</span><span>Valor</span><span>Ações</span></div>
+    <div className="home-due-table-head" aria-hidden="true"><span/><span>Lançamento</span><span>Categoria</span><span>Empresa / Obra</span><span>Vencimento</span><span className="home-due-head-value">Valor</span><span className="home-due-head-actions">Ações</span></div>
     {summaryEntries.length===0?<p className="ui-muted">Nenhum lançamento para este resumo.</p>:<div className="home-due-flat-list">{orderedSummaryEntries.map(item=>{const canMaintain=item.sourceKind==='financial_installment';const batchItem=homeExpenseBatchItem(item);const meta=entryMeta(item);const income=item.entryType==='income';return <div key={item.companyId+'|'+item.installmentId} className={'home-due-flat-row '+(income?'home-due-entry--income':'home-due-entry--expense')}>
       <div className="home-due-select">{batchItem&&<ExpenseBatchCheckbox item={batchItem} checked={expenseBatch.keys.includes(expenseBatchKey(batchItem))} onToggle={()=>expenseBatch.toggle(batchItem)}/>}</div>
       <div className="home-due-name"><span className="home-due-entry-icon" aria-hidden="true">{item.sourceKind==='card_statement'?<CreditCard/>:income?<ArrowDownLeft/>:<ArrowUpRight/>}</span><div><strong>{item.description}</strong>{item.installmentCount>1&&<small>Parcela {item.installmentNumber}/{item.installmentCount}</small>}</div></div>
