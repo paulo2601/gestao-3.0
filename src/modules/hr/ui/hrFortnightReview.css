@@ -112,3 +112,24 @@
 @container (max-width:899px){.hr-fortnight-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container (max-width:620px){.hr-fortnight-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-fortnight-columns{grid-template-columns:1fr}.hr-fortnight-type{grid-column:span 2;grid-row:1}.hr-fortnight-list-side{grid-row:1}}
 @container (max-width:340px){.hr-fortnight-filters{grid-template-columns:1fr}.hr-fortnight-type{grid-column:auto}}
+
+/* Compact setup controls and convenient review shortcut above the roster. */
+.hr-fortnight-start{gap:10px}
+.hr-fortnight-filters{padding:10px;gap:8px}
+.hr-fortnight-filters .ui-field,.hr-fortnight-type{gap:3px}
+.hr-fortnight-filters .ui-field__label-row,.hr-fortnight-type>span{min-height:21px}
+.hr-fortnight-filters .ui-field__control{min-height:34px}
+.hr-fortnight-filters .ui-field--adorned .ui-input,.hr-fortnight-filters .ui-input{height:34px;min-height:34px;padding:4px 8px;font-size:.86rem;box-sizing:border-box}
+.hr-fortnight-type button{min-height:32px;padding:4px 5px;font-size:.82rem}
+.hr-fortnight-columns,.hr-fortnight-list-side{gap:10px}
+.hr-fortnight-preview,.hr-fortnight-list{gap:8px;padding:11px}
+.hr-fortnight-preview header button{width:28px;height:28px}
+.hr-fortnight-list header{gap:6px}
+.hr-fortnight-list header h3{flex:1 1 220px}
+.hr-fortnight-search{flex:1 1 150px;padding:4px 7px}
+.hr-fortnight-start-top.ui-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 10px;font-size:.85rem;font-weight:700;white-space:nowrap;flex:0 0 auto}
+.hr-fortnight-start-button.ui-button{min-height:41px;padding:7px 12px;font-size:.96rem;gap:7px}
+.hr-fortnight-ledger>div{padding:6px}
+.hr-fortnight-table-wrap th,.hr-fortnight-table-wrap td{padding:7px 8px}
+@container (min-width:900px){.hr-fortnight-filters{grid-template-columns:minmax(134px,1fr) minmax(195px,1.18fr) minmax(130px,.9fr) minmax(134px,1fr) minmax(178px,1.1fr)}}
+@container (max-width:620px){.hr-fortnight-start-top.ui-button{flex:1 1 100%;min-height:40px}.hr-fortnight-search{flex:1 1 100%}.hr-fortnight-filters .ui-field--adorned .ui-input,.hr-fortnight-filters .ui-input{min-height:40px;height:40px}.hr-fortnight-type button{min-height:38px}}
