@@ -423,3 +423,45 @@
 .home-approved--personal .personal-balance-period .ui-field__control-icon{width:25px;border:0;background:transparent;color:var(--primary)}
 .home-approved--personal .personal-balance-period .ui-field__control-icon svg{width:15px;height:15px}
 .home-approved--personal .personal-balance-period .ui-field--adorned .ui-input{min-height:29px;height:29px;padding:0 5px 0 27px;font-size:.72rem;font-weight:700}
+
+/* Personal daily summary: compact financial review and sequential payment selection. */
+.daily-summary-detail--personal-compact{gap:10px;min-width:0}
+.daily-summary-detail--personal-compact .daily-summary-detail__kpis{gap:8px}
+.daily-summary-detail--personal-compact .daily-summary-detail__kpi{padding:10px 13px;border-radius:10px;gap:4px}
+.daily-summary-detail--personal-compact .daily-summary-detail__kpi span{display:flex;align-items:center;gap:6px;font-size:.77rem}
+.daily-summary-detail--personal-compact .daily-summary-detail__kpi strong{font-size:clamp(1.04rem,1.7vw,1.4rem);line-height:1.2;overflow-wrap:anywhere}
+.daily-summary-detail--personal-compact .daily-summary-detail__toolbar{gap:8px;align-items:end}
+.daily-summary-detail--personal-compact .daily-summary-detail__toolbar>.ui-field{flex:1 1 240px;max-width:440px}
+.daily-summary-detail--personal-compact .daily-summary-detail__toolbar .ui-field__label-row{display:none}
+.daily-summary-detail--personal-compact .daily-summary-detail__toolbar .ui-field__control{min-height:34px;height:34px;border-radius:8px;box-shadow:none}
+.daily-summary-detail--personal-compact .daily-summary-detail__toolbar .ui-field__control-icon{width:32px}
+.daily-summary-detail--personal-compact .daily-summary-detail__toolbar .ui-field--adorned .ui-input{min-height:32px;height:32px;padding:0 9px 38px 38px;padding-bottom:0;font-size:.82rem;border:0;border-radius:0;background:transparent}
+.daily-summary-detail--personal-compact .daily-summary-detail__tabs{gap:4px}
+.summary-batch-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:6px 8px;border:1px solid #dbe4ee;border-radius:9px;background:#f1f5f9}
+.summary-batch-total{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-size:.8rem;color:#334155}
+.summary-batch-total span{font-weight:800;color:#1d4ed8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.summary-batch-toolbar .ui-button{min-height:32px;padding:3px 9px;font-size:.79rem;white-space:nowrap}
+.summary-list-labels{display:none}
+.daily-summary-detail--personal-compact .daily-summary-detail__cards{gap:5px}
+.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account){grid-template-columns:28px 32px minmax(115px,1.8fr) minmax(75px,.85fr) minmax(78px,.7fr) minmax(96px,.85fr) minmax(170px,1.2fr);gap:8px;padding:8px 10px;min-height:54px;border-radius:9px;box-shadow:none;background:#fff;border-left:3px solid #e2e8f0}
+.daily-summary-detail--personal-compact .daily-summary-detail__card--expense:not(.summary-row-selected){border-left-color:#e899a1}
+.daily-summary-detail--personal-compact .daily-summary-detail__card--income:not(.summary-row-selected){border-left-color:#7bc79b}
+.daily-summary-detail--personal-compact .daily-summary-detail__card.summary-row-selected{background:#edf5ff;border-color:#7baaf0;border-left-color:#2563eb}
+.summary-row-select{display:flex;justify-content:center;align-items:center}
+.summary-row-select .ui-button{min-height:30px;min-width:28px;padding:0;color:#2563eb;box-shadow:none}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-icon{width:32px;height:32px;border-radius:8px;font-size:18px}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-name,.daily-summary-detail--personal-compact .daily-summary-detail__card-date,.daily-summary-detail--personal-compact .daily-summary-detail__card-value{gap:2px}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-name strong{font-size:.84rem;line-height:1.25;overflow-wrap:anywhere}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-name small,.daily-summary-detail--personal-compact .daily-summary-detail__card-date small,.daily-summary-detail--personal-compact .daily-summary-detail__card-value small{font-size:.67rem;line-height:1.25}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-category{font-size:.7rem;padding:3px 6px;white-space:normal;overflow-wrap:anywhere}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-date strong{font-size:.77rem;white-space:nowrap}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-value strong{font-size:.88rem}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-actions{gap:4px;flex-wrap:wrap}
+.daily-summary-detail--personal-compact .daily-summary-detail__card-actions .ui-button{min-height:29px;padding:3px 6px;gap:4px;font-size:.73rem;box-shadow:none}
+.summary-batch-progress{display:grid;gap:6px;padding:10px 12px;border:1px solid #c7d9f5;border-radius:10px;background:#f4f8ff;color:#173f81}
+.summary-batch-progress span{font-size:.8rem;color:#475569}
+.summary-batch-progress progress{width:100%;height:8px;accent-color:#2563eb}
+.summary-batch-progress .ui-button{justify-self:start}
+@media(min-width:1051px){.daily-summary-detail--personal-compact .summary-list-labels{display:grid;grid-template-columns:68px minmax(115px,1.8fr) minmax(75px,.85fr) minmax(78px,.7fr) minmax(96px,.85fr) minmax(170px,1.2fr);gap:8px;padding:0 12px;font-weight:700;color:#64748b;font-size:.7rem}.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account) .daily-summary-detail__card-name,.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account) .daily-summary-detail__card-category,.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account) .daily-summary-detail__card-actions{grid-column:auto}}
+@media(max-width:1050px){.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account){grid-template-columns:28px 32px minmax(0,1fr) auto;gap:5px 8px}.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account) .daily-summary-detail__card-name{grid-column:3;grid-row:1}.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account) .daily-summary-detail__card-value{grid-column:4;grid-row:1}.daily-summary-detail--personal-compact .daily-summary-detail__card-category{grid-column:3;grid-row:2}.daily-summary-detail--personal-compact .daily-summary-detail__card-date{grid-column:4;grid-row:2}.daily-summary-detail--personal-compact .daily-summary-detail__card-actions{grid-column:3/-1;grid-row:3;justify-content:flex-end}.summary-batch-total{flex-wrap:wrap}}
+@media(max-width:520px){.daily-summary-detail--personal-compact .daily-summary-detail__kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-batch-toolbar{gap:5px}.summary-batch-toolbar .ui-button{min-height:36px}.summary-batch-total{flex:1 1 110px}.daily-summary-detail--personal-compact .daily-summary-detail__card-actions{grid-column:1/-1}.daily-summary-detail--personal-compact .daily-summary-detail__card:not(.daily-summary-detail__card--account){grid-template-columns:26px 28px minmax(0,1fr) auto;padding:7px}.daily-summary-detail--personal-compact .daily-summary-detail__card-actions .ui-button{min-height:35px}}
