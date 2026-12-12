@@ -89,3 +89,7 @@
  .app-shell--personal .app-nav--personal .app-nav__link,.app-shell--personal .app-nav--personal .app-nav__more.ui-button{font-size:.78rem;gap:5px;padding-inline:7px}
  .app-shell--personal .app-nav--personal .app-nav__icon svg{width:19px;height:19px}
 }
+
+/* Eight desktop shortcuts: keep the approved neutral strip and equal-height controls. */
+@media(min-width:761px){.app-shell--personal .app-header .app-nav--personal{gap:4px}.app-shell--personal .app-nav--personal .app-nav__link,.app-shell--personal .app-nav--personal .app-nav__more.ui-button{flex:1 0 auto;gap:6px;padding-inline:9px}}
+@media(min-width:761px) and (max-width:1100px){.app-shell--personal .app-nav--personal .app-nav__link,.app-shell--personal .app-nav--personal .app-nav__more.ui-button{font-size:.75rem;gap:4px;padding-inline:5px}.app-shell--personal .app-nav--personal .app-nav__icon{width:19px;min-width:19px;height:19px}.app-shell--personal .app-nav--personal .app-nav__icon svg{width:18px;height:18px}}
