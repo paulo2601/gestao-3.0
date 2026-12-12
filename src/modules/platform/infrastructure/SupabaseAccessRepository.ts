@@ -17,6 +17,7 @@ interface CompanyRow {
   tenant_id: string;
   legal_name: string;
   trade_name: string | null;
+  app_variant: 'primary' | 'secondary';
 }
 
 function toTenantMembership(row: TenantMembershipRow): TenantMembership {
@@ -32,6 +33,7 @@ function toCompanySummary(row: CompanyRow): CompanySummary {
     tenantId: row.tenant_id,
     legalName: row.legal_name,
     tradeName: row.trade_name,
+    appVariant: row.app_variant,
   };
 }
 
@@ -69,7 +71,7 @@ export class SupabaseAccessRepository implements AccessRepository {
     const tenantIds = memberships.map((membership) => membership.tenantId);
     const { data: companyRows, error: companiesError } = await client
       .from('companies')
-      .select('id, tenant_id, legal_name, trade_name')
+      .select('id, tenant_id, legal_name, trade_name, app_variant')
       .in('tenant_id', tenantIds)
       .eq('status', 'active')
       .returns<CompanyRow[]>();
