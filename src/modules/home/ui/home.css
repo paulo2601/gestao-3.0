@@ -176,9 +176,10 @@
 .home-due-periods{display:flex;flex-wrap:wrap;gap:6px}
 .home-due-periods .ui-button{min-height:33px;padding:5px 10px;font-size:.8rem}
 .home-due-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.home-due-filters label{display:grid;gap:3px;min-width:0}
-.home-due-filters label>span{display:flex;align-items:center;gap:5px;font-size:.77rem;font-weight:700}
-.home-due-filters select,.home-due-filters input{height:34px;min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:4px 8px;font:inherit;font-size:.83rem}
+.home-due-filters .ui-field{gap:3px;min-width:0}
+.home-due-filters .ui-field__label{font-size:.77rem;font-weight:700}
+.home-due-filters .ui-field__control{min-width:0;min-height:34px}
+.home-due-filters .ui-input{height:34px;min-height:34px;min-width:0;width:100%;box-sizing:border-box;font-size:.83rem}
 .home-due-flat-list{display:grid;gap:5px;min-width:0}
 .home-due-table-head,.home-due-flat-row{display:grid;grid-template-columns:25px minmax(160px,2.2fr) minmax(95px,1fr) minmax(100px,1fr) minmax(94px,.8fr) minmax(115px,auto) auto;align-items:center;gap:8px;min-width:0;padding:7px 9px}
 .home-due-table-head{background:var(--info-bg);color:var(--info-text);border-radius:8px;font-size:.76rem;font-weight:750}
@@ -198,8 +199,8 @@
 .home-due-select input{width:17px;height:17px;accent-color:var(--primary);margin:0}
 .home-due-flat-row .daily-summary-detail__actions{border:0;padding:0;flex-wrap:nowrap}
 .home-due-flat-row .daily-summary-detail__actions .ui-button{min-height:30px;white-space:nowrap}
-.home-due-table-head>span:nth-last-child(2){text-align:right}
-.home-due-table-head>span:last-child{text-align:center}
+.home-due-head-value{text-align:right}
+.home-due-head-actions{text-align:center}
 .home-approved .due-tile--income{background:var(--success-bg);border-color:color-mix(in srgb,var(--success) 25%,var(--border))}
 .home-approved .due-tile--income>b{color:var(--success-text)}
 .home-approved .due-tile--expense{background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 25%,var(--border))}
