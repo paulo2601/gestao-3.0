@@ -1,0 +1,28 @@
+create or replace function public.create_personal_recurring_income(p_tenant_id uuid,p_company_id uuid,p_description text,p_counterparty_name text,p_category_id uuid,p_cost_center_id uuid,p_amount numeric,p_frequency text,p_interval_count integer,p_start_date date,p_end_date date,p_notes text,p_payment_method text,p_account_id uuid,p_received boolean) returns uuid
+language plpgsql security invoker set search_path='' as $$
+declare v_rule uuid;v_entry uuid;v_installment uuid;v_result record;v_today date:=(now() at time zone 'America/Sao_Paulo')::date;v_counterparty text:=nullif(btrim(p_counterparty_name),'');v_desc text:=btrim(coalesce(p_description,''));v_notes text;
+begin
+ if auth.uid() is null or not app_private.can_manage_company(p_tenant_id,p_company_id) or not app_private.is_personal_company(p_tenant_id,p_company_id) then raise exception 'Sem permissão para esta empresa.';end if;
+ if p_received is null or p_amount is null or p_amount<=0 or round(p_amount,2)<>p_amount or v_desc='' or p_start_date is null or p_end_date is null or p_end_date<p_start_date or p_frequency is null or p_frequency not in ('monthly','weekly') or p_interval_count is null or p_interval_count not between 1 and 120 or p_payment_method is null or p_payment_method not in ('pix','debit','cash','transfer','boleto','other') then raise exception 'Informe dados válidos da receita.';end if;
+ if p_received and (p_account_id is null or p_start_date>v_today) then raise exception 'Para registrar recebimento, informe uma conta e uma data de hoje ou anterior.';end if;
+ if p_account_id is not null and not exists(select 1 from public.financial_accounts a where a.id=p_account_id and a.tenant_id=p_tenant_id and a.company_id=p_company_id and a.status='active') then raise exception 'Conta bancária inválida.';end if;
+ if not exists(select 1 from public.financial_categories k where k.id=p_category_id and k.tenant_id=p_tenant_id and k.company_id=p_company_id and k.kind='income') then raise exception 'Categoria de receita inválida.';end if;
+ if p_cost_center_id is not null and not exists(select 1 from public.cost_centers k where k.id=p_cost_center_id and k.tenant_id=p_tenant_id and k.company_id=p_company_id) then raise exception 'Responsável inválido.';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('personal-recurring-income:'||p_company_id::text,0));
+ if exists(select 1 from public.financial_recurrence_rules r where r.tenant_id=p_tenant_id and r.company_id=p_company_id and r.entry_type='income' and r.amount=p_amount and r.category_id=p_category_id and r.cost_center_id is not distinct from p_cost_center_id and r.frequency=p_frequency and r.interval_count=p_interval_count and date_trunc('month',r.start_date)=date_trunc('month',p_start_date) and lower(btrim(coalesce(r.counterparty_name,'')))=lower(coalesce(v_counterparty,'')) and (v_counterparty is not null or lower(btrim(r.description))=lower(v_desc)) and (r.status='active' or exists(select 1 from public.financial_recurrence_occurrences o where o.recurrence_rule_id=r.id))) then raise exception 'Já existe uma receita recorrente semelhante nesta competência. Confira o planejamento e registre o recebimento na receita existente; não crie outra recorrência.';end if;
+ v_notes:=nullif(btrim(concat_ws(E'\n',nullif(btrim(p_notes),''),case when p_account_id is not null then '[personal-planned-account:'||p_company_id::text||'::'||p_account_id::text||']' end)),'');
+ insert into public.financial_recurrence_rules(tenant_id,company_id,entry_type,description,counterparty_name,category_id,cost_center_id,amount,frequency,interval_count,start_date,end_date,next_occurrence_date,day_of_month,status,notes,payment_method,created_by)
+ values(p_tenant_id,p_company_id,'income',v_desc,v_counterparty,p_category_id,p_cost_center_id,p_amount,p_frequency,p_interval_count,p_start_date,p_end_date,p_start_date,extract(day from p_start_date)::int,'active',v_notes,p_payment_method,auth.uid()) returning id into v_rule;
+ if p_start_date<=v_today then
+  select m.entry_id into strict v_entry from public.materialize_next_financial_recurrence(v_rule) m;
+  update public.financial_entries set payment_method=p_payment_method,planned_account_id=p_account_id,planned_account_company_id=case when p_account_id is not null then p_company_id end where id=v_entry and tenant_id=p_tenant_id and company_id=p_company_id;
+  if p_received then
+   select i.id into strict v_installment from public.financial_installments i where i.entry_id=v_entry and i.tenant_id=p_tenant_id and i.company_id=p_company_id;
+   select * into strict v_result from public.record_financial_settlement(p_tenant_id,p_company_id,v_installment,p_account_id,p_start_date,p_amount,'personal-recurring-income:'||v_rule::text,'Primeira receita recebida na criação da recorrência',false);
+   if v_result.financial_status<>'paid' or not exists(select 1 from public.financial_account_movements m where m.source_id=v_result.settlement_id and m.account_id=p_account_id and m.direction='inflow' and m.amount=p_amount) then raise exception 'Recebimento não confirmado. Nenhuma recorrência foi criada.';end if;
+  end if;
+ end if;
+ return v_rule;
+end $$;
+revoke all on function public.create_personal_recurring_income(uuid,uuid,text,text,uuid,uuid,numeric,text,integer,date,date,text,text,uuid,boolean) from public,anon;
+grant execute on function public.create_personal_recurring_income(uuid,uuid,text,text,uuid,uuid,numeric,text,integer,date,date,text,text,uuid,boolean) to authenticated;
