@@ -505,8 +505,8 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     manuallyEdited.current.clear();
     manualCompany.current = false;
     setForm({
-      entryType: 'expense', date: today(), description: '', amountDigits: '', paymentMethod: 'pix', launchType: 'single',
-      installmentCount: '2', recurrenceCount: '12', recurrenceFrequency: 'monthly', ongoingInstallment: false, currentInstallment: '1', totalInstallments: '12', ongoingCardInstallment: false, accountRef: '', cardRef: '', categoryId: '', costCenterId: '',
+      entryType: 'expense', date: today(), description: '', amountDigits: '', paymentMethod: embedded && initialCardRef ? 'credit' : 'pix', launchType: 'single',
+      installmentCount: '2', recurrenceCount: '12', recurrenceFrequency: 'monthly', ongoingInstallment: false, currentInstallment: '1', totalInstallments: '12', ongoingCardInstallment: false, accountRef: '', cardRef: embedded ? initialCardRef : '', categoryId: '', costCenterId: '',
       counterparty: '', notes: '', includeInBudget: false,
     });
   }
