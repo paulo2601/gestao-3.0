@@ -11,8 +11,8 @@ type QueryPage<T>={data:T[]|null;error:{message:string}|null};
 async function pages<T>(query:(start:number,end:number)=>PromiseLike<QueryPage<T>>):Promise<T[]>{
  const rows:T[]=[];for(let offset=0;;offset+=500){const {data,error}=await query(offset,offset+499);if(error)throw new Error(error.message);rows.push(...(data??[]));if(!data||data.length<500)return rows;}
 }
-export async function loadPersonalMonthlyMovements(tenantId:string,companyId:string,month:string,flow:'income'|'expense'='expense',budgetMode=false):Promise<MonthlyExpense[]>{
- const client=getSupabaseClient();const from=month+'-01',to=nextMonth(month);
+export async function loadPersonalMonthlyMovements(tenantId:string,companyId:string,month:string,flow:'income'|'expense'='expense',budgetMode=false,exclusiveEnd?:string):Promise<MonthlyExpense[]>{
+ const client=getSupabaseClient();const from=month+'-01',to=exclusiveEnd??nextMonth(month);
  const [items,forecasts,categories,rules,installments,statements]=await Promise.all([
   pages<MonthlyRow>((a,b)=>client.from('finance_monthly_items').select('item_id,parent_id,installment_number,installment_count,source_kind,description,due_date,category_id,planned_amount,realized_amount,payment_status').eq('tenant_id',tenantId).eq('company_id',companyId).eq('entry_type',flow).gte('due_date',from).lt('due_date',to).order('item_id').range(a,b).returns<MonthlyRow[]>()),
   pages<ForecastRow>((a,b)=>client.from('finance_planning_items').select('item_key,description,due_date,amount').eq('tenant_id',tenantId).eq('company_id',companyId).eq('source_kind','financial_recurrence_forecast').eq('entry_type',flow).gte('due_date',from).lt('due_date',to).order('item_key').range(a,b).returns<ForecastRow[]>()),
