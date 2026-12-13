@@ -36,3 +36,6 @@
 @media(max-width:380px){.personal-home-budget__category{gap:6px;padding:9px}.personal-home-budget__category .personal-home-budget__icon{width:30px;height:30px}.personal-home-budget__category-title{gap:5px}.personal-home-budget__category-title strong:last-child{font-size:.78rem}.budget-category-arrow{font-size:1rem}}
 
 .personal-home-budget__toggle .budget-hero-values strong.budget-negative{color:#b91c1c}.personal-home-budget__category .is-danger{color:#b91c1c;font-weight:700}
+
+/* Category detail: responsibility, not payment status, drives the list. */
+.budget-responsible-filters{gap:7px;align-items:stretch}.budget-responsible-filters button{min-height:38px;font-size:.85rem;cursor:pointer}.personal-home-budget__movement.budget-movement-neutral{--budget-bg:#fff;--budget-border:#d6e7dd;--budget-accent:#087453}.budget-responsible-label{font-size:.76rem;font-weight:700;color:#174b37}.budget-responsible-filters button:focus-visible{outline:2px solid #087453;outline-offset:2px}
