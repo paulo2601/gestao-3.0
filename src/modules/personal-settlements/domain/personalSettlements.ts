@@ -86,5 +86,5 @@ export interface PersonalSettlementMovementInput {
   movementDate: string;
   amount: number;
   note: string;
-  accountId: string;
+  accountId: string | null;
 }
