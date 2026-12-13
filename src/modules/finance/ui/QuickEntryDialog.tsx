@@ -212,6 +212,8 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const benefitCompanyIds = companies.map(item => item.id).join(',');
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [recurringReceiptMode, setRecurringReceiptMode] = useState<''|'planned'|'received'>('');
+  const launchLock = useRef(false);
   const [autoSettle, setAutoSettle] = useState(false);
   const [autoSettleFrom, setAutoSettleFrom] = useState<string | null>(null);
   const autoSettleEffective = autoSettle || (autoSettleFrom !== null && today() >= autoSettleFrom);
@@ -275,6 +277,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     }
     if (wasOpen.current) return;
     wasOpen.current = true;
+    setRecurringReceiptMode('');
     const retained = retainedQuickEntryDraft;
     setCompanyId(retained && companies.some(item => item.id === retained.companyId) ? retained.companyId : (initialCompanyId || firstCompanyId));
     manuallyEdited.current.clear();
@@ -496,6 +499,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
 
   function resetAfterSave(keepData: boolean) {
     setLocalSuccess(null);
+    setRecurringReceiptMode('');
     if (keepData) return;
     retainedQuickEntryDraft = null;
     manuallyEdited.current.clear();
@@ -543,7 +547,9 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     }
   }
 
+  const personalRecurringIncome = PERSONAL_APP && form.entryType === 'income' && form.launchType === 'recurring' && form.paymentMethod !== 'benefit';
   async function launch(keepData: boolean) {
+    if (launchLock.current) return;
     operations.clearFeedback();
     setLocalError(null);
     setLocalSuccess(null);
@@ -578,8 +584,12 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         return;
       }
     }
+    if (personalRecurringIncome && !recurringReceiptMode) { setLocalError('Informe se a primeira receita já foi recebida ou se deseja somente programá-la.'); return; }
+    if (personalRecurringIncome && recurringReceiptMode === 'received' && (!form.accountRef || form.date > today())) { setLocalError('Para registrar um recebimento, selecione a conta bancária e informe uma data de hoje ou anterior.'); return; }
+    launchLock.current = true;
     setSubmitting(true);
     let entrySaved = false;
+    let recurringSuccess: string | null = null;
     try {
       if (PERSONAL_APP && form.paymentMethod === 'benefit') {
         const benefit = benefitCards.find(card => card.id === form.cardRef && card.company_id === company.id);
@@ -606,7 +616,26 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         window.dispatchEvent(new Event('finance-benefit-changed'));
       } else if (form.launchType === 'recurring') {
         const count = form.ongoingInstallment && PERSONAL_APP ? Number(form.totalInstallments) - Number(form.currentInstallment) + 1 : Math.max(1, Math.trunc(Number(form.recurrenceCount || '1')));
-        await operations.createRecurrence({
+        const endDate = form.recurrenceFrequency === 'weekly' ? new Date(Date.parse(form.date + 'T12:00:00Z') + (count - 1) * 14 * 86400000).toISOString().slice(0, 10) : recurrenceEnd(form.date, count);
+        if (personalRecurringIncome) {
+          const account = parsePaymentRef(form.accountRef);
+          if (form.accountRef && (!account || account.companyId !== company.id)) throw new Error('Selecione uma conta válida do seu ambiente pessoal.');
+          const response = await getSupabaseClient().rpc('create_personal_recurring_income', {
+            p_tenant_id: company.tenantId, p_company_id: company.id,
+            p_description: form.description.trim(), p_counterparty_name: form.counterparty.trim() || null,
+            p_category_id: form.categoryId, p_cost_center_id: form.costCenterId || null, p_amount: amount,
+            p_frequency: form.recurrenceFrequency, p_interval_count: form.recurrenceFrequency === 'weekly' ? 2 : 1,
+            p_start_date: form.date, p_end_date: endDate,
+            p_notes: [form.notes.trim(), ...(form.ongoingInstallment ? [`[personal-installments:${form.currentInstallment}/${form.totalInstallments}]`] : [])].filter(Boolean).join('\n') || null,
+            p_payment_method: form.paymentMethod, p_account_id: account?.resourceId ?? null, p_received: recurringReceiptMode === 'received',
+          });
+          if (response.error) throw new Error(response.error.message);
+          const savedRule: unknown = response.data;
+          if (typeof savedRule !== 'string') throw new Error('Não foi possível confirmar a gravação. Confira o planejamento antes de repetir.');
+          entrySaved = true;
+          recurringSuccess = recurringReceiptMode === 'received' ? 'Receita recebida: valor creditado na conta selecionada. As próximas receitas ficaram programadas.' : 'Receita programada, sem entrada no saldo bancário. Registre o recebimento quando ocorrer.';
+          if (recurringReceiptMode === 'received') window.dispatchEvent(new Event('finance-bank-order-changed'));
+        } else await operations.createRecurrence({
           entryType: form.entryType, description: form.description.trim(), counterpartyName: form.counterparty.trim() || null,
           categoryId: form.categoryId, costCenterId: form.costCenterId || null, amount, frequency: form.recurrenceFrequency, intervalCount: form.recurrenceFrequency === 'weekly' ? 2 : 1,
           startDate: form.date, endDate: form.recurrenceFrequency === 'weekly' ? new Date(Date.parse(form.date + 'T12:00:00Z') + (count - 1) * 14 * 86400000).toISOString().slice(0, 10) : recurrenceEnd(form.date, count), notes: [form.notes.trim(), ...(PERSONAL_APP && form.ongoingInstallment ? [`[personal-installments:${form.currentInstallment}/${form.totalInstallments}]`] : []), ...(PERSONAL_APP && form.accountRef ? [`[personal-planned-account:${form.accountRef}]`] : [])].filter(Boolean).join('\n') || null,
@@ -719,7 +748,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       // transformar um lançamento concluído em erro nem incentivar duplicação.
       if (keepData) retainedQuickEntryDraft = { companyId: company.id, form: { ...form } };
       resetAfterSave(keepData);
-      setLocalSuccess(keepData ? 'Lançamento concluído. Todos os dados foram mantidos.' : 'Lançamento concluído. Pronto para o próximo lançamento.');
+      setLocalSuccess(recurringSuccess ?? (keepData ? 'Lançamento concluído. Todos os dados foram mantidos.' : 'Lançamento concluído. Pronto para o próximo lançamento.'));
       // Notifique as telas imediatamente após a confirmação da gravação.
       // Recarregar cadastros (categorias, contas e cartões) é uma operação
       // independente e não pode atrasar a atualização de saldos/extratos.
@@ -740,6 +769,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         setLocalError(error instanceof Error && error.message ? error.message : 'Não foi possível concluir o lançamento.');
       }
     } finally {
+      launchLock.current = false;
       setSubmitting(false);
     }
   }
@@ -748,7 +778,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const footer = <div className="quick-entry__footer-actions">
     <Button className="quick-entry__footer-action quick-entry__footer-action--clear" variant="tertiary" disabled={busy} onClick={clearForm}><Eraser className="quick-entry__footer-icon" aria-hidden="true"/><span>Limpar</span></Button>
     <Button className="quick-entry__footer-action quick-entry__footer-action--keep" variant="secondary" disabled={busy} onClick={() => { void launch(true); }}><CopyPlus className="quick-entry__footer-icon" aria-hidden="true"/><span>Lançar e manter dados</span></Button>
-    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>Lançar</span></Button>
+    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalRecurringIncome && recurringReceiptMode === 'received' ? 'Lançar e receber' : personalRecurringIncome && recurringReceiptMode === 'planned' ? 'Programar receita' : 'Lançar'}</span></Button>
   </div>;
 
   return <Dialog open={open} title="Novo lançamento" description="Registre uma receita ou despesa" variant={PERSONAL_APP ? "quick-entry-personal" : "quick-entry"} onClose={exitQuickEntry} onBack={exitQuickEntry} loading={busy} footer={footer}>
@@ -812,6 +842,10 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
           </div>}
         </div>
 
+        {personalRecurringIncome && <div className="quick-entry__budget-toggle">
+          <div><Select label="Primeira receita" value={recurringReceiptMode} onChange={event => setRecurringReceiptMode(event.target.value as ''|'planned'|'received')} options={[{value:'',label:'Selecione a situação'},{value:'planned',label:'Somente programar'},{value:'received',label:'Já recebida — creditar no banco'}]} required disabled={busy} />
+          <span><small>{recurringReceiptMode==='received'?'A primeira receita será creditada na conta selecionada; as próximas permanecerão previstas.':recurringReceiptMode==='planned'?'A receita ficará pendente até a confirmação do recebimento.':'Informe se o valor já entrou na conta ou é apenas uma previsão.'}</small></span></div>
+        </div>}
         <div className="quick-entry__launch-section">
           <strong className="quick-entry__section-label">▱ Tipo de lançamento</strong>
           <div className="quick-entry__launch-options">
