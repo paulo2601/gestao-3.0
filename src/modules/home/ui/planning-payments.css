@@ -645,3 +645,17 @@
   align-items:center;gap:5px;flex-wrap:wrap;margin:2px 0 0;
  }
 }
+
+/* Personal planning: four compact indicators, no change to corporate layout. */
+.planning-forecast__totals.planning-forecast__totals--personal{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.planning-forecast__totals.planning-forecast__totals--personal>div{min-height:88px;padding:10px 12px;gap:4px;border-radius:12px;align-content:center;box-sizing:border-box}
+.planning-forecast__totals.planning-forecast__totals--personal strong{font-size:clamp(1rem,1.5vw,1.4rem);font-variant-numeric:tabular-nums}
+.planning-forecast__totals.planning-forecast__totals--personal .planning-forecast__projected{background:linear-gradient(125deg,#f0fbf8,#dff3ea);border-color:#93cdb5}
+.planning-forecast__totals--personal .planning-forecast__bank-base{font-size:.72rem;line-height:1.2;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .ui-dialog-backdrop[data-variant="planning-forecast"] .planning-forecast__totals.planning-forecast__totals--personal{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .ui-dialog-backdrop[data-variant="planning-forecast"] .planning-forecast__totals.planning-forecast__totals--personal>div{min-height:60px;padding:7px 9px;gap:3px;justify-content:stretch;border-radius:9px}
+ .ui-dialog-backdrop[data-variant="planning-forecast"] .planning-forecast__totals.planning-forecast__totals--personal span{font-size:.74rem}
+ .ui-dialog-backdrop[data-variant="planning-forecast"] .planning-forecast__totals.planning-forecast__totals--personal strong{font-size:clamp(.95rem,3.5vw,1.15rem)}
+ .ui-dialog-backdrop[data-variant="planning-forecast"] .planning-forecast__totals.planning-forecast__totals--personal .planning-forecast__bank-base{display:block;font-size:.64rem}
+}
