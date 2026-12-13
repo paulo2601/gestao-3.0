@@ -53,3 +53,23 @@
 @media(max-width:1050px) and (min-width:761px){.personal-settlements-v3--compact .settlement-person-body{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:6px}.personal-settlements-v3--compact .settlement-person-body dl{padding-left:5px}}
 @media(max-width:760px){.personal-settlements-v3--compact .personal-settlements-v3__header{flex-direction:row}.personal-settlements-v3--compact .personal-settlements-v3__header>.ui-button{width:auto}.personal-settlements-v3--compact .personal-settlements-v3__kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.personal-settlements-v3--compact .settlement-kpi .ui-card__content{padding:7px;gap:4px;display:grid;min-height:0}.personal-settlements-v3--compact .settlement-kpi__icon{width:27px;height:27px}.personal-settlements-v3--compact .settlement-kpi__icon svg{width:17px;height:17px}.personal-settlements-v3--compact .settlement-kpi__copy span{font-size:.65rem}.personal-settlements-v3--compact .settlement-kpi__copy strong{font-size:.82rem}.personal-settlements-v3--compact .personal-settlements-v3__person>footer .ui-button{min-height:36px}.personal-settlements-v3--compact .settlement-person-body{grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:5px}}
 @media(max-width:380px){.personal-settlements-v3--compact .settlement-person-body{grid-template-columns:1fr}.personal-settlements-v3--compact .settlement-person-body dl{padding-left:0;border-left:0;border-top:1px solid #e2e8f0;padding-top:4px}}
+
+/* Equal-sized settlement cards; only the item list scrolls. */
+.personal-settlements-v3--compact .personal-settlements-v3__grid{align-items:stretch}
+.personal-settlements-v3--compact .personal-settlements-v3__person{box-sizing:border-box;height:278px;grid-template-rows:40px minmax(0,1fr) 63px;overflow:hidden}
+.personal-settlements-v3--compact .personal-settlements-v3__person>header{min-height:0}
+.personal-settlements-v3--compact .personal-settlements-v3__person>header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.personal-settlements-v3--compact .settlement-person-body{min-height:0;align-items:stretch;overflow:hidden}
+.personal-settlements-v3--compact .personal-settlements-v3__items{grid-template-rows:auto minmax(0,1fr);min-height:0;overflow:hidden}
+.personal-settlements-v3--compact .settlement-items-heading{min-width:0}
+.personal-settlements-v3--compact .settlement-items-open.ui-button{display:flex;justify-content:space-between;gap:6px;padding:2px 0;width:100%;min-height:24px;box-shadow:none;white-space:nowrap;text-align:left}
+.personal-settlements-v3--compact .settlement-items-open svg{flex-shrink:0}
+.personal-settlements-v3--compact .settlement-items-scroll{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:3px}
+.personal-settlements-v3--compact .settlement-items-scroll .personal-settlements-v3__item{flex:0 0 auto;border-bottom:1px solid var(--ui-border,#e2e8f0)}
+.personal-settlements-v3--compact .settlement-items-scroll:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.personal-settlements-v3--compact .settlement-person-body dl{align-content:start;overflow:auto}
+.personal-settlements-v3--compact .personal-settlements-v3__person>footer{grid-template-rows:29px 29px;min-height:0}
+.personal-settlements-v3--compact .personal-settlements-v3__person>footer>div{grid-row:2}
+.settlement-nonbank-note{grid-column:1/-1;min-width:0}
+@media(max-width:760px){.personal-settlements-v3--compact .personal-settlements-v3__person{height:302px;grid-template-rows:40px minmax(0,1fr) 77px}.personal-settlements-v3--compact .personal-settlements-v3__person>footer{grid-template-rows:36px 36px}}
+@media(max-width:380px){.personal-settlements-v3--compact .personal-settlements-v3__person{height:376px}.personal-settlements-v3--compact .settlement-person-body{grid-template-rows:minmax(0,1fr) auto}}
