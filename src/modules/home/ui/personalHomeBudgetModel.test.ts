@@ -13,3 +13,5 @@ it('groups every monthly expense by category regardless of payment source and ke
  expect(result).toHaveLength(1);expect(result[0]).toMatchObject({budgetCents:120000,plannedCents:100000,paidCents:20000});expect(result[0]?.rows).toHaveLength(3);
  expect(groupSavedExpenseBudget([plan('expense',1000,null)],new Map(),rows)[0]?.rows).toHaveLength(3);
 });
+
+it('keeps active categories visible even when a future year has no saved budgets or commitments',()=>{const names=new Map([['food','Alimentação'],['health','Saúde']]);const groups=groupSavedExpenseBudget([],names,[],['food','health']);expect(groups).toHaveLength(2);expect(groups.every(row=>row.budgetCents===null&&row.plannedCents===0)).toBe(true);});
