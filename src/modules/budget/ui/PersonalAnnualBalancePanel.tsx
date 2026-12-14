@@ -13,11 +13,10 @@ export function PersonalAnnualBalancePanel({tenantId,companyId,year,categories}:
  const [failure,setFailure]=useState<{key:string;message:string}|null>(null);
  const [revision,setRevision]=useState(0);
  useEffect(()=>{
-  let live=true;
   const reload=()=>setRevision(v=>v+1);
   window.addEventListener('finance-data-changed',reload);
   window.addEventListener('focus',reload);
-  return()=>{live=false;window.removeEventListener('finance-data-changed',reload);window.removeEventListener('focus',reload);void live;};
+  return()=>{window.removeEventListener('finance-data-changed',reload);window.removeEventListener('focus',reload);};
  },[]);
  useEffect(()=>{
   let live=true;setSnapshot(null);setFailure(null);
