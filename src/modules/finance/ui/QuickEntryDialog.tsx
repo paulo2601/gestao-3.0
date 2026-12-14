@@ -13,7 +13,7 @@ import type { FinancialAccount } from '../domain/registries';
 import { getFinanceRepositories } from '../infrastructure/createFinanceRepositories';
 import { useFinanceOperations } from './useFinanceOperations';
 import { personalResponsibleOptions } from './personalResponsibleOptions';
-import { effectiveRecurringReceiptMode } from './recurringReceiptMode';
+import { effectiveRecurringReceiptMode, requiresImmediatePaymentAccount } from './recurringReceiptMode';
 import './quick-entry.css';
 import type { BenefitCard } from './PersonalBenefits';
 
@@ -576,8 +576,8 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       setLocalError('Selecione um cartão válido.');
       return;
     }
-    const immediatePayment = ['pix', 'debit', 'cash'].includes(form.paymentMethod);
-    if (immediatePayment && !form.accountRef && !(personalRecurringIncome && receiptMode==='planned')) {
+    const immediatePayment = requiresImmediatePaymentAccount(form.paymentMethod, personalRecurringIncome, receiptMode);
+    if (immediatePayment && !form.accountRef) {
       setLocalError('Selecione o banco/conta usado no pagamento.');
       return;
     }
