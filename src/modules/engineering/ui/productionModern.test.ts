@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {groupProductionEntries,productionParticipants} from './ProductionModernCards';
+import {groupProductionEntries,productionParticipants} from './productionModernModel';
 import type {EngineeringProductionEntryView} from '../infrastructure/EngineeringProductionReadRepository';
 import source from './EngineeringProductionWorkspace.tsx?raw';
 const entry=(id:string,date:string):EngineeringProductionEntryView=>({id,periodId:'p',employmentContractId:'e',employeeName:'Exemplo',structureId:'s',structureName:'Torre',serviceId:null,productionServiceId:null,serviceName:'Serviço',productionDate:date,executedQuantity:1,unitValue:280,productionValue:280,notes:null,selectedUnits:[],participants:[]});

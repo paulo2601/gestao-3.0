@@ -1,22 +1,14 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { groupProductionEntries, productionParticipants } from './productionModernModel';
 import { CalendarDays, ChevronDown, ChevronUp, Pencil, Trash2, UserRound, UsersRound } from 'lucide-react';
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import { EmptyState } from '../../../shared/ui/Feedback';
 import type { EngineeringProductionEntryView, EngineeringProductionPeriodView } from '../infrastructure/EngineeringProductionReadRepository';
-import { useState } from 'react';
 
 const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const quantity=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3});
 const dateLabel=(value:string)=>value.slice(0,10).split('-').reverse().join('/');
-export function productionParticipants(entry:EngineeringProductionEntryView){
- return entry.participants.length?entry.participants:[{employmentContractId:entry.employmentContractId,employeeName:entry.employeeName,percentage:100,value:entry.productionValue??0}];
-}
-export function groupProductionEntries(entries:readonly EngineeringProductionEntryView[]){
- const groups=new Map<string,EngineeringProductionEntryView[]>();
- for(const entry of entries){const date=entry.productionDate.slice(0,10);const list=groups.get(date)??[];list.push(entry);groups.set(date,list);}
- return Array.from(groups).sort(([a],[b])=>b.localeCompare(a));
-}
 export function ProductionMetric({label,value,icon,note,tone='neutral'}:{label:string;value:string;icon:ReactNode;note?:string;tone?:'neutral'|'blue'|'green'|'purple'|'red'}){
  return <div className={'production-modern__metric production-modern__metric--'+tone}><span className="production-modern__metric-icon">{icon}</span><div><small>{label}</small><strong>{value}</strong>{note&&<small>{note}</small>}</div></div>;
 }
