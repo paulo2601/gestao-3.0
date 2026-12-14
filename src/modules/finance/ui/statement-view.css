@@ -65,3 +65,14 @@ html,body,#root{height:auto!important;min-height:0!important;max-height:none!imp
 .bank-statement-period__picker .ui-field__label-row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bank-statement-period__custom .ui-field{margin:0;min-width:0;gap:3px}
 .bank-statement-period__picker .ui-field__control,.bank-statement-period__custom .ui-field__control{min-width:0;width:100%}
+
+/* Keep bank statement actions on a single row, with shorter mobile labels. */
+.bank-statement-footer{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bank-statement-footer__compact{display:none}
+.bank-statement-footer>.ui-button{min-width:0;width:100%;white-space:nowrap;justify-content:center}
+@media(max-width:760px){
+ .bank-statement-footer{grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:6px;padding-top:6px}
+ .bank-statement-footer>.ui-button{min-height:42px;padding:6px 4px;font-size:clamp(.75rem,3.1vw,.88rem);line-height:1.2}
+ .bank-statement-footer__full{display:none}
+ .bank-statement-footer__compact{display:inline}
+}
