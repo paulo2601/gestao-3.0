@@ -93,6 +93,7 @@ export class SupabaseFinancialAccountRepository implements FinancialAccountRepos
       p_direction: input.direction ?? null,
     });
     if (error) throw error;
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('finance-data-changed'));
   }
 
   async deleteMovement(input: CompanyScope & { movementId: string }): Promise<void> {
@@ -102,6 +103,7 @@ export class SupabaseFinancialAccountRepository implements FinancialAccountRepos
       p_movement_id: input.movementId,
     });
     if (error) throw error;
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('finance-data-changed'));
   }
 
   async listTransfers(scope: CompanyScope): Promise<readonly FinancialTransfer[]> {
@@ -129,6 +131,7 @@ export class SupabaseFinancialAccountRepository implements FinancialAccountRepos
     const data: unknown = result.data;
     const row: unknown = Array.isArray(data) ? data[0] : data;
     if (!isRecordedRow(row)) throw new Error('financial transfer returned an invalid result');
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('finance-data-changed'));
     return { transferId: row.transfer_id, fromBalance: Number(row.from_balance), toBalance: Number(row.to_balance) };
   }
 }
