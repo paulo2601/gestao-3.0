@@ -1,0 +1,56 @@
+/* Compact production report; PDF generation remains independent. */
+.engineering-production-report.production-report-compact{display:grid;gap:9px;min-width:0;container-type:inline-size}
+.production-report-compact .production-report-compact__filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:9px;align-items:end}
+.production-report-compact__filters .ui-field{min-width:0;gap:3px}
+.production-report-compact__filters .ui-field__label-row{min-height:0}
+.production-report-compact__filters .ui-field__label{font-size:.77rem}
+.production-report-compact__filters .ui-field__control{min-height:38px;min-width:0}
+.production-report-compact__filters .ui-input{min-width:0;width:100%;min-height:38px;height:38px;font-size:.85rem;box-sizing:border-box}
+.production-report-compact__search{min-width:0}
+.production-report-compact__metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.production-report-compact__metrics .production-modern__metric{background:var(--surface);align-items:center;padding:9px;gap:8px;border-radius:11px}
+.production-report-compact__metrics .production-modern__metric-icon,.production-report-compact__avatar{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;color:var(--info-text);background:var(--info-bg)}
+.production-report-compact__metrics .production-modern__metric-icon svg{width:19px;height:19px}
+.production-report-compact__metrics .production-modern__metric>div{gap:3px}
+.production-report-compact__metrics .production-modern__metric small{font-size:.72rem;color:var(--muted)}
+.production-report-compact__metrics .production-modern__metric strong{font-size:clamp(.87rem,1.7cqw,1.17rem);font-variant-numeric:tabular-nums;line-height:1.16;overflow-wrap:anywhere}
+.production-report-compact__balance{display:grid;grid-column:span 2;min-width:0}
+.production-report-compact__employees{display:grid;gap:8px;min-width:0}
+.production-report-compact__employee{min-width:0;border-radius:12px}
+.production-report-compact__employee .ui-card__content{padding:9px;display:grid;gap:7px;min-width:0}
+.production-report-compact .production-report-compact__employee-toggle{display:grid;grid-template-columns:32px minmax(0,1fr) 19px;align-items:start;gap:8px;width:100%;min-width:0;padding:2px;text-align:left;color:var(--text);white-space:normal}
+.production-report-compact__employee-info{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.production-report-compact__employee-info>strong{font-size:.94rem;font-weight:750}
+.production-report-compact__employee-info>b{font-size:1.16rem;color:var(--info-text);font-variant-numeric:tabular-nums}
+.production-report-compact__employee-info>small{font-size:.73rem;color:var(--muted);font-weight:400;line-height:1.3}
+.production-report-compact__detail{min-width:0}
+.production-report-compact__desktop{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.production-report-compact__table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.77rem}
+.production-report-compact__table th,.production-report-compact__table td{padding:7px 6px;border-bottom:1px solid var(--border);text-align:left;overflow-wrap:anywhere;vertical-align:middle}
+.production-report-compact__table th{background:var(--surface-subtle);color:var(--muted);font-size:.69rem}
+.production-report-compact__table td strong{font-variant-numeric:tabular-nums}
+.production-report-compact__mobile{display:none}
+@container(max-width:850px){
+ .production-report-compact .production-report-compact__filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .production-report-compact__search{grid-column:1/-1}
+ .production-report-compact__metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .production-report-compact__desktop{display:none}
+ .production-report-compact__mobile{display:grid;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+ .production-report-compact__mobile-head,.production-report-compact__mobile-main{display:grid;grid-template-columns:minmax(85px,.8fr) minmax(0,1.5fr);gap:8px;align-items:start}
+ .production-report-compact__mobile-head{background:var(--surface-subtle);color:var(--muted);font-size:.7rem;font-weight:750;padding:6px 7px}
+ .production-report-compact__mobile-row{display:grid;gap:5px;padding:7px;border-top:1px solid var(--border);min-width:0}
+ .production-report-compact__mobile-main>div{display:grid;gap:3px;min-width:0}
+ .production-report-compact__mobile-main strong,.production-report-compact__mobile-main>span{font-size:.77rem;overflow-wrap:anywhere}
+ .production-report-compact__mobile-main small{font-size:.7rem;color:var(--muted);overflow-wrap:anywhere}
+ .production-report-compact__mobile-values{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:flex-end;align-items:center;font-size:.72rem;color:var(--muted)}
+ .production-report-compact__mobile-values strong{color:var(--info-text);font-size:.81rem;font-variant-numeric:tabular-nums}
+}
+@container(max-width:400px){
+ .production-report-compact__metrics{gap:5px}
+ .production-report-compact__metrics .production-modern__metric{padding:7px 5px;gap:5px;align-items:flex-start}
+ .production-report-compact__metrics .production-modern__metric-icon{width:24px;height:24px}
+ .production-report-compact__metrics .production-modern__metric-icon svg{width:15px;height:15px}
+ .production-report-compact__metrics .production-modern__metric small{font-size:.65rem}
+ .production-report-compact__metrics .production-modern__metric strong{font-size:.82rem}
+ .production-report-compact__filters .ui-input{font-size:.77rem}
+}
