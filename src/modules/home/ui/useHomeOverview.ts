@@ -43,12 +43,12 @@ function isPersonalCompany(label:string){return normalizeLabel(label)==='PESSOAL
 function isPersonalBalanceAccount(name:string){const normalized=normalizeLabel(name);return normalized==='NUBANK PESSOAL'||normalized==='DINHEIRO';}
 
 export function useHomeOverview(companies:readonly CompanySummary[],refreshToken=0):HomeOverviewState{
- const finance=useMemo(()=>getFinanceRepositories(),[]); const hr=useMemo(()=>getHrBudgetRepository(),[]); const hrOperations=useMemo(()=>getHrOperationsRepository(),[]); const supabase=useMemo(()=>getSupabaseClient(),[]); const companyKey=companies.map(c=>c.id).sort().join(','); const companySnapshot=JSON.stringify(companies); const stableCompanies=useMemo<readonly CompanySummary[]>(()=>JSON.parse(companySnapshot) as CompanySummary[],[companySnapshot]);
- const [state,setState]=useState<HomeOverviewState>(()=>{const cached=readHomeCache(companyKey);return cached?{status:'ready',data:cached,errorMessage:null}:{status:'idle',data:null,errorMessage:null};});
+ const finance=useMemo(()=>getFinanceRepositories(),[]); const hr=useMemo(()=>getHrBudgetRepository(),[]); const hrOperations=useMemo(()=>getHrOperationsRepository(),[]); const supabase=useMemo(()=>getSupabaseClient(),[]); const companyKey=companies.map(c=>c.tenantId+':'+c.id).sort().join(','); const companySnapshot=JSON.stringify(companies); const stableCompanies=useMemo<readonly CompanySummary[]>(()=>JSON.parse(companySnapshot) as CompanySummary[],[companySnapshot]);
+ const [state,setState]=useState<HomeOverviewState & {scopeKey:string}>(()=>{const cached=readHomeCache(companyKey);return cached?{scopeKey:companyKey,status:'ready',data:cached,errorMessage:null}:{scopeKey:companyKey,status:'idle',data:null,errorMessage:null};});
  useEffect(()=>{
-  if(stableCompanies.length===0){setState({status:'idle',data:null,errorMessage:null});return;}
+  if(stableCompanies.length===0){setState({scopeKey:companyKey,status:'idle',data:null,errorMessage:null});return;}
   let cancelled=false; const month=currentMonthStart(); const hrMonth=currentHrCompetence().month; const monthEnd=nextMonthStart(month); const budgetYear=Number(hrMonth.slice(0,4)); const movementTo=new Date(); const movementFrom=new Date(); movementFrom.setDate(movementTo.getDate()-364);
-  setState(previous=>({status:'loading',data:previous.data,errorMessage:null}));
+  setState(previous=>({scopeKey:companyKey,status:'loading',data:previous.scopeKey===companyKey?previous.data:readHomeCache(companyKey),errorMessage:null}));
   // Saldos, movimentos do gráfico e KPIs devem atualizar juntos, sem depender
   // das consultas pesadas de RH, cartões ou planejamento.
   void Promise.all(stableCompanies.map(async company => {
@@ -77,7 +77,7 @@ export function useHomeOverview(companies:readonly CompanySummary[],refreshToken
         summary.forEach(i=>{if(i.entryType==='income'){incomePlanned+=i.plannedAmount;incomeRealized+=i.realizedAmount;}else{expensePlanned+=i.plannedAmount;expenseRealized+=i.realizedAmount;}});
       });
       bankAccounts.sort((a,b)=>a.tenantId.localeCompare(b.tenantId)||a.sortOrder-b.sortOrder||a.name.localeCompare(b.name));
-      if(!previous.data)return previous;
+      if(previous.scopeKey!==companyKey||!previous.data)return previous;
       const data={...previous.data,bankBalance,bankAccounts,balanceMovements,incomePlanned,incomeRealized,expensePlanned,expenseRealized};
       writeHomeCache(companyKey,data);
       return {...previous,data};
@@ -162,8 +162,8 @@ export function useHomeOverview(companies:readonly CompanySummary[],refreshToken
     budget.monthlyBudget.filter(i=>i.costCenterId!==null&&i.plannedManual!==0).forEach(i=>{const limits=operational.budgetLimits.filter(l=>l.status==='active'&&l.costCenterId===i.costCenterId).map(l=>{const consumption=consumptionByLimit.get(l.id);return{id:l.id,categoryName:l.categoryName,limitAmount:l.limitAmount,warningPercent:l.warningPercent,consumedAmount:Number(consumption?.consumed_amount??0),remainingAmount:Number(consumption?.remaining_amount??l.limitAmount),consumedPercent:Number(consumption?.consumed_percent??0)};}); const limitTotal=limits.reduce((t,l)=>t+l.limitAmount,0); const limitConsumed=limits.reduce((t,l)=>t+l.consumedAmount,0); const scopedControl=budgetControl.filter(row=>row.cost_center_id===i.costCenterId); const controlPlannedIncome=scopedControl.reduce((t,row)=>t+Number(row.planned_income??0),0); const pricing=budgetPricing.find(row=>row.cost_center_id===i.costCenterId)??budgetPricing.find(row=>row.cost_center_id===null); const targetNetMargin=Math.max(0,Math.min(99.99,Number(pricing?.target_net_margin_percent??0)||0)); const plannedIncome=limitTotal>0?limitTotal/(1-targetNetMargin/100):controlPlannedIncome; const realizedIncome=scopedControl.reduce((t,row)=>t+Number(row.actual_income??0),0); budgets.push({companyId:company.id,companyName:label,costCenterId:i.costCenterId,costCenterName:i.costCenterName,plannedTotal:i.plannedTotal,realizedTotal:limitTotal>0?limitConsumed:i.realizedTotal,limitTotal,plannedIncome,realizedIncome,limits});});
    });
    entries.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.description.localeCompare(b.description)); bankAccounts.sort((a,b)=>a.tenantId.localeCompare(b.tenantId)||a.sortOrder-b.sortOrder||a.name.localeCompare(b.name)); cards.sort((a,b)=>a.tenantId.localeCompare(b.tenantId)||a.sortOrder-b.sortOrder||a.name.localeCompare(b.name));
-   const categoryExpenses=[...categoryExpenseMap].map(([name,amount])=>({name,amount})).sort((a,b)=>b.amount-a.amount); const nextData={month,categoryExpenses,bankBalance,incomePlanned,incomeRealized,expensePlanned,expenseRealized,entries,balanceMovements,budgets,bankAccounts,cards}; writeHomeCache(companyKey,nextData); setState({status:'ready',data:nextData,errorMessage:null});
-  }).catch((error:unknown)=>{if(cancelled)return;console.error('Falha ao carregar painel financeiro',error);setState(previous=>({status:'error',data:previous.data??readHomeCache(companyKey),errorMessage:'Não foi possível consultar os dados financeiros. Tente atualizar novamente.'}));});
+   const categoryExpenses=[...categoryExpenseMap].map(([name,amount])=>({name,amount})).sort((a,b)=>b.amount-a.amount); const nextData={month,categoryExpenses,bankBalance,incomePlanned,incomeRealized,expensePlanned,expenseRealized,entries,balanceMovements,budgets,bankAccounts,cards}; writeHomeCache(companyKey,nextData); setState({scopeKey:companyKey,status:'ready',data:nextData,errorMessage:null});
+  }).catch((error:unknown)=>{if(cancelled)return;console.error('Falha ao carregar painel financeiro',error);setState(previous=>({scopeKey:companyKey,status:'error',data:(previous.scopeKey===companyKey?previous.data:null)??readHomeCache(companyKey),errorMessage:'Não foi possível consultar os dados financeiros. Tente atualizar novamente.'}));});
   return()=>{cancelled=true;};
- },[finance,hr,hrOperations,supabase,companyKey,refreshToken,stableCompanies]); return state;
+ },[finance,hr,hrOperations,supabase,companyKey,refreshToken,stableCompanies]); return state.scopeKey===companyKey?state:{status:'loading',data:null,errorMessage:null};
 }
