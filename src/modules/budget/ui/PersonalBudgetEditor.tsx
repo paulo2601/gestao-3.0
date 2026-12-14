@@ -1,5 +1,6 @@
 import { ArrowDownUp, CalendarDays, ChartNoAxesCombined, Check, CircleCheck, Clock, FileText, Info, Landmark, Layers3, Pencil, Receipt, Users } from 'lucide-react';
 import { Button } from '../../../shared/ui/Button';
+import {FinancialMetricCard,financialBalanceTone} from '../../../shared/ui/FinancialMetricCard';
 import { Feedback, LoadingState } from '../../../shared/ui/Feedback';
 import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import { Select } from '../../../shared/ui/Select';
@@ -52,7 +53,7 @@ export function PersonalBudgetEditor({draft,categories,responsibleName,period,an
   {label:expense?'Saldo projetado':'Diferença prevista',value:display(difference),icon:ChartNoAxesCombined,tone:ready&&difference<0?'red':'green'}
  ];
  return <div className="personal-budget-editor">
-  <div className="pbe-kpis">{cards.map(card=><div key={card.label} className={'pbe-kpi pbe-kpi--'+card.tone}><span className="pbe-icon"><card.icon size={23} aria-hidden="true"/></span><div><small>{card.label}</small><strong>{card.value}</strong></div></div>)}</div>
+  <div className="pbe-kpis pbe-kpis--metrics">{cards.map((card,index)=><FinancialMetricCard key={card.label} label={card.label} value={card.value} icon={card.icon} tone={index===4?(ready?financialBalanceTone(difference):'neutral'):card.tone==='amber'?'orange':card.tone==='red'?'red':card.tone==='green'?'green':'blue'}/>)}</div>
   <div className="pbe-columns">
    <section className="pbe-panel pbe-form">
     <header className="pbe-heading"><Pencil size={24} aria-hidden="true"/><div><h3>Dados do orçamento</h3><p>Altere os dados da categoria para {period}.</p></div></header>
