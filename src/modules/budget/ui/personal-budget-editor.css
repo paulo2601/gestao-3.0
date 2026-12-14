@@ -23,3 +23,5 @@
 .pbe-actions--scope{display:grid;grid-template-columns:minmax(0,.8fr) repeat(2,minmax(0,1.2fr));gap:8px}
 .pbe-actions--scope .ui-button{min-width:0;width:100%;white-space:normal;line-height:1.25;padding:9px 7px}
 @media(max-width:760px){.pbe-actions--scope{gap:5px}.pbe-actions--scope .ui-button{font-size:.75rem;min-height:44px;padding:6px 4px}}
+
+@media(max-width:760px){.pbe-kpis--metrics .financial-metric-card:last-child{grid-column:1/-1}.pbe-kpis--metrics .financial-metric-card{padding:8px 5px}.pbe-kpis--metrics .financial-metric-card:last-child{flex-direction:row;justify-content:space-between}}
