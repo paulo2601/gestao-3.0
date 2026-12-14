@@ -446,11 +446,13 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
 
   function set<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
     manuallyEdited.current.add(field);
+    if(PERSONAL_APP&&['entryType','date','launchType','amountDigits','accountRef'].includes(field)&&form[field]!==value)setRecurringReceiptMode('');
     setForm((current) => ({ ...current, [field]: value }));
   }
 
   function setPaymentMethod(value: PaymentMethod) {
     manuallyEdited.current.add('paymentMethod');
+    if(PERSONAL_APP&&form.paymentMethod!==value)setRecurringReceiptMode('');
     setForm((current) => ({ ...current, paymentMethod: value, launchType: value === 'benefit' || (value === 'credit' && current.launchType === 'recurring') ? 'single' : current.launchType, ongoingCardInstallment: value === 'credit' ? current.ongoingCardInstallment : false, cardRef: value === 'benefit' ? '' : current.cardRef }));
   }
 
@@ -458,6 +460,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     // A mudança manual de empresa não deve descartar o lançamento em andamento.
     // Referências de outra empresa são validadas ao salvar, sem perda silenciosa.
     manualCompany.current = true;
+    if(PERSONAL_APP&&nextCompanyId!==companyId)setRecurringReceiptMode('');
     setCompanyId(nextCompanyId);
     setLocalError(null);
   }
