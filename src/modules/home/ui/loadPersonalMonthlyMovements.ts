@@ -23,7 +23,7 @@ export async function loadPersonalMonthlyMovements(tenantId:string,companyId:str
   pages<StatementRow>((a,b)=>client.from('credit_card_statement_balances').select('card_id,statement_month,statement_amount,paid_amount').eq('tenant_id',tenantId).eq('company_id',companyId).gte('statement_month',from).lt('statement_month',to).order('card_id').order('statement_month').range(a,b).returns<StatementRow[]>())
  ]);
  const names=new Map(categories.map(c=>[c.id,c.name.trim()]));const category=(id:string|null|undefined)=>id?names.get(id)||'Sem categoria':'Sem categoria';
- const excluded=(id:string|null|undefined)=>budgetMode&&isExcludedPersonalBudgetCategory(flow,names.get(id??''));
+ const excluded=(id:string|null|undefined)=>budgetMode&&isExcludedPersonalBudgetCategory(flow,names.get(id??''),companyId);
  const marketIds=categories.filter(c=>c.name.trim().toUpperCase()==='MERCADO').map(c=>c.id);
  const marketPurchases=budgetMode&&flow==='expense'&&marketIds.length?await pages<{id:string;description:string;purchase_date:string;category_id:string;total_amount:number|string}>((a,b)=>client.from('card_transactions').select('id,description,purchase_date,category_id,total_amount').eq('tenant_id',tenantId).eq('company_id',companyId).in('category_id',marketIds).gte('purchase_date',from).lt('purchase_date',to).or('is_third_party_purchase.is.null,is_third_party_purchase.eq.false').order('id').range(a,b)): [];
  const ruleCategories=new Map(rules.map(r=>[r.id,r.category_id]));const byItem=new Map(installments.map(i=>[i.id,i]));const byStatement=new Map(statements.map(s=>[s.card_id+':'+s.statement_month,s]));
