@@ -15,6 +15,7 @@ import { Tabs } from '../../../shared/ui/Tabs';
 import { getFinanceRepositories } from '../infrastructure/createFinanceRepositories';
 import { useFinanceOperations } from './useFinanceOperations';
 import { useFinanceOverview } from './useFinanceOverview';
+import { useBankBalances } from './useBankBalances';
 import { QuickEntryDialog } from './QuickEntryDialog';
 import './finance.css';
 import './banks-page.css';
@@ -87,6 +88,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
   const [transferForm, setTransferForm] = useState({ fromAccountId: '', toAccountId: '', transferOn: today(), amount: '', notes: '' });
   const [planForm, setPlanForm] = useState({ entryId: '', plannedAccountId: '' });
   const overview = useFinanceOverview(scope, refreshToken);
+  const bankBalances = useBankBalances(scope, refreshToken);
   const operations = useFinanceOperations(scope);
   const references = operations.state.references;
 
@@ -100,7 +102,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
     return () => { cancelled = true; };
   }, [repositories.accounts, refreshToken, scope, selectedRange.end, selectedRange.start]);
 
-  useEffect(() => { const refreshOrder = () => setRefreshToken((value) => value + 1); window.addEventListener('finance-bank-order-changed', refreshOrder); return () => window.removeEventListener('finance-bank-order-changed', refreshOrder); }, []);
+  useEffect(() => { let timer:number|undefined; const refresh = () => { if(timer!==undefined)window.clearTimeout(timer);timer=window.setTimeout(()=>setRefreshToken(value=>value+1),0); }; window.addEventListener('finance-bank-order-changed',refresh);window.addEventListener('finance-data-changed',refresh); const visible=()=>{if(document.visibilityState==='visible')refresh();};window.addEventListener('focus',visible);document.addEventListener('visibilitychange',visible);return()=>{if(timer!==undefined)window.clearTimeout(timer);window.removeEventListener('finance-bank-order-changed',refresh);window.removeEventListener('finance-data-changed',refresh);window.removeEventListener('focus',visible);document.removeEventListener('visibilitychange',visible);}; }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -114,12 +116,9 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
     return () => window.removeEventListener('popstate', handlePopState);
   }, [operations]);
 
-  if (overview.status === 'idle' || overview.status === 'loading') return <LoadingState label="Carregando bancos…" />;
-  if (overview.status === 'error') return <EmptyState title="Bancos indisponíveis" message={overview.errorMessage} />;
-  if (!overview.data) return <LoadingState label="Carregando bancos…" />;
+  if (!bankBalances.balances) return bankBalances.error ? <EmptyState title="Bancos indisponíveis" message={bankBalances.error} /> : <LoadingState label="Carregando bancos…" />;
 
-  const data = overview.data;
-  const activeBalances = data.accountBalances.filter((item) => item.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  const activeBalances = bankBalances.balances.filter((item) => item.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
   const activeAccounts = (references?.accounts ?? []).filter((item) => item.status === 'active');
   const selectedBalance = activeBalances.find((item) => item.accountId === selectedAccountId) ?? null;
   const effectiveAccountId = selectedBalance?.accountId ?? '';
@@ -128,7 +127,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
   const periodInflow = accountMovements.filter((item) => item.direction === 'inflow').reduce((sum, item) => sum + item.amount, 0);
   const periodOutflow = accountMovements.filter((item) => item.direction === 'outflow').reduce((sum, item) => sum + item.amount, 0);
   const balanceByInstallment = new Map((references?.installmentBalances ?? []).map((item) => [item.installmentId, item]));
-  const openEntries = data.entries.filter((item) => { const balance = balanceByInstallment.get(item.installmentId); return (balance?.remainingAmount ?? item.amount) > 0 && balance?.financialStatus !== 'paid'; });
+  const openEntries = (overview.data?.entries ?? []).filter((item) => { const balance = balanceByInstallment.get(item.installmentId); return (balance?.remainingAmount ?? item.amount) > 0 && balance?.financialStatus !== 'paid'; });
   const projectedItems = openEntries.filter((item) => item.plannedAccountId === effectiveAccountId).map((item) => ({ item, remaining: Math.max(0, balanceByInstallment.get(item.installmentId)?.remainingAmount ?? item.amount) })).sort((a, b) => `${a.item.dueDate}:${a.item.installmentId}`.localeCompare(`${b.item.dueDate}:${b.item.installmentId}`));
   const projectedByAccount = new Map(activeBalances.map((account) => [account.accountId, { inflow: 0, outflow: 0 }]));
   openEntries.forEach((item) => { if (!item.plannedAccountId) return; const target = projectedByAccount.get(item.plannedAccountId); if (!target) return; const remaining = Math.max(0, balanceByInstallment.get(item.installmentId)?.remainingAmount ?? item.amount); if (item.entryType === 'income') target.inflow += remaining; else target.outflow += remaining; });
@@ -152,7 +151,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
   function openMovementDelete(item: FinancialAccountMovement) { setSelectedMovement(item); setDialog('movementDelete'); }
 
   async function reorderAccounts(orderedIds: readonly string[]) { try { setOrderError(null); await repositories.accounts.reorder(scope.tenantId, orderedIds); window.dispatchEvent(new Event('finance-bank-order-changed')); } catch { setOrderError('Não foi possível salvar a nova ordem das contas.'); } }
-  async function refreshAll() { await operations.loadReferences(); setRefreshToken((value) => value + 1); closeDialog(); }
+  async function refreshAll() { setRefreshToken((value) => value + 1); closeDialog(); await operations.loadReferences(); }
   async function saveAccount() {
     if (accountSaving) return;
     setAccountSaveError(null);
@@ -200,6 +199,7 @@ export function BanksPage({ company, companies = [company], showHeader = true }:
 
   return <section className={`finance-overview banks-page${showHeader ? '' : ' banks-page--embedded'}`} aria-label={`Bancos ${company.tradeName ?? company.legalName}`}>
     {showHeader && <PageHeader id="banks-title" title="Bancos" actions={<div className="banks-page__top-actions"><Button onClick={openNewAccount}>Novo banco</Button><Button onClick={() => openTransfer('')}>Nova transferência</Button></div>} />}
+    {bankBalances.error && <Feedback tone="warning" title="Saldo ainda não atualizado" message={bankBalances.error} persistent/>}
     {orderError && <Feedback tone="danger" title="Ordem não salva" message={orderError} />}
     {activeBalances.length > 0 && <div className="banks-page__accounts">{activeBalances.map((item) => { const brand = bankVisual(item.bankInstitution, item.name); return <div key={item.accountId} className={`banks-page__account-wrap bank-brand bank-brand--${brand.tone}`} data-sort-group="bank-account" data-sort-tenant={scope.tenantId} data-sort-id={item.accountId}><SortableHandle itemId={item.accountId} tenantId={scope.tenantId} group="bank-account" label={`Arrastar ${item.name} para reorganizar`} onReorder={reorderAccounts} /><Button variant="tertiary" className="banks-page__menu-trigger" aria-label={`Ações de ${item.name}`} onClick={() => setMenuAccountId(menuAccountId === item.accountId ? null : item.accountId)}>⋯</Button>{menuAccountId === item.accountId && <div className="banks-page__menu"><Button variant="tertiary" onClick={() => openEditAccount(item.accountId)}>Editar</Button><Button variant="tertiary" className="is-danger" onClick={() => openDeleteAccount(item.accountId)}>Excluir</Button></div>}<Button variant="tertiary" className="banks-page__account-card" onClick={() => openExtract(item.accountId)}>{brand.mark && <span className="bank-brand__mark"><BankLogo institution={item.bankInstitution} name={brand.bank} fallback={brand.mark} /></span>}<span className="banks-page__account-copy"><strong>{item.name}</strong><small>{brand.bank}</small><small>{companyName(company)}</small></span><strong className="banks-page__account-balance">{currency.format(item.currentBalance)}</strong><small className="banks-page__account-hint">Toque para abrir o extrato ›</small></Button></div>; })}</div>}
 
