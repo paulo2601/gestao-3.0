@@ -12,6 +12,7 @@ import type { CreditCard } from '../domain/cards';
 import type { FinancialAccount } from '../domain/registries';
 import { getFinanceRepositories } from '../infrastructure/createFinanceRepositories';
 import { useFinanceOperations } from './useFinanceOperations';
+import { personalResponsibleOptions } from './personalResponsibleOptions';
 import './quick-entry.css';
 import type { BenefitCard } from './PersonalBenefits';
 
@@ -203,6 +204,8 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const [moreOptions, setMoreOptions] = useState(false);
   const [inlineRegistry, setInlineRegistry] = useState<InlineRegistry | null>(null);
   const [newRegistryName, setNewRegistryName] = useState('');
+  const registryLock=useRef(false);
+  const [registrySaving,setRegistrySaving]=useState(false);
   const [templates, setTemplates] = useState<readonly SmartTemplate[]>([]);
   const manuallyEdited = useRef<Set<string>>(new Set());
   const manualCompany = useRef(false);
@@ -426,7 +429,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
 
   const activeCostCenters = (references?.costCenters ?? []).filter((item) => item.status === 'active');
   const categories = (references?.categories ?? []).filter((item) => item.status === 'active' && (item.kind === 'both' || item.kind === form.entryType));
-  const costCenters = PERSONAL_APP ? activeCostCenters.filter(item => item.name === 'Paulo' || item.name === 'Camila').map(item => ({ item, label: item.name })) : canonicalCostCenters(activeCostCenters);
+  const costCenters = PERSONAL_APP ? personalResponsibleOptions(activeCostCenters,scope) : canonicalCostCenters(activeCostCenters);
   const accountOptions = [{ value: '', label: 'Selecione' }, ...paymentAccounts.filter(item => !PERSONAL_APP || item.companyId === company?.id).map((item) => ({ value: paymentRef(item.companyId, item.id), label: PERSONAL_APP ? item.name : `${item.ownerLabel} · ${item.name}` }))];
   const benefitOptions = [{ value: '', label: 'Selecione o benefício' }, ...benefitCards.filter(card => card.company_id === company?.id).map(card => ({ value: card.id, label: card.name }))];
   const cardOptions = [{ value: '', label: 'Selecione o cartão' }, ...paymentCards.filter(item => !PERSONAL_APP || item.companyId === company?.id).map((item) => ({ value: paymentRef(item.companyId, item.id), label: PERSONAL_APP ? item.name : `${item.ownerLabel} · ${item.name}` }))];
@@ -527,29 +530,34 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
 
   async function createInlineRegistry(kind: InlineRegistry) {
     const name = newRegistryName.trim();
-    if (!name || !company) return;
+    if (!name || !company || registryLock.current || launchLock.current) return;
+    registryLock.current=true;setRegistrySaving(true);
     operations.clearFeedback();
-    setLocalError(null);
+    setLocalError(null);setLocalSuccess(null);
+    const label=kind==='category'?'Categoria':PERSONAL_APP?'Responsável':'Centro de custo';
     try {
       if (kind === 'category') {
-        const created = await operations.createCategory({ name, kind: form.entryType });
-        await operations.loadReferences();
-        set('categoryId', created.id);
+        const existing=categories.find(item=>item.companyId===scope.companyId&&item.tenantId===scope.tenantId&&normalized(item.name)===normalized(name));
+        const created=existing??await operations.createCategory({name,kind:form.entryType});
+        set('categoryId',created.id);
       } else {
-        const created = await operations.createCostCenter({ name, code: null });
-        await operations.loadReferences();
-        set('costCenterId', created.id);
+        const existing=costCenters.find(({item})=>item.companyId===scope.companyId&&item.tenantId===scope.tenantId&&normalized(item.name)===normalized(name))?.item;
+        const created=existing??await operations.createCostCenter({name,code:null});
+        set('costCenterId',created.id);
       }
       setInlineRegistry(null);
       setNewRegistryName('');
+      setLocalSuccess(label+' salvo com sucesso. Nenhum lançamento financeiro foi realizado.');
+      try{await operations.loadReferences();}catch{setLocalError(label+' salvo. Atualize os cadastros para visualizar a opção antes de lançar.');}
     } catch (error) {
       setLocalError(error instanceof Error && error.message ? error.message : 'Não foi possível concluir o cadastro rápido.');
-    }
+    } finally {registryLock.current=false;setRegistrySaving(false);}
   }
 
   const personalRecurringIncome = PERSONAL_APP && form.entryType === 'income' && form.launchType === 'recurring' && form.paymentMethod !== 'benefit';
   async function launch(keepData: boolean) {
-    if (launchLock.current) return;
+    if (launchLock.current || registryLock.current) return;
+    if (inlineRegistry) {setLocalError('Salve ou cancele o cadastro aberto antes de lançar.');return;}
     operations.clearFeedback();
     setLocalError(null);
     setLocalSuccess(null);
@@ -774,17 +782,17 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     }
   }
 
-  const busy = operations.state.busy || paymentLoading || submitting;
+  const busy = operations.state.busy || paymentLoading || submitting || registrySaving;
   const footer = <div className="quick-entry__footer-actions">
     <Button className="quick-entry__footer-action quick-entry__footer-action--clear" variant="tertiary" disabled={busy} onClick={clearForm}><Eraser className="quick-entry__footer-icon" aria-hidden="true"/><span>Limpar</span></Button>
-    <Button className="quick-entry__footer-action quick-entry__footer-action--keep" variant="secondary" disabled={busy} onClick={() => { void launch(true); }}><CopyPlus className="quick-entry__footer-icon" aria-hidden="true"/><span>Lançar e manter dados</span></Button>
-    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalRecurringIncome && recurringReceiptMode === 'received' ? 'Lançar e receber' : personalRecurringIncome && recurringReceiptMode === 'planned' ? 'Programar receita' : 'Lançar'}</span></Button>
+    <Button className="quick-entry__footer-action quick-entry__footer-action--keep" variant="secondary" disabled={busy || inlineRegistry!==null} onClick={() => { void launch(true); }}><CopyPlus className="quick-entry__footer-icon" aria-hidden="true"/><span>Lançar e manter dados</span></Button>
+    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} disabled={inlineRegistry!==null} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalRecurringIncome && recurringReceiptMode === 'received' ? 'Lançar e receber' : personalRecurringIncome && recurringReceiptMode === 'planned' ? 'Programar receita' : 'Lançar'}</span></Button>
   </div>;
 
   return <Dialog open={open} title="Novo lançamento" description="Registre uma receita ou despesa" variant={PERSONAL_APP ? "quick-entry-personal" : "quick-entry"} onClose={exitQuickEntry} onBack={exitQuickEntry} loading={busy} footer={footer}>
     {!company ? <Feedback tone="danger" title="Empresa obrigatória" message="Selecione uma empresa para continuar." /> : !references && operations.state.busy ? <LoadingState label="Carregando dados do lançamento…" /> : <>
       {(localError || (!localSuccess && operations.state.errorMessage)) && <Feedback tone="danger" title="Não foi possível lançar" message={localError || operations.state.errorMessage || ''} />}
-      {(localSuccess ?? operations.state.successMessage) && <Feedback tone="success" title="Lançamento concluído" message={localSuccess ?? operations.state.successMessage ?? ''} />}
+      {(localSuccess ?? operations.state.successMessage) && <Feedback tone="success" title="Operação concluída" message={localSuccess ?? operations.state.successMessage ?? ''} />}
       <div className={`quick-entry${PERSONAL_APP ? " quick-entry--personal" : ""}`}>
         <div className="quick-entry__hero">
           <div className="quick-entry__type-switch" role="group" aria-label="Tipo do lançamento">
@@ -808,7 +816,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
             <div className="quick-entry__registry-field"><div className="quick-entry__registry-control">
               <Select label="Categoria" value={form.categoryId} onChange={(event) => set('categoryId', event.target.value)} options={categoryOptions} required />
               <Button className="quick-entry__add" aria-label="Adicionar categoria" onClick={() => { setInlineRegistry(inlineRegistry === 'category' ? null : 'category'); setNewRegistryName(''); }}>＋</Button>
-            </div>{inlineRegistry === 'category' && <div className="quick-entry__registry-create"><Input label="Nova categoria" value={newRegistryName} onChange={(event) => setNewRegistryName(event.target.value)} /><Button disabled={busy || !newRegistryName.trim()} onClick={() => { void createInlineRegistry('category'); }}>Adicionar</Button></div>}</div>
+            </div>{inlineRegistry === 'category' && <div className="quick-entry__registry-create"><Input label="Nova categoria" value={newRegistryName} disabled={registrySaving} onChange={(event) => setNewRegistryName(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();void createInlineRegistry('category');}}}/><Button disabled={registrySaving || !newRegistryName.trim()} onClick={() => { void createInlineRegistry('category'); }}>Salvar categoria</Button></div>}</div>
             <Input label={form.entryType === 'expense' ? 'Fornecedor' : 'Pagador / origem'} autoComplete={PERSONAL_APP ? "off" : undefined} placeholder="Selecione / digite" value={form.counterparty} onChange={(event) => set('counterparty', event.target.value)} />
           </div>
 
@@ -829,7 +837,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
           <div className="quick-entry__registry-field"><div className="quick-entry__registry-control">
             <Select label={PERSONAL_APP ? "Responsável" : "Obra / Centro de custo"} value={form.costCenterId} onChange={(event) => set('costCenterId', event.target.value)} options={costCenterOptions} />
             <Button className="quick-entry__add" aria-label={PERSONAL_APP ? "Adicionar responsável" : "Adicionar obra ou centro de custo"} onClick={() => { setInlineRegistry(inlineRegistry === 'costCenter' ? null : 'costCenter'); setNewRegistryName(''); }}>＋</Button>
-          </div>{inlineRegistry === 'costCenter' && <div className="quick-entry__registry-create"><Input label={PERSONAL_APP ? "Novo responsável" : "Nova obra / centro de custo"} value={newRegistryName} onChange={(event) => setNewRegistryName(event.target.value)} /><Button disabled={busy || !newRegistryName.trim()} onClick={() => { void createInlineRegistry('costCenter'); }}>Adicionar</Button></div>}</div>
+          </div>{inlineRegistry === 'costCenter' && <div className="quick-entry__registry-create"><Input label={PERSONAL_APP ? "Novo responsável" : "Nova obra / centro de custo"} value={newRegistryName} disabled={registrySaving} onChange={(event) => setNewRegistryName(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();void createInlineRegistry('costCenter');}}}/><Button disabled={registrySaving || !newRegistryName.trim()} onClick={() => { void createInlineRegistry('costCenter'); }}>{PERSONAL_APP?'Salvar responsável':'Salvar cadastro'}</Button></div>}</div>
 
           <div className="quick-entry__two-col quick-entry__payment-fields">
             <Select label="Forma de pagamento" value={form.paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod)} options={paymentOptions} />
