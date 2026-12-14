@@ -107,6 +107,7 @@ export class SupabaseFinancialSettlementRepository implements FinancialSettlemen
     const row: unknown = Array.isArray(rpcData) ? rpcData[0] : rpcData;
     if (!isSettlementResultRow(row)) throw new Error('financial settlement returned an invalid result');
 
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('finance-data-changed'));
     return {
       settlementId: row.settlement_id,
       settledAmount: Number(row.settled_amount),
