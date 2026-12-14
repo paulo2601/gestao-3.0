@@ -59,3 +59,9 @@ html,body,#root{height:auto!important;min-height:0!important;max-height:none!imp
 .bank-statement-period__label{font-size:.76rem;color:var(--muted);font-weight:600;padding:0 2px}
 @media(min-width:761px){.bank-statement-period__modes{max-width:340px}}
 @media(max-width:760px){.banks-page .statement-view{gap:10px}.bank-statement-period__picker{max-width:none}.bank-statement-period__custom .ui-input{font-size:.84rem;padding:4px 5px}.bank-statement-period__modes .ui-button{font-size:.8rem;min-height:32px}}
+
+/* Shared Select/Input retain accessible labels without expanding the compact picker. */
+.bank-statement-period__picker .ui-field{position:relative;min-width:0;margin:0;gap:0}
+.bank-statement-period__picker .ui-field__label-row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bank-statement-period__custom .ui-field{margin:0;min-width:0;gap:3px}
+.bank-statement-period__picker .ui-field__control,.bank-statement-period__custom .ui-field__control{min-width:0;width:100%}
