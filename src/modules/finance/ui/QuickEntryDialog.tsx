@@ -555,6 +555,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   }
 
   const personalRecurringIncome = PERSONAL_APP && form.entryType === 'income' && form.launchType === 'recurring' && form.paymentMethod !== 'benefit';
+  const paidPixToday = PERSONAL_APP && form.entryType === 'expense' && form.launchType === 'single' && form.paymentMethod === 'pix' && form.date === today();
   async function launch(keepData: boolean) {
     if (launchLock.current || registryLock.current) return;
     if (inlineRegistry) {setLocalError('Salve ou cancele o cadastro aberto antes de lançar.');return;}
@@ -696,6 +697,18 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
               });
         if (result.error) throw new Error(result.error.message || 'Não foi possível concluir o lançamento no cartão.');
         window.dispatchEvent(new Event('finance-card-order-changed'));
+      } else if (paidPixToday) {
+        const account=parsePaymentRef(form.accountRef);
+        if(!account||account.companyId!==company.id)throw new Error('Selecione uma conta do seu ambiente pessoal.');
+        const response=await getSupabaseClient().rpc('create_paid_personal_pix_expense',{
+          p_tenant_id:company.tenantId,p_company_id:company.id,p_description:form.description.trim(),p_counterparty_name:form.counterparty.trim()||null,
+          p_category_id:form.categoryId,p_cost_center_id:form.costCenterId||null,p_payment_date:form.date,p_amount:amount,p_account_id:account.resourceId,p_notes:form.notes.trim()||null,p_idempotency_key:idempotencyKey('quick-pix-today'),
+        });
+        if(response.error)throw new Error(response.error.message);
+        if(typeof response.data!=='string')throw new Error('Não foi possível confirmar o registro. Confira o extrato antes de repetir.');
+        entrySaved=true;
+        recurringSuccess='Pix registrado como pago. Valor descontado da conta selecionada.';
+        window.dispatchEvent(new Event('finance-bank-order-changed'));
       } else {
         const created = await operations.createEntry({
           entryType: form.entryType, description: form.description.trim(), counterpartyName: form.counterparty.trim() || null,
@@ -786,7 +799,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const footer = <div className="quick-entry__footer-actions">
     <Button className="quick-entry__footer-action quick-entry__footer-action--clear" variant="tertiary" disabled={busy} onClick={clearForm}><Eraser className="quick-entry__footer-icon" aria-hidden="true"/><span>Limpar</span></Button>
     <Button className="quick-entry__footer-action quick-entry__footer-action--keep" variant="secondary" disabled={busy || inlineRegistry!==null} onClick={() => { void launch(true); }}><CopyPlus className="quick-entry__footer-icon" aria-hidden="true"/><span>Lançar e manter dados</span></Button>
-    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} disabled={inlineRegistry!==null} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalRecurringIncome && recurringReceiptMode === 'received' ? 'Lançar e receber' : personalRecurringIncome && recurringReceiptMode === 'planned' ? 'Programar receita' : 'Lançar'}</span></Button>
+    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} disabled={inlineRegistry!==null} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalRecurringIncome && recurringReceiptMode === 'received' ? 'Lançar e receber' : personalRecurringIncome && recurringReceiptMode === 'planned' ? 'Programar receita' : paidPixToday ? 'Lançar e pagar' : 'Lançar'}</span></Button>
   </div>;
 
   return <Dialog open={open} title="Novo lançamento" description="Registre uma receita ou despesa" variant={PERSONAL_APP ? "quick-entry-personal" : "quick-entry"} onClose={exitQuickEntry} onBack={exitQuickEntry} loading={busy} footer={footer}>
@@ -843,6 +856,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
             <Select label="Forma de pagamento" value={form.paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod)} options={paymentOptions} />
             {form.paymentMethod === 'benefit' ? <Select label="Cartão de benefício" value={form.cardRef} onChange={(event) => set('cardRef', event.target.value)} options={benefitOptions} required /> : form.paymentMethod === 'credit' ? <Select label="Cartão" value={form.cardRef} onChange={(event) => set('cardRef', event.target.value)} options={cardOptions} required /> : <Select label="Banco / Conta" value={form.accountRef} onChange={(event) => set('accountRef', event.target.value)} options={accountOptions} />}
           </div>
+          {paidPixToday&&<p className="ui-muted">Pix de hoje: será registrado como pago e descontado da conta selecionada ao salvar.</p>}
           {PERSONAL_APP && <div className="quick-entry__budget-toggle quick-entry__auto-settle-toggle" hidden aria-hidden="true">
             <div><Input label="Ativar baixa automática" type="checkbox" checked={autoSettleEffective} disabled={!autoSettleReady || savingAutoSettle || submitting} onChange={event => { void changeAutoSettle(event.target.checked); }} />
               <span><strong>Baixa automática de Pix, débito e dinheiro</strong><small>{autoSettleEffective ? 'Operação normal: lançamentos únicos com data de hoje ou anterior são pagos automaticamente.' : autoSettleFrom ? `Cadastro inicial até ${autoSettleFrom.split('-').reverse().join('/')}. A baixa automática volta nessa data.` : 'Cadastro inicial: despesas ficam pendentes, mesmo com Pix e conta selecionada.'}</small></span>
