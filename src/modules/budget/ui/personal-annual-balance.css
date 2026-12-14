@@ -1,13 +1,6 @@
-.personal-budget-category-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
-.personal-budget-category-tabs button{min-width:0;padding:10px 4px}
 .personal-annual-balance{min-width:0}
-.personal-annual-balance h3{font-size:.9rem;margin:14px 0 8px}
-.personal-annual-balance__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.personal-annual-balance__grid>div{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 6px;border:1px solid currentColor;border-radius:10px;min-width:0}
-.personal-annual-balance__grid small{font-size:.73rem;line-height:1.3;overflow-wrap:anywhere}
-.personal-annual-balance__grid strong{font-size:clamp(.77rem,2.6vw,1.15rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.personal-annual-balance .is-positive{color:#16a34a}
-.personal-annual-balance .is-negative{color:#ef4444}
-.personal-annual-balance__message{font-size:.85rem;font-weight:600;margin:12px 0}
-.personal-annual-balance .ui-muted{font-size:.76rem;line-height:1.45}
-@media(min-width:850px){.personal-annual-balance__grid>div{padding:16px}.personal-annual-balance__grid small{font-size:.85rem}}
+.personal-annual-balance__heading{display:flex;align-items:center;gap:9px;font-weight:750;margin:0 0 14px;font-size:1.05rem;line-height:1.3}
+.personal-annual-balance__heading svg{color:var(--success-text,#087453);flex-shrink:0}
+.personal-annual-balance h3.personal-annual-balance__heading{font-size:.95rem;margin:18px 0 12px}
+.personal-annual-balance h3.personal-annual-balance__heading:after{content:'';height:1px;flex:1;background:var(--border,#dbe2ea)}
+.personal-annual-balance .ui-muted{font-size:.76rem;margin:8px 0 0}
