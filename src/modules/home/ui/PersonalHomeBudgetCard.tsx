@@ -1,3 +1,4 @@
+import { isExcludedPersonalBudgetCategory } from '../../budget/domain/personalBudgetExclusions';
 import {useEffect,useState} from 'react';
 import type {CompanySummary} from '../../platform/domain/AccessContext';
 import {getSupabaseClient} from '../../../shared/infrastructure/supabase/client';
@@ -40,7 +41,8 @@ export function PersonalHomeBudgetCard({companies,month:currentMonth,refreshToke
  const [metadata,setMetadata]=useState<{data:BudgetPaymentDetails|null;error:string|null;loading:boolean}>({data:null,error:null,loading:false});
  useEffect(()=>{setExpanded(false);setFull(false);setDetail(null);},[key]);
  useEffect(()=>{let active=true;setState(previous=>({key,data:previous.key===key?previous.data:null,error:null,loading:true}));if(!tenantId||!companyId){setState({key,data:null,error:'Empresa pessoal não disponível.',loading:false});return;}
- void Promise.all([Promise.all(periods.map(p=>readPlans(tenantId,companyId,p))).then(parts=>parts.flatMap(part=>{const flows=new Set(part.filter(p=>p.category_id!==null).map(p=>p.flow_type));return part.filter(p=>p.category_id!==null||!flows.has(p.flow_type));})),readNames(tenantId,companyId)]).then(async ([plans,names])=>{
+ void Promise.all([Promise.all(periods.map(p=>readPlans(tenantId,companyId,p))).then(parts=>parts.flatMap(part=>{const flows=new Set(part.filter(p=>p.category_id!==null).map(p=>p.flow_type));return part.filter(p=>p.category_id!==null||!flows.has(p.flow_type));})),readNames(tenantId,companyId)]).then(async ([allPlans,names])=>{
+  const plans=allPlans.filter(plan=>!isExcludedPersonalBudgetCategory(plan.flow_type,names.get(plan.category_id??'')));
   if(!active)return;
   const totals=sumSavedPersonalBudget(plans);
   setState(previous=>({key,data:{...totals,plans,names,rows:previous.key===key?previous.data?.rows??null:null},error:null,loading:totals.count>0}));
