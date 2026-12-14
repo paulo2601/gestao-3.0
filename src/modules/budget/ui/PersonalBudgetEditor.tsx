@@ -19,6 +19,8 @@ interface Props {
  responsibleName: string;
  period: string;
  annual: boolean;
+ forwardMonths: number;
+ forwardPeriod: string;
  snapshot: PersonalBudgetMovementSnapshot|null;
  error: string;
  saveError: string|null;
@@ -28,7 +30,7 @@ interface Props {
  onSave:()=>void;
 }
 const money=(cents:number)=>currency.format(cents/100);
-export function PersonalBudgetEditor({draft,categories,responsibleName,period,annual,snapshot,error,saveError,saving,onChange,onCancel,onSave}:Props){
+export function PersonalBudgetEditor({draft,categories,responsibleName,period,annual,forwardMonths,forwardPeriod,snapshot,error,saveError,saving,onChange,onCancel,onSave}:Props){
  const expense=draft.flowType==='expense';
  const incomeRows=snapshot?.income.filter(row=>row.categoryId===draft.categoryId)??[];
  const expenseRows=snapshot?.expense.filter(row=>row.categoryId===draft.categoryId)??[];
@@ -57,11 +59,12 @@ export function PersonalBudgetEditor({draft,categories,responsibleName,period,an
     {saveError&&<Feedback tone="danger" title="Não foi possível salvar" message={saveError}/>}
     <Select id="personal-budget-editor-category" label="Categoria" value={draft.categoryId} disabled={saving||!!draft.id} onChange={e=>onChange({...draft,categoryId:e.target.value})} options={[{value:'',label:'Selecione…'},...categories.filter(c=>(c.status==='active'&&(c.kind===draft.flowType||c.kind==='both'))||c.id===draft.categoryId).map(c=>({value:c.id,label:c.name}))]}/>
     <Select id="personal-budget-editor-responsible" label="Responsável" icon={<Users/>} value={draft.costCenterId} disabled options={[{value:draft.costCenterId,label:responsibleName}]}/>
-    <MoneyInput id="personal-budget-editor-amount" label={annual?'Valor total anual':'Valor do orçamento'} value={budget/100} disabled={saving} onValueChange={value=>onChange({...draft,amount:String(value)})}/>
+    <MoneyInput id="personal-budget-editor-amount" label={annual?'Valor total anual':'Valor mensal do orçamento'} value={budget/100} disabled={saving} onValueChange={value=>onChange({...draft,amount:String(value)})}/>
     {annual&&<div className="pbe-annual"><strong>Média mensal: {currency.format(budget/1200)}</strong><small>Distribuição de janeiro a dezembro. Substitui somente o orçamento desta categoria e responsável nos 12 meses, com ajuste exato de centavos.</small></div>}
+    {!annual&&<div className="pbe-annual"><strong><CalendarDays size={17} aria-hidden="true"/> Aplicação automática: {forwardPeriod}</strong><span>{forwardMonths} {forwardMonths===1?'mês':'meses'} · Total no período: {money(budget*forwardMonths)}</span><small>O valor mensal será repetido no mês selecionado e nos seguintes, até dezembro. Os meses anteriores permanecem como estão. Os valores futuros desta categoria e responsável serão substituídos.</small></div>}
     <label className="pbe-notes" htmlFor="personal-budget-editor-notes"><span>Observação</span><textarea id="personal-budget-editor-notes" rows={3} className="ui-input" value={draft.notes} disabled={saving} onChange={e=>onChange({...draft,notes:e.target.value})}/></label>
     <div className={'pbe-note'+(ready&&difference<0?' is-negative':'')}><Info size={18} aria-hidden="true"/><div>{ready?<><span>Previsto no financeiro: {money(planned)} · </span><strong>{difference<0?'diferença negativa':'diferença positiva'} de {money(Math.abs(difference))}</strong></>:<span>O previsto será exibido quando os dados da categoria estiverem disponíveis.</span>}<small>A edição altera somente o orçamento, não despesas, receitas ou vencimentos.</small></div></div>
-    <div className="pbe-actions"><Button variant="secondary" disabled={saving} onClick={onCancel}>Cancelar</Button><Button loading={saving} disabled={!draft.categoryId} onClick={onSave}><Check size={17} aria-hidden="true"/> Salvar alterações</Button></div>
+    <div className="pbe-actions"><Button variant="secondary" disabled={saving} onClick={onCancel}>Cancelar</Button><Button loading={saving} disabled={!draft.categoryId} onClick={onSave}><Check size={17} aria-hidden="true"/> {annual?'Salvar orçamento anual':forwardMonths>1?'Salvar até dezembro':'Salvar alterações'}</Button></div>
    </section>
    <div className="pbe-side">
     <section className="pbe-panel">
