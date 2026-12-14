@@ -67,14 +67,21 @@ export class SupabaseFinancialAccountRepository implements FinancialAccountRepos
     if (error) throw error;
   }
 
-  async listMovements(scope: CompanyScope, from?: string, to?: string): Promise<readonly FinancialAccountMovement[]> {
-    let query = this.client.from('financial_account_movements')
-      .select('id,tenant_id,company_id,account_id,movement_on,direction,amount,source_type,source_id,description')
-      .eq('tenant_id', scope.tenantId).eq('company_id', scope.companyId);
-    if (from) query = query.gte('movement_on', from);
-    if (to) query = query.lte('movement_on', to);
-    const { data, error } = await query.order('movement_on', { ascending: true }).order('created_at', { ascending: true }).returns<MovementRow[]>();
-    if (error) throw error;
+  async listMovements(scope: CompanyScope, from?: string, to?: string, accountId?: string): Promise<readonly FinancialAccountMovement[]> {
+    const data:MovementRow[]=[];
+    const pageSize=500;
+    for(let offset=0;;offset+=pageSize){
+      let query=this.client.from('financial_account_movements')
+        .select('id,tenant_id,company_id,account_id,movement_on,direction,amount,source_type,source_id,description')
+        .eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId);
+      if(accountId)query=query.eq('account_id',accountId);
+      if(from)query=query.gte('movement_on',from);
+      if(to)query=query.lte('movement_on',to);
+      const {data:page,error}=await query.order('movement_on',{ascending:true}).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1).returns<MovementRow[]>();
+      if(error)throw error;
+      data.push(...(page??[]));
+      if(!page||page.length<pageSize)break;
+    }
     return data.map((row) => ({
       id: row.id, tenantId: row.tenant_id, companyId: row.company_id, accountId: row.account_id,
       movementOn: row.movement_on, direction: row.direction, amount: Number(row.amount),
