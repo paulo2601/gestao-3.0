@@ -9,7 +9,7 @@ const [companyId,setCompanyId]=useState(initial);
 const [competence,setCompetence]=useState(/^\d{4}-\d{2}$/.test(requestedCompetence)?requestedCompetence:currentMonth());
 const [selectedCostCenterId,setSelectedCostCenterId]=useState(requestedCostCenterId);
 const [categories,setCategories]=useState<CategoryRow[]>([]);
-const [allMonths,setAllMonths]=useState(false);
+const [allMonths,setAllMonths]=useState(searchParams.get('period')==='all');
 const [catalogError,setCatalogError]=useState('');
 const [yearControlError,setYearControlError]=useState('');
 const [costCenters,setCostCenters]=useState<CostCenterRow[]>([]);
