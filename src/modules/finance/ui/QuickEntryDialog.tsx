@@ -556,8 +556,10 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   }
 
   const personalRecurringIncome = PERSONAL_APP && form.entryType === 'income' && form.launchType === 'recurring' && form.paymentMethod !== 'benefit';
+  const personalSingleIncome=PERSONAL_APP&&form.entryType==='income'&&form.launchType==='single'&&form.paymentMethod!=='benefit'&&form.paymentMethod!=='credit';
+  const personalExplicitIncome=personalRecurringIncome||personalSingleIncome;
   const receiptMode=effectiveRecurringReceiptMode(form.date,today(),recurringReceiptMode);
-  const futureRecurringIncome=personalRecurringIncome&&form.date>today();
+  const futureRecurringIncome=personalExplicitIncome&&form.date>today();
   const paidPixToday = PERSONAL_APP && form.entryType === 'expense' && form.launchType === 'single' && form.paymentMethod === 'pix' && form.date === today();
   async function launch(keepData: boolean) {
     if (launchLock.current || registryLock.current) return;
@@ -576,7 +578,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       setLocalError('Selecione um cartão válido.');
       return;
     }
-    const immediatePayment = requiresImmediatePaymentAccount(form.paymentMethod, personalRecurringIncome, receiptMode);
+    const immediatePayment = requiresImmediatePaymentAccount(form.paymentMethod, personalExplicitIncome, receiptMode);
     if (immediatePayment && !form.accountRef) {
       setLocalError('Selecione o banco/conta usado no pagamento.');
       return;
@@ -596,8 +598,8 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         return;
       }
     }
-    if (personalRecurringIncome && !receiptMode) { setLocalError('Informe se a primeira receita já foi recebida ou se deseja somente programá-la.'); return; }
-    if (personalRecurringIncome && receiptMode === 'received' && (!form.accountRef || form.date > today())) { setLocalError('Para registrar um recebimento, selecione a conta bancária e informe uma data de hoje ou anterior.'); return; }
+    if (personalExplicitIncome && !receiptMode) { setLocalError('Informe se a primeira receita já foi recebida ou se deseja somente programá-la.'); return; }
+    if (personalExplicitIncome && receiptMode === 'received' && (!form.accountRef || form.date > today())) { setLocalError('Para registrar um recebimento, selecione a conta bancária e informe uma data de hoje ou anterior.'); return; }
     launchLock.current = true;
     setSubmitting(true);
     let entrySaved = false;
@@ -700,6 +702,19 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
               });
         if (result.error) throw new Error(result.error.message || 'Não foi possível concluir o lançamento no cartão.');
         window.dispatchEvent(new Event('finance-card-order-changed'));
+      } else if(personalSingleIncome){
+        const account=parsePaymentRef(form.accountRef);
+        if(form.accountRef&&(!account||account.companyId!==company.id))throw new Error('Selecione uma conta do seu ambiente pessoal.');
+        const response=await getSupabaseClient().rpc('create_personal_single_income',{
+          p_tenant_id:company.tenantId,p_company_id:company.id,p_description:form.description.trim(),p_counterparty_name:form.counterparty.trim()||null,
+          p_category_id:form.categoryId,p_cost_center_id:form.costCenterId||null,p_due_date:form.date,p_amount:amount,p_payment_method:form.paymentMethod,p_account_id:account?.resourceId??null,
+          p_notes:form.notes.trim()||null,p_received:receiptMode==='received',p_idempotency_key:idempotencyKey('quick-single-income'),p_include_in_budget:isCrIncome?form.includeInBudget:true,
+        });
+        if(response.error)throw new Error(response.error.message);
+        if(typeof response.data!=='string')throw new Error('Não foi possível confirmar a gravação. Confira o planejamento antes de repetir.');
+        entrySaved=true;
+        recurringSuccess=receiptMode==='received'?'Recebimento registrado na conta selecionada.':'Receita programada, sem alterar o saldo bancário.';
+        if(receiptMode==='received')window.dispatchEvent(new Event('finance-bank-order-changed'));
       } else if (paidPixToday) {
         const account=parsePaymentRef(form.accountRef);
         if(!account||account.companyId!==company.id)throw new Error('Selecione uma conta do seu ambiente pessoal.');
@@ -731,7 +746,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         if (budgetUpdate.error) throw budgetUpdate.error;
         const account = parsePaymentRef(form.accountRef);
         if (account) await getFinanceRepositories().entries.setPlannedAccount(scope, created.entryId, account.resourceId, account.companyId);
-        const shouldAutoSettle = (!PERSONAL_APP || (autoSettleReady && autoSettleEffective)) && ['pix', 'debit', 'cash'].includes(form.paymentMethod)
+        const shouldAutoSettle = (!PERSONAL_APP || (form.entryType==='expense' && autoSettleReady && autoSettleEffective)) && ['pix', 'debit', 'cash'].includes(form.paymentMethod)
           && form.launchType === 'single'
           && form.date <= today();
         if (shouldAutoSettle) {
@@ -802,7 +817,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const footer = <div className="quick-entry__footer-actions">
     <Button className="quick-entry__footer-action quick-entry__footer-action--clear" variant="tertiary" disabled={busy} onClick={clearForm}><Eraser className="quick-entry__footer-icon" aria-hidden="true"/><span>Limpar</span></Button>
     <Button className="quick-entry__footer-action quick-entry__footer-action--keep" variant="secondary" disabled={busy || inlineRegistry!==null} onClick={() => { void launch(true); }}><CopyPlus className="quick-entry__footer-icon" aria-hidden="true"/><span>Lançar e manter dados</span></Button>
-    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} disabled={inlineRegistry!==null} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalRecurringIncome && receiptMode === 'received' ? 'Lançar e receber' : personalRecurringIncome && receiptMode === 'planned' ? 'Programar receita' : paidPixToday ? 'Lançar e pagar' : 'Lançar'}</span></Button>
+    <Button className="quick-entry__footer-action quick-entry__footer-action--launch" loading={busy} disabled={inlineRegistry!==null} loadingLabel="Lançando…" onClick={() => { void launch(false); }}><Check className="quick-entry__footer-icon" aria-hidden="true"/><span>{personalExplicitIncome && receiptMode === 'received' ? 'Lançar e receber' : personalExplicitIncome && receiptMode === 'planned' ? 'Programar receita' : paidPixToday ? 'Lançar e pagar' : 'Lançar'}</span></Button>
   </div>;
 
   return <Dialog open={open} title="Novo lançamento" description="Registre uma receita ou despesa" variant={PERSONAL_APP ? "quick-entry-personal" : "quick-entry"} onClose={exitQuickEntry} onBack={exitQuickEntry} loading={busy} footer={footer}>
@@ -867,9 +882,9 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
           </div>}
         </div>
 
-        {personalRecurringIncome && <div className="quick-entry__budget-toggle">
-          {futureRecurringIncome?<div><span><strong>Receita programada</strong><small>A data é futura. O salário será incluído no planejamento, sem movimentar o saldo bancário.</small></span></div>:<div><Select label="Primeira receita" value={recurringReceiptMode} onChange={event => setRecurringReceiptMode(event.target.value as ''|'planned'|'received')} options={[{value:'',label:'Selecione a situação'},{value:'planned',label:'Somente programar'},{value:'received',label:'Já recebida — creditar no banco'}]} required disabled={busy} />
-          <span><small>{receiptMode==='received'?'A primeira receita será creditada na conta selecionada; as próximas permanecerão previstas.':receiptMode==='planned'?'A receita ficará pendente até a confirmação do recebimento.':'Informe se o valor já entrou na conta ou é apenas uma previsão.'}</small></span></div>}
+        {personalExplicitIncome && <div className="quick-entry__budget-toggle">
+          {futureRecurringIncome?<div><span><strong>Receita programada</strong><small>A data é futura. A receita será incluída no planejamento, sem movimentar o saldo bancário.</small></span></div>:<div><Select label={personalRecurringIncome?"Primeira receita":"Situação da receita"} value={recurringReceiptMode} onChange={event => setRecurringReceiptMode(event.target.value as ''|'planned'|'received')} options={[{value:'',label:'Selecione a situação'},{value:'planned',label:'Somente programar'},{value:'received',label:'Já recebida — creditar no banco'}]} required disabled={busy} />
+          <span><small>{receiptMode==='received'?(personalRecurringIncome?'A primeira receita será creditada na conta selecionada; as próximas permanecerão previstas.':'O valor será creditado na conta selecionada.'):receiptMode==='planned'?'A receita ficará pendente até a confirmação do recebimento.':'Informe se o valor já entrou na conta ou é apenas uma previsão.'}</small></span></div>}
         </div>}
         <div className="quick-entry__launch-section">
           <strong className="quick-entry__section-label">▱ Tipo de lançamento</strong>
