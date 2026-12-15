@@ -1,3 +1,4 @@
+import { ActionMenu } from '../../../shared/ui/ActionMenu';
 import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, ChartNoAxesColumn, ChevronRight, ClipboardList, Coins, HardHat, Layers3, List, LockKeyhole, Pencil, Plus, Printer, Search, SlidersHorizontal, UsersRound, Wallet } from 'lucide-react';
@@ -54,12 +55,14 @@ export function EngineeringProductionWorkspace({scope,workName,contractNumber,on
     {error&&<Feedback title="Atualização incompleta" message={error} tone="warning"/>}
     <div className="production-modern__actions">
       <Button className="production-modern__launch" onClick={()=>{setEditEntry(null);setAction('productionEntry');}}><Plus size={19}/> Lançar produção</Button>
+      <ActionMenu label="Mais" title="Ações da produção">
       <Button variant="secondary" onClick={()=>setAction('productionPrice')}><Coins/> Valores</Button>
       <Button variant="secondary" onClick={()=>setAction('productionPeriod')}><CalendarDays/> Competência</Button>
       <Button variant="secondary" onClick={()=>setAction('productionClosing')}><LockKeyhole/> Fechar / reabrir</Button>
       <Button variant="secondary" onClick={()=>setAction('productionReport')}><Printer/> Imprimir</Button>
       <Button variant="secondary" onClick={()=>openPeriod('current')}><UsersRound/> Por colaborador</Button>
       <Button variant="secondary" onClick={()=>setAction('productionBalance')}><Wallet/> Saldo</Button>
+    </ActionMenu>
     </div>
     <div className="production-modern__metrics production-modern__metrics--overview">
       <ProductionMetric label="Produção total" value={currency.format(plannedProductionValue)} note="Valores cadastrados" icon={<ChartNoAxesColumn/>} tone="blue"/>

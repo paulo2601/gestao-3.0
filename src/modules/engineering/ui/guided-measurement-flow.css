@@ -399,8 +399,8 @@
 }
 
 .measurement-execution-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.measurement-execution-tabs button{border:1px solid #cbd5e1;border-radius:9px;padding:9px 14px;background:#fff;font-weight:700;color:#334155;cursor:pointer}
-.measurement-execution-tabs button[aria-pressed=true]{background:#0f73e8;border-color:#0f73e8;color:white}
+.measurement-execution-tabs>button{border:1px solid #cbd5e1;border-radius:9px;padding:9px 14px;background:#fff;font-weight:700;color:#334155;cursor:pointer}
+.measurement-execution-tabs>button[aria-pressed=true]{background:#0f73e8;border-color:#0f73e8;color:white}
 .measurement-execution-overview{display:grid;gap:12px;padding:12px;border:1px solid #dce5ef;border-radius:14px;background:#f8fbff;min-width:0}
 .measurement-execution-overview>header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .measurement-execution-overview>header strong{font-size:1.1rem}
@@ -1231,3 +1231,19 @@
   position:sticky!important;bottom:0!important;flex:0 0 auto!important;z-index:10!important;margin-top:auto!important;background:#fff!important;
  }
 }
+
+/* Compact measurement navigation: actions stay accessible without a permanent footer. */
+.measurement-hub>.measurement-execution-tabs,.measurement-hub--execution-tab>.measurement-execution-tabs{position:sticky;top:0;z-index:12;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin:0;padding:5px 0 8px;background:var(--surface,#fff)}
+.measurement-execution-tabs>button{min-width:0;min-height:38px;padding:7px 12px;font-size:.85rem}
+.measurement-execution-tabs>.ui-action-menu{margin-left:auto;flex:none}
+.measurement-hub .measurement-hub__header-card{gap:8px!important}
+.measurement-hub .measurement-hub__header-title h3{margin:2px 0!important}
+@media(max-width:760px){
+ .measurement-hub{gap:9px!important}
+ .measurement-hub .measurement-hub__header-card{padding:9px!important}
+ .measurement-hub .measurement-hub__header-grid.measurement-hub__header-grid--compact{gap:7px!important}
+ .measurement-hub .measurement-hub__header-grid--compact input,.measurement-hub .measurement-hub__header-grid--compact select{height:38px!important;min-height:38px!important}
+ .measurement-hub .measurement-hub__summary .measurement-hub__financial>div{min-height:52px!important;padding:7px!important;gap:3px!important}
+}
+@media(max-width:350px){.measurement-execution-tabs>button{padding:7px 8px;font-size:.78rem}}
+@media print{.measurement-hub>.measurement-execution-tabs{display:none!important}}

@@ -99,3 +99,9 @@
  .production-modern__entry-amount{grid-column:1;grid-row:2;text-align:left}
  .production-modern__entry-toggle>svg{grid-column:2;grid-row:1}
 }
+
+/* Keep the primary creation action visible; secondary tools live in Mais. */
+.production-modern__actions{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.production-modern__actions .production-modern__launch{grid-column:auto;min-width:0}
+.production-modern__actions>.ui-action-menu .ui-action-menu__trigger{min-height:43px;padding:7px 12px}
+.production-modern__actions>.ui-action-menu .ui-action-menu__panel .ui-button{font-size:.9rem;min-height:40px;justify-content:flex-start;padding:8px 10px}
