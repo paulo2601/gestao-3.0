@@ -1,0 +1,2 @@
+/* Render the confirmation above the origin, service and unit overlays. */
+.measurement-removal-layer{position:fixed;inset:0;z-index:2000}
