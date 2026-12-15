@@ -1,3 +1,4 @@
+import { summarizeFinalizedFiscalMeasurements, type FiscalMeasurement, type FiscalRetention } from '../domain/fiscalMeasurements';
 import { compareServiceDescriptions } from '../domain/serviceOrdering';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 
@@ -112,4 +113,30 @@ export async function loadAddendumSheetLines(scope: Scope, addendumId: string): 
     quantityDelta: Number(row.quantity_delta ?? 0),
     unitPrice: Number(row.unit_price ?? 0),
   })).sort((a,b)=>compareServiceDescriptions(a.description,b.description));
+}
+
+/** Fiscal totals use the recorded measurement values and retention snapshots, not live contract prices or rates. */
+export async function loadFinalizedFiscalMeasurements(scope:Scope,contractId:string):Promise<Map<string,FiscalMeasurement>>{
+ const client=getSupabaseClient();
+ const summaries:{id:string;status:string;gross:number}[]=[];
+ const retentions:FiscalRetention[]=[];
+ const limit=500;
+ for(let from=0;;from+=limit){
+  const result=await client.from('measurement_financial_summary').select('measurement_id,status,gross_amount').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).eq('contract_id',contractId).in('status',['closed','approved']).order('measurement_id').range(from,from+limit-1).returns<{measurement_id:string;status:string;gross_amount:number|string}[]>();
+  if(result.error)throw result.error;
+  const rows=result.data??[];
+  summaries.push(...rows.map(row=>({id:row.measurement_id,status:row.status,gross:Number(row.gross_amount)})));
+  if(rows.length<limit)break;
+ }
+ for(let offset=0;offset<summaries.length;offset+=100){
+  const ids=summaries.slice(offset,offset+100).map(row=>row.id);
+  for(let from=0;;from+=limit){
+   const result=await client.from('measurement_retentions').select('measurement_id,retention_type,amount').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).in('measurement_id',ids).order('id').range(from,from+limit-1).returns<{measurement_id:string;retention_type:string;amount:number|string}[]>();
+   if(result.error)throw result.error;
+   const rows=result.data??[];
+   retentions.push(...rows.map(row=>({measurementId:row.measurement_id,type:row.retention_type,amount:Number(row.amount)})));
+   if(rows.length<limit)break;
+  }
+ }
+ return summarizeFinalizedFiscalMeasurements(summaries,retentions);
 }

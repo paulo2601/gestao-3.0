@@ -1,3 +1,4 @@
+import { isFinalizedMeasurement } from '../domain/fiscalMeasurements';
 import { compareServiceDescriptions } from '../domain/serviceOrdering';
 import { useEffect, useMemo, useState } from 'react';
 import type { EngineeringContractSummary } from '../domain/overview';
@@ -112,7 +113,7 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
   });
   const measurementFinancial=(measurementId:string)=>{const gross=measurementValue(measurementId);const inss=gross*retentionRates.inss/100;const iss=gross*retentionRates.iss/100;const rt=gross*retentionRates.rt/100;return {gross,inss,iss,rt,net:Math.max(0,gross-inss-iss-rt)};};
   useEffect(()=>{void loadContractRetentions(scope,contract.contractId).then(setRetentionRates).catch(()=>setRetentionRates({inss:0,iss:0,rt:0}));},[scope,contract.contractId]);
-  useEffect(()=>{void loadMeasurementParity(scope,contract.contractId).then(model=>{const prices=new Map<string,number>();for(const origin of model.origins)for(const service of origin.services)prices.set(`${service.targetKind}:${service.targetId}`,service.unitPrice);const values:Record<string,number>={};for(const line of model.lines){const key=`${line.targetKind}:${line.targetId}`;values[line.measurementId]=(values[line.measurementId]??0)+(line.exactGrossValue??line.measuredQuantity*(prices.get(key)??line.unitPriceSnapshot??0));}setParityMeasurementValues(values);}).catch(()=>setParityMeasurementValues({}));},[scope,contract.contractId,data?.measurementLines]);
+  useEffect(()=>{void loadMeasurementParity(scope,contract.contractId).then(model=>{const prices=new Map<string,number>();for(const origin of model.origins)for(const service of origin.services)prices.set(`${service.targetKind}:${service.targetId}`,service.unitPrice);const values:Record<string,number>={};for(const line of model.lines){const key=`${line.targetKind}:${line.targetId}`;values[line.measurementId]=(values[line.measurementId]??0)+(line.exactGrossValue??line.measuredQuantity*(isFinalizedMeasurement(line.measurementStatus)?line.unitPriceSnapshot:(prices.get(key)??line.unitPriceSnapshot??0)));}setParityMeasurementValues(values);}).catch(()=>setParityMeasurementValues({}));},[scope,contract.contractId,data?.measurementLines]);
 
   function open(kind:FormKind){if(kind==='measurementLine'){setGuidedMeasurementId('');setGuidedMeasurementOriginId('');setGuidedMeasurementOriginName('');setGuidedMeasurementDraft(null);setGuidedMeasurementOpen(true);return;}setFormKind(kind);}
   function openExistingMeasurement(measurementId:string){setGuidedMeasurementId(measurementId);setGuidedMeasurementOriginName('');setGuidedMeasurementOriginId('');setGuidedMeasurementDraft(null);setGuidedMeasurementOpen(true);}
@@ -228,8 +229,9 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
       const rows=measurements.filter(item=>(filter==='all'||item.status===filter)&&match(item.competence,item.status));
       body=<>{sheetHead(measurements.length,'Medições','Gestão de fechamento',measuredGrossIncludingDrafts)}<EngineeringMeasurementClosingPanel rows={rows} busy={operations.state.busy} financial={measurementFinancial} onOpen={openExistingMeasurement} onCloseOne={id=>operations.setMeasurementStatus(id,'close')} onApproveOne={id=>operations.setMeasurementStatus(id,'approve')} onReopen={setMeasurementReopenId} onBatch={(ids,action)=>operations.setMeasurementStatuses(ids,action)} onChanged={onChanged}/></>;
     } else if(section==='impostos'){
-      const rows=measurements.filter(item=>match(item.competence,item.status));
-      body=<EngineeringTaxPanel rows={rows} totalCount={measurements.length} financial={measurementFinancial} toolbar={toolbar('Lançar retenção','retention',{label:'Revisar medição',kind:'measurementStatus'})} onReview={()=>open('retention')}/>;
+      const finalized=measurements.filter(item=>isFinalizedMeasurement(item.status));
+      const rows=finalized.filter(item=>match(item.competence,item.status));
+      body=<EngineeringTaxPanel rows={rows} totalCount={finalized.length} scope={scope} contractId={contract.contractId} refreshKey={data} toolbar={toolbar('Lançar retenção','retention',{label:'Revisar medição',kind:'measurementStatus'})} onReview={()=>open('retention')}/>;
     } else if(section==='saldo-contrato'){
       body=<EngineeringContractBalanceReport scope={scope} contractId={contract.contractId} contractNumber={contract.contractNumber} workName={contract.workName}/>;
     } else {

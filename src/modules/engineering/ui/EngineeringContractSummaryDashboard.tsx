@@ -10,7 +10,7 @@ export function EngineeringContractSummaryDashboard({contract}:Props){
   return <div className="engineering-summary-dashboard engineering-summary-dashboard--approved">
     <div className="engineering-summary-dashboard__kpis">
       <article><span className="engineering-summary-dashboard__kpi-icon" aria-hidden="true"><FileText size={23}/></span><div><small>Contrato atualizado</small><strong>{currency.format(contract.updatedContractValue)}</strong><p>Valor vigente do contrato</p></div></article>
-      <article><span className="engineering-summary-dashboard__kpi-icon engineering-summary-dashboard__kpi-icon--positive" aria-hidden="true"><Layers3 size={23}/></span><div><small>Total medido</small><strong className="engineering-positive">{currency.format(contract.measuredNet)}</strong><p>{progress.toFixed(1)}% executado</p></div></article>
+      <article><span className="engineering-summary-dashboard__kpi-icon engineering-summary-dashboard__kpi-icon--positive" aria-hidden="true"><Layers3 size={23}/></span><div><small>Medido contratual</small><strong className="engineering-positive">{currency.format(contract.measuredNet)}</strong><p>{progress.toFixed(1)}% executado</p></div></article>
       <article><span className="engineering-summary-dashboard__kpi-icon engineering-summary-dashboard__kpi-icon--balance" aria-hidden="true"><PieChart size={23}/></span><div><small>Saldo a executar</small><strong className="engineering-danger">{currency.format(contract.grossBalance)}</strong><p>{remaining.toFixed(1)}% restante</p></div></article>
     </div>
     <div className="engineering-summary-dashboard__charts">

@@ -52,7 +52,7 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
   const [refreshToken,setRefreshToken]=useState(0);
   const [contractSearch,setContractSearch]=useState('');
   const [contractStatus,setContractStatus]=useState('all');
-  const [selectedContract,setSelectedContract]=useState<EngineeringContractSummary|null>(null);
+  const [selectedContractId,setSelectedContractId]=useState<string|null>(null);
   const [contractSection,setContractSection]=useState<ContractPageSection>('resumo');
   const [createOpen,setCreateOpen]=useState(false);
   const selectedCompany=initialCompanyId?companies.find(item=>item.id===initialCompanyId)??null:null;
@@ -64,6 +64,7 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
   if(overview.status!=='ready')return <EmptyState title="Engenharia indisponível" message="Não foi possível carregar os dados da Engenharia."/>;
 
   const data:EngineeringOverview=overview.data;
+  const selectedContract=data.contracts.find(item=>item.contractId===selectedContractId)??null;
   const refresh=()=>setRefreshToken(value=>value+1);
   const empty=<p className="ui-muted engineering-contract-empty">Nenhum contrato no filtro selecionado.</p>;
   const contractUpdatedTotal=data.contracts.reduce((sum,item)=>sum+item.updatedContractValue,0);
@@ -75,8 +76,8 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
   const filteredContracts=data.contracts.filter(item=>{const matchesStatus=contractStatus==='all'||item.status===contractStatus;const company=companies.find(c=>c.id===item.companyId);const haystack=`${item.workName} ${item.clientName??''} ${item.contractNumber} ${statusLabel(item.status)} ${company?companyLabel(company):''}`.toLocaleLowerCase('pt-BR');return matchesStatus&&(normalizedSearch.length===0||haystack.includes(normalizedSearch));});
   const maintenanceCompany=selectedContract?companies.find(item=>item.id===selectedContract.companyId)??null:null;
   const maintenanceScope=maintenanceCompany?{tenantId:maintenanceCompany.tenantId,companyId:maintenanceCompany.id}:null;
-  const openContract=(contract:EngineeringContractSummary)=>{setContractSection('resumo');setSelectedContract(contract);};
-  const closeContract=()=>{setSelectedContract(null);setContractSection('resumo');};
+  const openContract=(contract:EngineeringContractSummary)=>{setContractSection('resumo');setSelectedContractId(contract.contractId);};
+  const closeContract=()=>{setSelectedContractId(null);setContractSection('resumo');};
   const navigateContract=(section:ContractPageSection)=>{if(productionFocus)return;setContractSection(section);};
   const navigateLegacyContract=(section:EngineeringContractSection)=>navigateContract(section);
 
@@ -113,7 +114,7 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
     <NewEngineeringContractDialog open={createOpen} companies={companies} {...(selectedCompany ? { initialCompanyId: selectedCompany.id } : {})} onClose={()=>setCreateOpen(false)} onSaved={refresh}/>
     <Dialog open={selectedContract!==null} title={selectedContract?.workName??(productionFocus?'Produção':'Contrato')} description={selectedContract?`${selectedContract.clientName??'Cliente'} · ${selectedContract.contractNumber} · ${statusLabel(selectedContract.status)}`:undefined} onClose={closeContract} onBack={closeContract}>
       {selectedContract&&maintenanceScope&&<div className="engineering-contract-workspace engineering-parity-contract">
-        <div className="engineering-contract-workspace__summary"><span>Contratado <strong>{currency.format(selectedContract.updatedContractValue)}</strong></span><span>Medido <strong>{currency.format(selectedContract.measuredNet)}</strong></span><span>Saldo <strong>{currency.format(selectedContract.grossBalance)}</strong></span></div>
+        <div className="engineering-contract-workspace__summary engineering-contract-workspace__summary--four"><span>Contratado <strong>{currency.format(selectedContract.updatedContractValue)}</strong></span><span>Medido contratual <strong>{currency.format(selectedContract.measuredNet)}</strong></span><span>Saldo contratual <strong>{currency.format(selectedContract.grossBalance)}</strong></span><span>Medido bruto total <strong>{currency.format(selectedContract.measuredGross??data.measurements.filter(item=>item.contractId===selectedContract.contractId&&(item.status==='closed'||item.status==='approved')).reduce((sum,item)=>sum+item.grossAmount,0))}</strong></span></div>
         {!productionFocus&&<nav className="engineering-contract-workspace__nav engineering-parity-primary-nav" aria-label="Áreas do contrato">
           {primarySections.map(section=><Button key={section.id} size="sm" variant="secondary" className={contractSection===section.id?'is-active':''} onClick={()=>navigateContract(section.id)}><span className="engineering-contract-workspace__nav-icon" aria-hidden="true"><section.icon size={17} strokeWidth={1.9}/></span>{section.label}</Button>)}
         </nav>}

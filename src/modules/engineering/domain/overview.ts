@@ -7,7 +7,10 @@ export interface EngineeringContractSummary {
   clientName: string | null;
   status: string;
   updatedContractValue: number;
+  /** Contract-only measured gross (legacy field name). */
   measuredNet: number;
+  /** Gross of finalized measurements, including non-contract services. */
+  measuredGross?: number;
   grossBalance: number;
   measuredPercent: number;
 }

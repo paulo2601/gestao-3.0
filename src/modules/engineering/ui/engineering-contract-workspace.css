@@ -103,3 +103,9 @@
 .engineering-contract-balance-report__filter>label{margin:0}
 .engineering-contract-balance-report__print{flex:0 0 auto;min-width:210px;white-space:nowrap}
 @media(max-width:640px){.engineering-contract-balance-report__toolbar{align-items:stretch}.engineering-contract-balance-report__filter{flex:1 1 auto;min-width:0;max-width:none}.engineering-contract-balance-report__print{min-width:max-content}}
+
+/* Contract totals: separate gross invoiced value from contractual progress. */
+.engineering-contract-workspace .engineering-contract-workspace__summary--four{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+.engineering-contract-workspace__summary--four>span{min-width:0}
+.engineering-contract-workspace__summary--four>span>strong{white-space:normal;overflow-wrap:anywhere;font-size:clamp(.85rem,1.7vw,1.12rem)}
+@media(max-width:760px){.engineering-contract-workspace .engineering-contract-workspace__summary--four{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 12px!important;padding:8px 11px!important}}
