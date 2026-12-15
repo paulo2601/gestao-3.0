@@ -1,5 +1,6 @@
 import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { Dialog } from '../../../shared/ui/Dialog';
+import {physicalProgress,type ExternalServiceExecution} from '../domain/externalServiceExecution';
 import { loadExternalServiceExecution, loadMeasurementGoalPhysicalQuantities } from '../infrastructure/MeasurementGoalPhysicalRepository';
 import { useEffect, useMemo, useState } from 'react';
 import type { MeasurementParityModel } from '../infrastructure/LegacyMeasurementParityRepository';
@@ -19,7 +20,8 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  const [historyReady,setHistoryReady]=useState(false);
  const [historyRevision,setHistoryRevision]=useState(0);const screenRevision=useScreenRefreshRevision();
  const [physical,setPhysical]=useState<Map<string,{quantity:number;unit:string}>>(new Map());
- const [external,setExternal]=useState<Map<string,{ratio:number;value:number}>>(new Map());
+ const [external,setExternal]=useState<Map<string,ExternalServiceExecution>>(new Map());
+ const [externalReady,setExternalReady]=useState(false);
  const [selected,setSelected]=useState<string|null>(null);
  const [selectedReferences,setSelectedReferences]=useState<string[]>([]);
  const [editing,setEditing]=useState<string|null>(null);
@@ -41,8 +43,9 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  .catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao carregar execução')})
  .finally(()=>{if(live)setLoading(false)});
  return()=>{live=false};},[scope,ids,screenRevision]);
- useEffect(()=>{let live=true;const addendumIds=[...new Set(model.origins.flatMap(origin=>origin.services.filter(item=>item.targetKind==='addendum').map(item=>item.targetId)))];void loadExternalServiceExecution(model,addendumIds,measurement?.competence,measurement?.measurementNumber).then(next=>{if(live)setExternal(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao sincronizar infraestrutura externa')});return()=>{live=false}},[model,items,measurement?.competence,measurement?.measurementNumber,screenRevision]);
+ useEffect(()=>{let live=true;setExternalReady(false);const addendumIds=[...new Set(model.origins.flatMap(origin=>origin.services.filter(item=>item.targetKind==='addendum').map(item=>item.targetId)))];void loadExternalServiceExecution(model,addendumIds,measurement?.competence,measurement?.measurementNumber).then(next=>{if(live){setExternal(next);setExternalReady(true);}}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao sincronizar infraestrutura externa')});return()=>{live=false}},[model,items,measurement?.competence,measurement?.measurementNumber,screenRevision]);
  useEffect(()=>{let live=true;void loadMeasurementGoalPhysicalQuantities(model).then(next=>{if(live)setPhysical(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao consultar metragens físicas')});return()=>{live=false}},[model,screenRevision]);
+ const accumulatedByTarget=useMemo(()=>{const sums=new Map<string,number>();const lineById=new Map(model.lines.map(line=>[line.id,line] as const));for(const entry of historicalEntries){const line=lineById.get(entry.measurementLineId);if(!line||!['draft','closed','approved'].includes(line.measurementStatus))continue;const key=line.targetKind+':'+line.targetId;sums.set(key,(sums.get(key)??0)+entry.executedQuantity);}return sums;},[model.lines,historicalEntries]);
  const doneByLine=useMemo(()=>{const sums=new Map<string,number>();for(const entry of entries)sums.set(entry.measurementLineId,(sums.get(entry.measurementLineId)??0)+entry.executedQuantity);return sums},[entries]);
  // O Controle de Serviços é filtrado pela competência da medição aberta.
  const effectiveDone=(item:typeof items[number])=>external.has(item.targetId)?external.get(item.targetId)!.ratio:(doneByLine.get(item.measurementLineId)??0);
@@ -65,13 +68,13 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
   }
   for(const entry of historicalEntries){
    const line=lineById.get(entry.measurementLineId);
-   if(!line)continue;
+   if(!line||!['draft','closed','approved'].includes(line.measurementStatus))continue;
    const key=line.targetKind+':'+line.targetId;
    // Serviços vinculados ao Controle de Serviços são apurados exclusivamente por ele.
    if(line.targetKind==='addendum'&&external.has(line.targetId))continue;
    executedPhysical.set(key,(executedPhysical.get(key)??0)+entry.executedQuantity*(line.unitPriceSnapshot||prices.get(key)||0));
   }
-  for(const [targetId,physical] of external)executedPhysical.set('addendum:'+targetId,physical.value);
+  for(const [targetId,physical] of external)executedPhysical.set('addendum:'+targetId,physical.accumulatedValue);
   const result=new Map<string,number>();
   for(const key of new Set([...billed.keys(),...executedPhysical.keys()]))
    result.set(key,Math.round(((executedPhysical.get(key)??0)-(billed.get(key)??0))*100)/100);
@@ -81,7 +84,9 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  const projected=items.reduce((sum,item)=>sum+item.plannedValue,0);
  const executed=items.reduce((sum,item)=>sum+financialExecuted(item),0);
  const filtered=items.filter(item=>{
-  const done=effectiveDone(item);
+  const linked=item.targetKind==='addendum'?external.get(item.targetId)?.physical:undefined;
+  const stage=contractStages.get(item.targetKind+':'+item.targetId);
+  const done=linked&&linked.quantity>0&&stage?linked.monthQuantity/linked.quantity*stage.contractedQuantity:effectiveDone(item);
   if(statusFilter==='pending'&&done>=item.plannedQuantity)return false;
   if(statusFilter==='done'&&done<item.plannedQuantity)return false;
   const query=search.trim().toLocaleLowerCase('pt-BR');
@@ -159,7 +164,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    <div><small>Pendente</small><strong>{money.format(Math.max(0,projected-executed))}</strong></div>
    <div><small>Conclusão</small><strong>{projected>0?(executed/projected*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%</strong><progress className="ex-card-progress" max={100} value={projected>0?Math.min(100,executed/projected*100):0}/></div>
   </div>
-  <p role="status"><strong>Saldo de execução acumulado (todas as medições): {historyReady?money.format(signedTotal):'Carregando histórico…'}</strong><small>Execução física menos valor financeiramente medido. Negativo: medido acima do executado; positivo: executado ainda não medido. Não altera o saldo financeiro do contrato.</small></p>
+  <p role="status"><strong>Saldo de execução acumulado (todas as medições): {historyReady&&externalReady?money.format(signedTotal):'Carregando histórico…'}</strong><small>Execução física menos valor financeiramente medido. Negativo: medido acima do executado; positivo: executado ainda não medido. Não altera o saldo financeiro do contrato.</small></p>
   <div className="measurement-execution-overview__filters">
    <label>Buscar serviço ou apartamento<input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Ex.: 1102 ou esgoto"/></label>
    <label>Situação<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as 'all'|'pending'|'done')}><option value="all">Todos</option><option value="pending">Pendentes</option><option value="done">Concluídos</option></select></label>
@@ -173,41 +178,48 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    const pendingValue=value-executedValue;
    const signedGroupBalance=[...new Set(group.lines.map(line=>line.targetKind+':'+line.targetId))].reduce((sum,key)=>sum+(signedByTarget.get(key)??0),0);
    const stage=group.lines[0] ? contractStages.get(group.lines[0].targetKind+':'+group.lines[0].targetId) : undefined;
-   const physicalStage=group.lines[0]?.targetKind==='addendum'?physical.get(group.lines[0].targetId):undefined;
+   const linkedPhysical=group.lines[0]?.targetKind==='addendum'?external.get(group.lines[0].targetId)?.physical:undefined;
+   const physicalStage=linkedPhysical??(group.lines[0]?.targetKind==='addendum'?physical.get(group.lines[0].targetId):undefined);
    const physicalTotal=physicalStage?.quantity && physicalStage.quantity>0 ? physicalStage.quantity : (stage?.contractedQuantity??0);
    const unitRaw=(physicalStage?.unit || group.lines[0]?.unit || '').trim();
    const unitKind=group.lines[0]?.unitKind;
    const isPercentOnly=showPercent(group.lines) && !physicalStage;
    const physicalUnit=isPercentOnly?'%':unitKind==='apartamento'?'aptos':unitKind==='hall'?'halls':unitRaw||'un';
    const contractValueForPhysical=groupContractValue(group.lines);
-   const physicalPlanned=contractValueForPhysical>0?physicalTotal*Math.max(0,value/contractValueForPhysical):0;
-   const physicalDone=contractValueForPhysical>0?physicalTotal*Math.max(0,executedValue/contractValueForPhysical):0;
-   const physicalPending=Math.max(0,physicalPlanned-physicalDone);
-   const physicalContractPending=Math.max(0,physicalTotal-physicalDone);
+   const quantityBase=stage?.contractedQuantity??0;
+   const physicalPlanned=quantityBase>0?physicalTotal*Math.max(0,planned/quantityBase):0;
+   const targetKey=group.lines[0]!.targetKind+':'+group.lines[0]!.targetId;
+   const directMonth=group.lines.reduce((sum,line)=>sum+(doneByLine.get(line.measurementLineId)??0),0);
+   const directAccumulated=accumulatedByTarget.get(targetKey)??0;
+   const physicalDone=linkedPhysical?linkedPhysical.monthQuantity:quantityBase>0?physicalTotal*Math.max(0,directMonth/quantityBase):0;
+   const physicalAccumulated=linkedPhysical?linkedPhysical.accumulatedQuantity:quantityBase>0?physicalTotal*Math.max(0,directAccumulated/quantityBase):0;
+   const {remainingGoal:physicalPending,remainingContract:physicalContractPending,goalPercent,contractPercent}=physicalProgress(physicalTotal,physicalPlanned,physicalDone,physicalAccumulated);
+   const physicalReady=externalReady&&historyReady;
+   const groupComplete=linkedPhysical?physicalPending<=0.0000001:done>=planned;
    const indivisible=unitKind==='apartamento'||unitKind==='hall'||/^(un|unidade|unidades|peça|peças|ponto|pontos|apto|aptos)$/i.test(physicalUnit);
    const physicalFormat=(amount:number)=> (indivisible?Math.ceil(Math.max(0,amount)-0.0000001):amount).toLocaleString('pt-BR',{maximumFractionDigits:2})+' '+physicalUnit;
-   const progress=value>0?Math.max(0,executedValue/value*100):0;
-   const contractTotal=groupContractValue(group.lines);
-   const contractProgress=contractTotal>0?executedValue/contractTotal*100:0;
-   return <button type="button" key={group.key} className={`measurement-execution-overview__service ${done>=planned?'is-done':'is-pending'}`} onClick={()=>{setSelected(group.key);setSelectedReferences([]);setEditing(null);setEntryMode('quantity');setQuantity('1');setError(null);setNotice(null)}} disabled={saving}>
+   const progress=physicalTotal>0?goalPercent:value>0?Math.max(0,executedValue/value*100):0;
+   const contractProgress=physicalTotal>0?contractPercent:contractValueForPhysical>0?executedValue/contractValueForPhysical*100:0;
+   return <button type="button" key={group.key} className={`measurement-execution-overview__service ${groupComplete?'is-done':'is-pending'}`} onClick={()=>{setSelected(group.key);setSelectedReferences([]);setEditing(null);setEntryMode('quantity');setQuantity('1');setError(null);setNotice(null)}} disabled={saving}>
     <small>{group.lines[0]?.originName} · {group.lines[0]?.unitKind==='hall'?'Halls / área comum':group.lines[0]?.unitKind==='apartamento'?'Apartamentos':'Unidades'}</small>
     <strong>{group.lines[0]?.description}</strong>
-    <small>Saldo acumulado de execução (histórico): {historyReady?money.format(signedGroupBalance):'Carregando…'}</small>
+    <small>Saldo acumulado de execução (histórico): {historyReady&&externalReady?money.format(signedGroupBalance):'Carregando…'}</small>
     <span className="ex-card-metrics">
-     <span><small>Projetado</small><strong>{formatCardQuantity(planned,showPercent(group.lines))}</strong><small>{money.format(value)}</small></span>
-     <span className="ex-card-done"><small>Executado</small><strong>{formatCardQuantity(done,showPercent(group.lines))}</strong><small>{money.format(executedValue)}</small></span>
-     <span className="ex-card-pending"><small>Pendente</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
+     <span><small>{linkedPhysical?'Projetado financeiro':'Projetado'}</small><strong>{formatCardQuantity(planned,showPercent(group.lines))}</strong><small>{money.format(value)}</small></span>
+     <span className="ex-card-done"><small>{linkedPhysical?'Executado financeiro':'Executado'}</small><strong>{formatCardQuantity(done,showPercent(group.lines))}</strong><small>{money.format(executedValue)}</small></span>
+     <span className="ex-card-pending"><small>{linkedPhysical?'Pendente financeiro':'Pendente'}</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
     </span>
     {physicalTotal>0&&<span className="ex-card-physical">
       <span><small>Contrato total</small><strong className="ex-physical-value">{physicalFormat(physicalTotal)}</strong></span>
       <span><small>Meta projetada</small><strong className="ex-physical-value">{physicalFormat(physicalPlanned)}</strong></span>
-      <span><small>Executado</small><strong className="ex-physical-value ex-physical-value--done">{physicalFormat(physicalDone)}</strong></span>
-      <span><small>Faltam para a meta</small><strong className="ex-physical-value ex-physical-value--pending">{physicalFormat(physicalPending)}</strong></span>
-      <span className="ex-physical-full"><small>Saldo físico do contrato</small><strong className="ex-physical-value">{physicalFormat(physicalContractPending)}</strong></span>
+      <span><small>Executado no mês</small><strong className="ex-physical-value ex-physical-value--done">{externalReady?physicalFormat(physicalDone):'Carregando…'}</strong></span>
+      <span><small>Faltam para a meta</small><strong className="ex-physical-value ex-physical-value--pending">{externalReady?physicalFormat(physicalPending):'—'}</strong></span>
+      <span><small>Executado acumulado</small><strong className="ex-physical-value ex-physical-value--done">{physicalReady?physicalFormat(physicalAccumulated):'—'}</strong></span>
+      <span><small>Saldo físico do contrato</small><strong className="ex-physical-value">{physicalReady?physicalFormat(physicalContractPending):'—'}</strong></span>
     </span>}
     <progress className="ex-card-progress" max={100} value={Math.min(100,progress)}/>
-    <small>{progress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do projetado · {contractProgress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do contrato</small>
-    <span>{done>=planned?'Concluído · Consultar':group.lines.length===1&&group.lines[0]?.targetKind==='manual'?'Registrar quantidade ›':'Selecionar unidades ›'}</span>
+    <small>{externalReady?`${progress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do projetado`:'—'} · {physicalReady?`${contractProgress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do contrato${physicalTotal>0?' (acumulado)':''}`:'—'}</small>
+    <span>{groupComplete?'Concluído · Consultar':group.lines.length===1&&group.lines[0]?.targetKind==='manual'?'Registrar quantidade ›':'Selecionar unidades ›'}</span>
    </button>})}</div>}
   <Dialog open={Boolean(current)} title={editing?"Editar execução":"Registrar execução"} description={current?`${current.originName} · ${current.description} · Medição ${measurement?.measurementNumber??"—"}`:undefined} onClose={()=>{if(!saving){setSelected(null);setEditing(null)}}}>
   {current&&<div className="measurement-execution-overview__entry" role="group" aria-label="Registrar execução">
