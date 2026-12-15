@@ -1,3 +1,4 @@
+import { summarizePersonalSettlement } from '../domain/settlementSummary';
 import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
@@ -34,7 +35,7 @@ export function PersonalSettlementsPage({companies,readOnlyOwnerId}:Props){
   const accountOptions=[{value:'',label:'Sem movimentar conta'},...accounts.map(account=>({value:account.id,label:`${account.name}${account.bankInstitution?` · ${account.bankInstitution}`:''} · ${currency.format(account.currentBalance)}`}))];
   const movementAccountOptions=[{value:'',label:'Selecione uma opção'},{value:'no-bank',label:'Sem movimentação bancária (compensação)'},...accounts.map(account=>({value:account.id,label:`${account.name}${account.bankInstitution?` · ${account.bankInstitution}`:''} · ${currency.format(account.currentBalance)}`}))];
   const rowItems=(id:string)=>items.filter(item=>item.settlementId===id);const rowMovements=(id:string)=>movements.filter(move=>move.settlementId===id);
-  const summary=(row:PersonalSettlement)=>{const total=rowItems(row.id).reduce((sum,item)=>sum+item.amount,0);const paid=rowMovements(row.id).reduce((sum,move)=>sum+move.amount,0);const balance=Math.max(0,total-paid);return{total,paid,balance,status:balance<=0&&total>0?'settled':paid>0?'partial':'open'} as const;};
+  const summary=(row:PersonalSettlement)=>summarizePersonalSettlement(rowItems(row.id),rowMovements(row.id),row.status);
   const totals=settlements.reduce((acc,row)=>{const balance=summary(row).balance;if(row.direction==='i_owe')acc.owe+=balance;else acc.receive+=balance;return acc;},{owe:0,receive:0});
   const visibleSettlements=settlements.filter(row=>(summary(row).status==='settled')===(view==='settled'));
   const selected=detailId?settlements.find(row=>row.id===detailId)??null:null;
