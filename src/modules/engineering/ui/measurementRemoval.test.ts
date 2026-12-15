@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import source from './GuidedMeasurementFlow.tsx?raw';
 import dialog from './MeasurementRemovalDialog.tsx?raw';
-import css from './measurement-removal.css?raw';
+import {readFileSync} from 'node:fs';
+const css=readFileSync(new URL('./measurement-removal.css',import.meta.url),'utf8');
 describe('measurement full deselection',()=>{
  it('asks for confirmation before entering the saving state, without an unresolved promise',()=>{
   const start=source.indexOf('async function confirmSelection(');
