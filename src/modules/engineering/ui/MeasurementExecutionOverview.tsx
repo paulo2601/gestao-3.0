@@ -178,9 +178,11 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    const pendingValue=value-executedValue;
    const signedGroupBalance=[...new Set(group.lines.map(line=>line.targetKind+':'+line.targetId))].reduce((sum,key)=>sum+(signedByTarget.get(key)??0),0);
    const stage=group.lines[0] ? contractStages.get(group.lines[0].targetKind+':'+group.lines[0].targetId) : undefined;
-   const linkedPhysical=group.lines[0]?.targetKind==='addendum'?external.get(group.lines[0].targetId)?.physical:undefined;
-   const physicalStage=linkedPhysical??(group.lines[0]?.targetKind==='addendum'?physical.get(group.lines[0].targetId):undefined);
-   const physicalTotal=physicalStage?.quantity && physicalStage.quantity>0 ? physicalStage.quantity : (stage?.contractedQuantity??0);
+   const linkedExecution=group.lines[0]?.targetKind==='addendum'?external.get(group.lines[0].targetId):undefined;
+   const linkedPhysical=linkedExecution?.physical;
+   const physicalStage=linkedPhysical??(!linkedExecution&&group.lines[0]?.targetKind==='addendum'?physical.get(group.lines[0].targetId):undefined);
+   // No single physical total exists for a linked group with mixed units or only financial reserves.
+   const physicalTotal=linkedExecution&&!linkedPhysical?0:physicalStage?.quantity&&physicalStage.quantity>0?physicalStage.quantity:(stage?.contractedQuantity??0);
    const unitRaw=(physicalStage?.unit || group.lines[0]?.unit || '').trim();
    const unitKind=group.lines[0]?.unitKind;
    const isPercentOnly=showPercent(group.lines) && !physicalStage;
@@ -194,12 +196,12 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    const physicalDone=linkedPhysical?linkedPhysical.monthQuantity:quantityBase>0?physicalTotal*Math.max(0,directMonth/quantityBase):0;
    const physicalAccumulated=linkedPhysical?linkedPhysical.accumulatedQuantity:quantityBase>0?physicalTotal*Math.max(0,directAccumulated/quantityBase):0;
    const {remainingGoal:physicalPending,remainingContract:physicalContractPending,goalPercent,contractPercent}=physicalProgress(physicalTotal,physicalPlanned,physicalDone,physicalAccumulated);
-   const physicalReady=externalReady&&historyReady;
+   const physicalReady=externalReady&&(Boolean(linkedPhysical)||historyReady);
    const groupComplete=linkedPhysical?physicalPending<=0.0000001:done>=planned;
    const indivisible=unitKind==='apartamento'||unitKind==='hall'||/^(un|unidade|unidades|peça|peças|ponto|pontos|apto|aptos)$/i.test(physicalUnit);
-   const physicalFormat=(amount:number)=> (indivisible?Math.ceil(Math.max(0,amount)-0.0000001):amount).toLocaleString('pt-BR',{maximumFractionDigits:2})+' '+physicalUnit;
+   const physicalFormat=(amount:number)=> (isPercentOnly&&physicalTotal>0?amount/physicalTotal*100:indivisible?Math.ceil(Math.max(0,amount)-0.0000001):amount).toLocaleString('pt-BR',{maximumFractionDigits:2})+(isPercentOnly?'%':' '+physicalUnit);
    const progress=physicalTotal>0?goalPercent:value>0?Math.max(0,executedValue/value*100):0;
-   const contractProgress=physicalTotal>0?contractPercent:contractValueForPhysical>0?executedValue/contractValueForPhysical*100:0;
+   const contractProgress=physicalTotal>0?contractPercent:contractValueForPhysical>0?(linkedExecution?.accumulatedValue??executedValue)/contractValueForPhysical*100:0;
    return <button type="button" key={group.key} className={`measurement-execution-overview__service ${groupComplete?'is-done':'is-pending'}`} onClick={()=>{setSelected(group.key);setSelectedReferences([]);setEditing(null);setEntryMode('quantity');setQuantity('1');setError(null);setNotice(null)}} disabled={saving}>
     <small>{group.lines[0]?.originName} · {group.lines[0]?.unitKind==='hall'?'Halls / área comum':group.lines[0]?.unitKind==='apartamento'?'Apartamentos':'Unidades'}</small>
     <strong>{group.lines[0]?.description}</strong>
@@ -209,6 +211,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
      <span className="ex-card-done"><small>{linkedPhysical?'Executado financeiro':'Executado'}</small><strong>{formatCardQuantity(done,showPercent(group.lines))}</strong><small>{money.format(executedValue)}</small></span>
      <span className="ex-card-pending"><small>{linkedPhysical?'Pendente financeiro':'Pendente'}</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
     </span>
+    {linkedExecution&&!linkedPhysical&&<small>Sem uma unidade física única; valores financeiros apresentados separadamente.</small>}
     {physicalTotal>0&&<span className="ex-card-physical">
       <span><small>Contrato total</small><strong className="ex-physical-value">{physicalFormat(physicalTotal)}</strong></span>
       <span><small>Meta projetada</small><strong className="ex-physical-value">{physicalFormat(physicalPlanned)}</strong></span>
@@ -218,7 +221,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
       <span><small>Saldo físico do contrato</small><strong className="ex-physical-value">{physicalReady?physicalFormat(physicalContractPending):'—'}</strong></span>
     </span>}
     <progress className="ex-card-progress" max={100} value={Math.min(100,progress)}/>
-    <small>{externalReady?`${progress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do projetado`:'—'} · {physicalReady?`${contractProgress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do contrato${physicalTotal>0?' (acumulado)':''}`:'—'}</small>
+    <small>{externalReady?`${progress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do projetado`:'—'} · {physicalReady?`${contractProgress.toLocaleString('pt-BR',{maximumFractionDigits:1})}% do contrato${physicalTotal>0||linkedExecution?' (acumulado)':''}`:'—'}</small>
     <span>{groupComplete?'Concluído · Consultar':group.lines.length===1&&group.lines[0]?.targetKind==='manual'?'Registrar quantidade ›':'Selecionar unidades ›'}</span>
    </button>})}</div>}
   <Dialog open={Boolean(current)} title={editing?"Editar execução":"Registrar execução"} description={current?`${current.originName} · ${current.description} · Medição ${measurement?.measurementNumber??"—"}`:undefined} onClose={()=>{if(!saving){setSelected(null);setEditing(null)}}}>
