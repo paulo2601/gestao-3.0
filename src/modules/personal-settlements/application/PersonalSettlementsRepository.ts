@@ -7,7 +7,7 @@ import type {
 } from '../domain/personalSettlements';
 
 export interface PersonalSettlementsRepository {
-  load(scope: PersonalSettlementScope): Promise<PersonalSettlementsSnapshot>;
+  load(scope: PersonalSettlementScope, readOnlyOwnerId?:string): Promise<PersonalSettlementsSnapshot>;
   create(input: NewPersonalSettlement): Promise<string>;
   addItem(input: PersonalSettlementItemInput): Promise<string>;
   updateItem(itemId: string, input: Omit<PersonalSettlementItemInput, 'settlementId'>): Promise<void>;
