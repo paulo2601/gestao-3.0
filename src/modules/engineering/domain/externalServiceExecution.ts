@@ -1,7 +1,7 @@
 /** Physical quantities are independent of money and financial reserves. */
 export interface ExternalPhysicalExecution {quantity:number;unit:string;monthQuantity:number;accumulatedQuantity:number}
 export interface ExternalServiceExecution {ratio:number;value:number;accumulatedValue:number;physical:ExternalPhysicalExecution|null}
-export interface ExternalExecutionItem {id:string;unit:string;category:string|null;contractedQuantity:number;contractedAmount:number;unitPrice:number;legacyPrice?:number;opening?:{paid:number;meters:number}}
+export interface ExternalExecutionItem {id:string;unit:string;category:string|null;contractedQuantity:number;contractedAmount:number;unitPrice:number;legacyPrice?:number|undefined;opening?:{paid:number;meters:number}|undefined}
 export interface ExternalExecutionEntry {itemId:string;date:string;quantity:number}
 export interface ExternalExecutionLink {targetId:string;itemId:string}
 
