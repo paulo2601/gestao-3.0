@@ -54,7 +54,8 @@ export function EngineeringServiceControl({contracts,companies}:Props){
    let available=cents(group.balance);
    const items=control.items.filter(item=>group.itemIds.includes(item.id));
    for(const item of items.filter(item=>item.category==='Reserva')){
-    const executed=control.entries.filter(e=>e.itemId===item.id).reduce((sum,e)=>sum+e.executedQuantity,0);
+    const last=group.closures.map(c=>c.month.slice(0,7)).sort().pop();
+    const executed=control.entries.filter(e=>e.itemId===item.id&&last!==undefined&&e.executionDate.slice(0,7)<=last).reduce((sum,e)=>sum+e.executedQuantity,0);
     const pending=cents(Math.max(0,item.contractedValue-executed*item.unitPrice));
     const allocated=Math.min(available,pending);result.set(item.id,allocated/100);available-=allocated;
    }
