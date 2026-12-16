@@ -6,7 +6,9 @@ import { getEngineeringOperationsRepository } from '../infrastructure/createEngi
 interface State { busy:boolean; data:EngineeringOperationalSnapshot|null; errorMessage:string|null; successMessage:string|null; }
 function messageFrom(error: unknown): string { return error instanceof Error && error.message ? error.message : 'Não foi possível concluir a operação de Engenharia.'; }
 
-export function useEngineeringOperations(scope: EngineeringScope) {
+export function useEngineeringOperations(inputScope: EngineeringScope) {
+  const {tenantId,companyId}=inputScope;
+  const scope=useMemo(()=>({tenantId,companyId}),[tenantId,companyId]);
   const repository = useMemo(() => getEngineeringOperationsRepository(), []);
   const [state, setState] = useState<State>({ busy:false, data:null, errorMessage:null, successMessage:null });
   const reload = useCallback(async () => {

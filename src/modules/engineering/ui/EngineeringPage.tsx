@@ -59,6 +59,9 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
   const engineeringCompanies=companies.filter(item=>companyLabel(item)!=='Pessoal');
   const scopes=useMemo(()=>{const sourceCompanies=selectedCompany?[selectedCompany]:companies;return sourceCompanies.map(item=>({tenantId:item.tenantId,companyId:item.id}));},[selectedCompany,companies]);
   const overview=useEngineeringOverview(scopes,refreshToken);
+  const maintenanceCompany=companies.find(item=>item.id===overview.data?.contracts.find(contract=>contract.contractId===selectedContractId)?.companyId)??null;
+  const maintenanceTenantId=maintenanceCompany?.tenantId,maintenanceCompanyId=maintenanceCompany?.id;
+  const maintenanceScope=useMemo(()=>maintenanceTenantId&&maintenanceCompanyId?{tenantId:maintenanceTenantId,companyId:maintenanceCompanyId}:null,[maintenanceTenantId,maintenanceCompanyId]);
   if(overview.status==='idle'||overview.status==='loading')return <LoadingState label="Carregando Engenharia…"/>;
   if(overview.status==='error')return <EmptyState title="Engenharia indisponível" message={overview.errorMessage}/>;
   if(overview.status!=='ready')return <EmptyState title="Engenharia indisponível" message="Não foi possível carregar os dados da Engenharia."/>;
@@ -74,8 +77,6 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
   const contractStatuses=Array.from(new Set(data.contracts.map(item=>item.status))).sort();
   const normalizedSearch=contractSearch.trim().toLocaleLowerCase('pt-BR');
   const filteredContracts=data.contracts.filter(item=>{const matchesStatus=contractStatus==='all'||item.status===contractStatus;const company=companies.find(c=>c.id===item.companyId);const haystack=`${item.workName} ${item.clientName??''} ${item.contractNumber} ${statusLabel(item.status)} ${company?companyLabel(company):''}`.toLocaleLowerCase('pt-BR');return matchesStatus&&(normalizedSearch.length===0||haystack.includes(normalizedSearch));});
-  const maintenanceCompany=selectedContract?companies.find(item=>item.id===selectedContract.companyId)??null:null;
-  const maintenanceScope=maintenanceCompany?{tenantId:maintenanceCompany.tenantId,companyId:maintenanceCompany.id}:null;
   const openContract=(contract:EngineeringContractSummary)=>{setContractSection('resumo');setSelectedContractId(contract.contractId);};
   const closeContract=()=>{setSelectedContractId(null);setContractSection('resumo');};
   const navigateContract=(section:ContractPageSection)=>{if(productionFocus)return;setContractSection(section);};

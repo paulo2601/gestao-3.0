@@ -29,13 +29,14 @@ export function deriveExecutionProjection(
   if (!measurementId || !model.measurements.some(item => item.id === measurementId)) return [];
   const services = model.origins.flatMap(origin => [...origin.services].sort(compareServiceStages));
   const rank=new Map(services.map((service,index)=>[`${service.targetKind}:${service.targetId}`,index]));
+  const serviceByKey=new Map(services.map(service=>[`${service.targetKind}:${service.targetId}`,service]));
+  const originByKey=new Map(model.origins.flatMap(origin=>origin.services.map(service=>[`${service.targetKind}:${service.targetId}`,origin] as const)));
   return model.lines
     .filter(line => line.measurementId === measurementId && line.measuredQuantity > 0)
     .map((line): ExecutionProjectionItem => {
-      const service = services.find(item =>
-        item.targetKind === line.targetKind && item.targetId === line.targetId
-      );
-      const origin = model.origins.find(origin => origin.services.some(item => item.targetKind === line.targetKind && item.targetId === line.targetId));
+      const key=`${line.targetKind}:${line.targetId}`;
+      const service=serviceByKey.get(key);
+      const origin=originByKey.get(key);
       const description = line.manualDescription ?? service?.description ?? 'Serviço da medição';
       const unitKind: ExecutionProjectionItem['unitKind'] = /hall|escadaria|área comum/i.test(description) ? 'hall' : /^\d{3,4}$/.test(line.reference ?? '') ? 'apartamento' : 'unidade';
       const quantity = line.measuredQuantity;

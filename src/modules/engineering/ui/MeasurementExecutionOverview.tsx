@@ -1,11 +1,12 @@
 import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import { Dialog } from '../../../shared/ui/Dialog';
+import { Button } from '../../../shared/ui/Button';
 import {physicalProgress,type ExternalServiceExecution} from '../domain/externalServiceExecution';
 import { loadExternalServiceExecution, loadMeasurementGoalPhysicalQuantities } from '../infrastructure/MeasurementGoalPhysicalRepository';
 import { useEffect, useMemo, useState } from 'react';
 import type { MeasurementParityModel } from '../infrastructure/LegacyMeasurementParityRepository';
 import { chooseActiveExecutionMeasurement, deriveExecutionProjection } from '../domain/measurementExecutionProjection';
-import { loadLineExecutions, loadCompleteHistory, saveLineExecution, updateLineExecution, deleteLineExecution, type LineExecution } from '../infrastructure/MeasurementLineExecutionRepository';
+import { loadLineExecutions, loadMeasurementExecutionHistory, saveLineExecution, updateLineExecution, deleteLineExecution, type LineExecution } from '../infrastructure/MeasurementLineExecutionRepository';
 const money = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 interface Props {model:MeasurementParityModel;measurementId?:string;scope:{tenantId:string;companyId:string}}
 const formatMoneyInput=(raw:string)=>{const digits=raw.replace(/\D/g,'');return digits?money.format(Number(digits)/100):''};
@@ -36,14 +37,20 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  const [search,setSearch]=useState('');
  const [statusFilter,setStatusFilter]=useState<'all'|'pending'|'done'>('all');
  const ids=useMemo(()=>items.map(item=>item.measurementLineId),[items]);
- const allLineIds=useMemo(()=>model.lines.map(line=>line.id),[model.lines]);
- useEffect(()=>{let live=true;setHistoryReady(false);void loadCompleteHistory(scope,allLineIds).then(rows=>{if(live){setHistoricalEntries(rows);setHistoryReady(true)}}).catch(cause=>{if(live){setHistoryReady(false);setError(cause instanceof Error?cause.message:'Falha ao carregar histórico acumulado')}});return()=>{live=false}},[scope,allLineIds,historyRevision,screenRevision]);
- useEffect(()=>{let live=true;setLoading(true);setError(null);void loadLineExecutions(scope,ids)
- .then(rows=>{if(live)setEntries(rows)})
- .catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao carregar execução')})
- .finally(()=>{if(live)setLoading(false)});
- return()=>{live=false};},[scope,ids,screenRevision]);
- useEffect(()=>{let live=true;setExternalReady(false);const addendumIds=[...new Set(model.origins.flatMap(origin=>origin.services.filter(item=>item.targetKind==='addendum').map(item=>item.targetId)))];void loadExternalServiceExecution(model,addendumIds,measurement?.competence,measurement?.measurementNumber).then(next=>{if(live){setExternal(next);setExternalReady(true);}}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao sincronizar infraestrutura externa')});return()=>{live=false}},[model,items,measurement?.competence,measurement?.measurementNumber,screenRevision]);
+ const measurementIds=useMemo(()=>model.measurements.map(item=>item.id),[model.measurements]);
+ const activeLineIds=useMemo(()=>new Set(ids),[ids]);
+ const {tenantId,companyId}=scope;
+ useEffect(()=>{
+  const controller=new AbortController();
+  let live=true;
+  setLoading(true);setHistoryReady(false);setError(null);
+  void loadMeasurementExecutionHistory({tenantId,companyId},measurementIds,controller.signal)
+   .then(rows=>{if(live){setHistoricalEntries(rows);setEntries(rows.filter(row=>activeLineIds.has(row.measurementLineId)));setHistoryReady(true);}})
+   .catch((cause:unknown)=>{if(live&&!controller.signal.aborted)setError(cause instanceof Error?cause.message:typeof cause==='object'&&cause!==null&&'message' in cause?String(cause.message):'Falha ao carregar execução.');})
+   .finally(()=>{if(live)setLoading(false);});
+  return()=>{live=false;controller.abort();};
+ },[tenantId,companyId,measurementIds,activeLineIds,historyRevision,screenRevision]);
+ useEffect(()=>{let live=true;setExternalReady(false);const addendumIds=[...new Set(model.origins.flatMap(origin=>origin.services.filter(item=>item.targetKind==='addendum').map(item=>item.targetId)))];void loadExternalServiceExecution(model,addendumIds,measurement?.competence,measurement?.measurementNumber).then(next=>{if(live){setExternal(next);setExternalReady(true);}}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao sincronizar infraestrutura externa')});return()=>{live=false}},[model,measurement?.competence,measurement?.measurementNumber,screenRevision]);
  useEffect(()=>{let live=true;void loadMeasurementGoalPhysicalQuantities(model).then(next=>{if(live)setPhysical(next)}).catch(cause=>{if(live)setError(cause instanceof Error?cause.message:'Falha ao consultar metragens físicas')});return()=>{live=false}},[model,screenRevision]);
  const accumulatedByTarget=useMemo(()=>{const sums=new Map<string,number>();const lineById=new Map(model.lines.map(line=>[line.id,line] as const));for(const entry of historicalEntries){const line=lineById.get(entry.measurementLineId);if(!line||!['draft','closed','approved'].includes(line.measurementStatus))continue;const key=line.targetKind+':'+line.targetId;sums.set(key,(sums.get(key)??0)+entry.executedQuantity);}return sums;},[model.lines,historicalEntries]);
  const doneByLine=useMemo(()=>{const sums=new Map<string,number>();for(const entry of entries)sums.set(entry.measurementLineId,(sums.get(entry.measurementLineId)??0)+entry.executedQuantity);return sums},[entries]);
@@ -95,10 +102,11 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  });
  const groups=useMemo(()=>{
   const map=new Map<string,typeof items>();
-  for(const item of items){const key=item.originName+':'+item.targetKind+':'+item.targetId;map.set(key,[...(map.get(key)??[]),item]);}
+  for(const item of items){const key=item.originName+':'+item.targetKind+':'+item.targetId;const lines=map.get(key);if(lines)lines.push(item);else map.set(key,[item]);}
   return [...map.entries()].map(([key,lines])=>({key,lines}));
  },[items]);
- const filteredGroups=groups.filter(group=>group.lines.some(item=>filtered.includes(item)));
+ const filteredIds=new Set(filtered.map(item=>item.measurementLineId));
+ const filteredGroups=groups.filter(group=>group.lines.some(item=>filteredIds.has(item.measurementLineId)));
  const matchedGroup=groups.find(group=>group.key===selected);
  // A quantitative manual item is one aggregate line, not a list of named units.
  const activeGroup=matchedGroup?.lines.length===1&&matchedGroup.lines[0]?.targetKind==='manual'?undefined:matchedGroup;
@@ -165,13 +173,13 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    <div><small>Pendente</small><strong>{money.format(Math.max(0,projected-executed))}</strong></div>
    <div><small>Conclusão</small><strong>{projected>0?(executed/projected*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%</strong><progress className="ex-card-progress" max={100} value={projected>0?Math.min(100,executed/projected*100):0}/></div>
   </div>
-  <p role="status"><strong>Saldo de execução acumulado (todas as medições): {historyReady&&externalReady?money.format(signedTotal):'Carregando histórico…'}</strong><small>Execução física menos valor financeiramente medido. Negativo: medido acima do executado; positivo: executado ainda não medido. Não altera o saldo financeiro do contrato.</small></p>
+  <p role="status"><strong>Saldo de execução acumulado (todas as medições): {historyReady&&externalReady?money.format(signedTotal):error?'Consulta indisponível':'Carregando histórico…'}</strong><small>Execução física menos valor financeiramente medido. Negativo: medido acima do executado; positivo: executado ainda não medido. Não altera o saldo financeiro do contrato.</small></p>
   <div className="measurement-execution-overview__filters">
    <label>Buscar serviço ou apartamento<input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Ex.: 1102 ou esgoto"/></label>
    <label>Situação<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as 'all'|'pending'|'done')}><option value="all">Todos</option><option value="pending">Pendentes</option><option value="done">Concluídos</option></select></label>
   </div>
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-  {loading?<p>Carregando execução…</p>:items.length===0?<p>Nenhum serviço lançado nesta medição.</p>:filteredGroups.length===0?<p>Nenhum serviço corresponde aos filtros.</p>:<div className="measurement-execution-overview__items">{filteredGroups.map(group=>{
+  {loading?<p role="status">Carregando execução…</p>:!historyReady?<div><p>Não foi possível carregar o histórico de execução.</p><Button variant="secondary" onClick={()=>setHistoryRevision(value=>value+1)}>Tentar novamente</Button></div>:items.length===0?<p>Nenhum serviço lançado nesta medição.</p>:filteredGroups.length===0?<p>Nenhum serviço corresponde aos filtros.</p>:<div className="measurement-execution-overview__items">{filteredGroups.map(group=>{
    const planned=group.lines.reduce((sum,item)=>sum+item.plannedQuantity,0);
    const done=group.lines.reduce((sum,item)=>sum+effectiveDone(item),0);
    const value=group.lines.reduce((sum,item)=>sum+item.plannedValue,0);
