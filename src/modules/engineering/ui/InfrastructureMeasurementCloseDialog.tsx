@@ -2,10 +2,9 @@ import { useEffect,useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { Button } from '../../../shared/ui/Button';
-import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
+import { loadInfrastructureCloseReview, closeInfrastructureMeasurement, type ReviewRow } from '../infrastructure/InfrastructureMeasurementCloseRepository';
 import './measurement-removal.css';
 import './infrastructure-close-review.css';
-type ReviewRow={target_id:string;description:string;planned:number|string;free_balance:number|string;protected_reserve:number|string;physical_value:number|string;reserve_executed:number|string;reserve_needed:number|string;blocked_reason:string|null};
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const format=(value:number|string)=>money.format(Number(value));
 function message(error:unknown){return error instanceof Error?error.message:typeof error==='object'&&error!==null&&'message' in error?String(error.message):'Não foi possível conferir o fechamento.';}
@@ -15,9 +14,8 @@ export function InfrastructureMeasurementCloseDialog({open,measurementId,onCance
  useEffect(()=>{
   if(!open||!measurementId)return;
   let active=true;setRows(null);setError('');
-  void getSupabaseClient().rpc('infrastructure_measurement_close_review',{p_measurement_id:measurementId}).returns<ReviewRow[]>().then(result=>{
-   if(!active)return;
-   if(result.error)setError(message(result.error));else setRows(result.data??[]);
+  void loadInfrastructureCloseReview(measurementId).then(result=>{
+   if(active)setRows(result);
   },(cause:unknown)=>{if(active)setError(message(cause));});
   return()=>{active=false;};
  },[open,measurementId,revision]);
@@ -28,8 +26,7 @@ export function InfrastructureMeasurementCloseDialog({open,measurementId,onCance
   if(!rows||blocked||saving)return;
   setSaving(true);setError('');
   try{
-   const result=await getSupabaseClient().rpc('set_measurement_status',{p_measurement_id:measurementId,p_action:'close',p_reason:authorization>0?'AUTORIZAR_RESERVA:'+authorization.toFixed(2):null});
-   if(result.error)throw result.error;
+   await closeInfrastructureMeasurement(measurementId,authorization);
    onClosed();
   }catch(cause){setError(message(cause));}finally{setSaving(false);}
  }
