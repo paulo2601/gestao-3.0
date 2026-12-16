@@ -1,3 +1,4 @@
+import { serviceContractBalance } from '../domain/serviceControlProgress';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 import { loadMeasurementParity } from './LegacyMeasurementParityRepository';
 
@@ -13,14 +14,21 @@ export async function listServiceControls(scope:{tenantId:string;companyId:strin
  const c=await client.from('engineering_service_controls').select('id,tenant_id,company_id,contract_id,name,status').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at');
  if(c.error)throw c.error; const controls=(c.data??[]) as ServiceControlRow[]; if(!controls.length)return [];
  const ids=controls.map(x=>x.id);
- const [i,e]=await Promise.all([
-  client.from('engineering_service_control_items').select('id,control_id,source_contract_service_id,description,category,unit,contracted_quantity,unit_price,contracted_value,contracted_amount,notes').in('control_id',ids).order('created_at'),
-  client.from('engineering_service_control_entries').select('id,control_id,item_id,execution_date,executed_quantity,notes').in('control_id',ids).order('execution_date')
- ]);
- if(i.error)throw i.error;if(e.error)throw e.error;
+ const items:ServiceControlItemRow[]=[],entries:ServiceControlEntryRow[]=[];
+ const limit=500;
+ for(let from=0;;from+=limit){
+  const result=await client.from('engineering_service_control_items').select('id,control_id,source_contract_service_id,description,category,unit,contracted_quantity,unit_price,contracted_value,contracted_amount,notes').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).in('control_id',ids).order('created_at').order('id').range(from,from+limit-1).returns<ServiceControlItemRow[]>();
+  if(result.error)throw result.error;
+  const page=result.data??[];items.push(...page);if(page.length<limit)break;
+ }
+ for(let from=0;;from+=limit){
+  const result=await client.from('engineering_service_control_entries').select('id,control_id,item_id,execution_date,executed_quantity,notes').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).in('control_id',ids).order('execution_date').order('id').range(from,from+limit-1).returns<ServiceControlEntryRow[]>();
+  if(result.error)throw result.error;
+  const page=result.data??[];entries.push(...page);if(page.length<limit)break;
+ }
  return controls.map(row=>({id:row.id,tenantId:row.tenant_id,companyId:row.company_id,contractId:row.contract_id,name:row.name,status:row.status,
-  items:((i.data??[]) as ServiceControlItemRow[]).filter(x=>x.control_id===row.id&&x.source_contract_service_id==null).map(x=>({id:x.id,description:x.description,category:x.category,unit:x.unit,contractedQuantity:Number(x.contracted_quantity),unitPrice:Number(x.unit_price),contractedValue:Number(x.contracted_amount),notes:x.notes})),
-  entries:((e.data??[]) as ServiceControlEntryRow[]).filter(x=>x.control_id===row.id).map(x=>({id:x.id,itemId:x.item_id,executionDate:x.execution_date,executedQuantity:Number(x.executed_quantity),notes:x.notes}))
+  items:items.filter(x=>x.control_id===row.id&&x.source_contract_service_id==null).map(x=>({id:x.id,description:x.description,category:x.category,unit:x.unit,contractedQuantity:Number(x.contracted_quantity),unitPrice:Number(x.unit_price),contractedValue:Number(x.contracted_amount),notes:x.notes})),
+  entries:entries.filter(x=>x.control_id===row.id).map(x=>({id:x.id,itemId:x.item_id,executionDate:x.execution_date,executedQuantity:Number(x.executed_quantity),notes:x.notes}))
  })) as ServiceControl[];
 }
 export async function addServiceControlEntry(scope:{tenantId:string;companyId:string},controlId:string,itemId:string,date:string,quantity:number,notes:string){
@@ -54,7 +62,7 @@ export async function deleteServiceControlEntryScoped(scope:{tenantId:string;com
 
 // Use the exact same financial source and formula as EngineeringContractBalanceReport.
 // Physical execution and internal reserves do not change the approved measurement history.
-export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; balance:number; }
+export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; draft:number; balance:number; projectedBalance:number; }
 export async function loadServiceControlContractBalances(scope:{tenantId:string;companyId:string},control:ServiceControl):Promise<ServiceControlContractBalance[]> {
  const db=getSupabaseClient();
  const itemIds=control.items.map(item=>item.id);
@@ -69,9 +77,11 @@ export async function loadServiceControlContractBalances(scope:{tenantId:string;
  const round=(value:number)=>Math.round(value*100)/100;
  return [...services.values()].map(service=>{
   const contracted=round(service.contractedQuantity*service.unitPrice);
-  const measured=round(model.lines.filter(line=>line.targetKind===service.targetKind&&line.targetId===service.targetId).reduce((sum,line)=>sum+(line.exactGrossValue??line.measuredQuantity*(line.unitPriceSnapshot||service.unitPrice)),0));
+  const lines=model.lines.filter(line=>line.targetKind===service.targetKind&&line.targetId===service.targetId);
+  const sum=(statuses:string[])=>round(lines.filter(line=>statuses.includes(line.measurementStatus)).reduce((total,line)=>total+(line.exactGrossValue??line.measuredQuantity*line.unitPriceSnapshot),0));
+  const measured=sum(['closed','approved']),draft=sum(['draft']);
   const ids=linked.get(service.targetId)??[];
   const primary=control.items.find(item=>ids.includes(item.id)&&item.category!=='Reserva');
-  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,balance:service.balanceClosed?0:Math.max(0,round(contracted-measured))};
+  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,draft,...serviceContractBalance(contracted,measured,draft,service.balanceClosed)};
  });
 }
