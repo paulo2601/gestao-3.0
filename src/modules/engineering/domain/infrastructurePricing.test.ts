@@ -28,3 +28,16 @@ describe('pricing by finalized competence and protected reserves',()=>{
   expect(b.free).toBe(0);expect(b.rates.get('gas')).toBe(0);
  });
 });
+
+describe('explicit reserve release accounting',()=>{
+ it('does not consume reserves simply because a reserve activity was executed',()=>{
+  const done=[...entries,{itemId:'reserve',date:'2026-11-20',quantity:0.5}];
+  const b=calculateInfrastructureBudget(group,[gas,reserve],done,'2026-12');
+  expect(b.reserve).toBe(10000);expect(b.free).toBe(11060);
+ });
+ it('reduces the protected reserve only by an authorized closed amount',()=>{
+  const released={...group,closures:[{month:'2026-10',amount:44850},{month:'2026-11',amount:17090}],reserveReleases:[{itemId:'reserve',month:'2026-11',amount:5000}]};
+  const b=calculateInfrastructureBudget(released,[gas,reserve],entries,'2026-12');
+  expect(b.reserve).toBe(5000);expect(b.free).toBe(11060);
+ });
+});

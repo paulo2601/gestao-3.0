@@ -1,7 +1,7 @@
 import { createInfrastructurePricing,type PricingGroup } from './infrastructurePricing';
 /** Physical quantities are independent of money and financial reserves. */
 export interface ExternalPhysicalExecution {quantity:number;unit:string;monthQuantity:number;accumulatedQuantity:number}
-export interface ExternalServiceExecution {ratio:number;value:number;accumulatedValue:number;physical:ExternalPhysicalExecution|null;unitRate?:number;freeBudget?:number;protectedReserve?:number}
+export interface ExternalServiceExecution {ratio:number;value:number;accumulatedValue:number;physical:ExternalPhysicalExecution|null;unitRate?:number;freeBudget?:number;protectedReserve?:number;reserveExecutionValue?:number}
 export interface ExternalExecutionItem {id:string;unit:string;category:string|null;contractedQuantity:number;contractedAmount:number;unitPrice:number;legacyPrice?:number|undefined;opening?:{paid:number;meters:number}|undefined}
 export interface ExternalExecutionEntry {itemId:string;date:string;quantity:number}
 export interface ExternalExecutionLink {targetId:string;itemId:string}
@@ -24,7 +24,7 @@ export function aggregateExternalExecution(items:readonly ExternalExecutionItem[
  const targets=new Map<string,Set<string>>();
  for(const link of links){const ids=targets.get(link.targetId)??new Set<string>();ids.add(link.itemId);targets.set(link.targetId,ids);}
  for(const [targetId,ids] of targets){
-  let value=0,base=0,accumulatedValue=0;
+  let value=0,base=0,accumulatedValue=0,reserveExecutionValue=0;
   const group=groups.get(targetId);const period=month??entries.map(e=>e.date.slice(0,7)).sort().pop()??'';
   const budget=group?pricing.budget(group,period):undefined;
   const physicalItems:ExternalExecutionItem[]=[];
@@ -37,7 +37,12 @@ export function aggregateExternalExecution(items:readonly ExternalExecutionItem[
    const accumulated=[...months.values()].reduce((sum,q)=>sum+q,0);
    const current=month?months.get(month)??0:accumulated;
    const currentPrice=group?pricing.rate(item,period):price(item,legacy);
-   if(!(legacy&&reserve)){
+   if(group&&reserve){
+    const executedThrough=[...months.entries()].filter(([key])=>key<=period).reduce((sum,[,q])=>sum+q,0);
+    const released=(group.reserveReleases??[]).filter(r=>r.itemId===id&&r.month.slice(0,7)<period).reduce((sum,r)=>sum+r.amount,0);
+    reserveExecutionValue+=Math.max(0,Math.min(item.contractedAmount,executedThrough*item.unitPrice)-released);
+    accumulatedValue+=(group.reserveReleases??[]).filter(r=>r.itemId===id).reduce((sum,r)=>sum+r.amount,0);
+   }else if(!(legacy&&reserve)){
     value+=money(current*currentPrice);
     base+=!legacy&&item.opening?item.contractedAmount:item.contractedQuantity*currentPrice;
    }
@@ -45,7 +50,7 @@ export function aggregateExternalExecution(items:readonly ExternalExecutionItem[
    // It is execution valued at the applicable rate, not the amount billed.
    for(const [entryMonth,quantity] of months){
     const historicLegacy=legacyThrough!==undefined&&entryMonth<=legacyThrough;
-    if(!(historicLegacy&&reserve))accumulatedValue+=money(quantity*(group?pricing.rate(item,entryMonth):price(item,historicLegacy)));
+    if(!(group&&reserve)&&!(historicLegacy&&reserve))accumulatedValue+=money(quantity*(group?pricing.rate(item,entryMonth):price(item,historicLegacy)));
    }
    const unit=normalizeUnit(item.unit);
    if(reserve||!unit||unit==='vb')continue;
@@ -57,7 +62,7 @@ export function aggregateExternalExecution(items:readonly ExternalExecutionItem[
    physicalByUnit.set(unit,physical);
   }
   const denominator=group?.contracted??base;
-  result.set(targetId,{ratio:denominator>0?value/denominator:0,value:money(value),accumulatedValue:money(accumulatedValue),physical:physicalByUnit.size===1?[...physicalByUnit.values()][0]!:null,...(budget?{freeBudget:budget.free,protectedReserve:budget.reserve}:{}),...(budget&&physicalItems.length===1?{unitRate:pricing.rate(physicalItems[0]!,period)}:{})});
+  result.set(targetId,{ratio:denominator>0?value/denominator:0,value:money(value),accumulatedValue:money(accumulatedValue),physical:physicalByUnit.size===1?[...physicalByUnit.values()][0]!:null,...(budget?{freeBudget:budget.free,protectedReserve:budget.reserve,reserveExecutionValue:money(reserveExecutionValue)}:{}),...(budget&&physicalItems.length===1?{unitRate:pricing.rate(physicalItems[0]!,period)}:{})});
  }
  return result;
 }

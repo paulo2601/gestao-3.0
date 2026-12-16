@@ -221,6 +221,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
      <span className="ex-card-pending"><small>{linkedPhysical?'Diferença da meta':'Pendente'}</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
     </span>
     {linkedExecution?.unitRate!==undefined&&<small>Tarifa da competência: {linkedExecution.unitRate.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4})}/{physicalUnit} · saldo livre no início: {money.format(linkedExecution.freeBudget??0)} · reserva: {money.format(linkedExecution.protectedReserve??0)}</small>}
+    {(linkedExecution?.reserveExecutionValue??0)>0&&<small>Reserva executada aguardando conferência/autorização: {money.format(linkedExecution?.reserveExecutionValue??0)}</small>}
     {linkedExecution?.freeBudget!==undefined&&value>linkedExecution.freeBudget+0.005&&<small className="ui-error">Projeção acima do saldo livre em {money.format(value-linkedExecution.freeBudget)}. Não é saldo consumido; revise antes de fechar.</small>}
     {linkedExecution&&!linkedPhysical&&<small>Sem uma unidade física única; valores financeiros apresentados separadamente.</small>}
     {physicalTotal>0&&<span className="ex-card-physical">

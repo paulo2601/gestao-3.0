@@ -1,4 +1,4 @@
-import { infrastructurePricingGroups } from './InfrastructurePricingRepository';
+import { loadInfrastructurePricingGroups } from './InfrastructurePricingRepository';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 import {aggregateExternalExecution,type ExternalServiceExecution,type ExternalExecutionEntry} from '../domain/externalServiceExecution';
 import type { MeasurementParityModel } from './LegacyMeasurementParityRepository';
@@ -58,5 +58,5 @@ export async function loadExternalServiceExecution(model:MeasurementParityModel,
  const opening:Record<string,{paid:number;meters:number}>={'052dfc93-9c41-4235-a68c-b2b79a3ef950':{paid:44850,meters:416.4},'bde9edeb-012a-46c2-a2a8-1d6eec0d72c9':{paid:5591.20,meters:200},'8aafdd68-b371-42d5-9865-cce6b20d7479':{paid:4450,meters:380},'ff466dbf-220a-411e-932a-1fa0513f20a6':{paid:20735.40,meters:664}};
  const validIds=new Set(validItems.map(item=>String(item.id)));
  const validLinks=linked.filter(link=>validIds.has(String(link.control_item_id))).map(link=>({targetId:String(link.addendum_line_id),itemId:String(link.control_item_id)}));
- return aggregateExternalExecution(validItems.map(item=>({id:String(item.id),unit:String(item.unit??''),category:typeof item.category==='string'?item.category:null,contractedQuantity:Number(item.contracted_quantity),contractedAmount:Number(item.contracted_amount),unitPrice:Number(item.unit_price),legacyPrice:originalPrices[String(item.id)],opening:opening[String(item.id)]})),validLinks,entries,competence,legacy,legacyThrough,infrastructurePricingGroups(model,validLinks));
+ return aggregateExternalExecution(validItems.map(item=>({id:String(item.id),unit:String(item.unit??''),category:typeof item.category==='string'?item.category:null,contractedQuantity:Number(item.contracted_quantity),contractedAmount:Number(item.contracted_amount),unitPrice:Number(item.unit_price),legacyPrice:originalPrices[String(item.id)],opening:opening[String(item.id)]})),validLinks,entries,competence,legacy,legacyThrough,await loadInfrastructurePricingGroups(model,validLinks));
 }
