@@ -34,7 +34,7 @@ export function deriveExecutionProjection(
   return model.lines
     .filter(line => line.measurementId === measurementId && line.measuredQuantity > 0)
     .map((line): ExecutionProjectionItem => {
-      const key=`${line.targetKind}:${line.targetId}`;
+      const key=`${line.targetKind}:${line.targetId}` as const;
       const service=serviceByKey.get(key);
       const origin=originByKey.get(key);
       const description = line.manualDescription ?? service?.description ?? 'Serviço da medição';
