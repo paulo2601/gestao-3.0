@@ -69,7 +69,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
   const prices=new Map(model.origins.flatMap(origin=>origin.services.map(service=>[service.targetKind+':'+service.targetId,service.unitPrice] as const)));
   const lineById=new Map(model.lines.map(line=>[line.id,line] as const));
   for(const line of model.lines){
-   if(!['draft','closed','approved'].includes(line.measurementStatus))continue;
+   if(!['closed','approved'].includes(line.measurementStatus))continue;
    const key=line.targetKind+':'+line.targetId;
    billed.set(key,(billed.get(key)??0)+(line.exactGrossValue??line.measuredQuantity*line.unitPriceSnapshot));
   }
@@ -173,7 +173,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    <div><small>Pendente</small><strong>{money.format(Math.max(0,projected-executed))}</strong></div>
    <div><small>Conclusão</small><strong>{projected>0?(executed/projected*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'0'}%</strong><progress className="ex-card-progress" max={100} value={projected>0?Math.min(100,executed/projected*100):0}/></div>
   </div>
-  <p role="status"><strong>Saldo de execução acumulado (todas as medições): {historyReady&&externalReady?money.format(signedTotal):error?'Consulta indisponível':'Carregando histórico…'}</strong><small>Execução física menos valor financeiramente medido. Negativo: medido acima do executado; positivo: executado ainda não medido. Não altera o saldo financeiro do contrato.</small></p>
+  <p role="status"><strong>Execução acumulada menos medido fechado: {historyReady&&externalReady?money.format(signedTotal):error?'Consulta indisponível':'Carregando histórico…'}</strong><small>Compara execução real com medições fechadas ou aprovadas. Rascunhos são apenas projeção e não comprometem o saldo.</small></p>
   <div className="measurement-execution-overview__filters">
    <label>Buscar serviço ou apartamento<input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Ex.: 1102 ou esgoto"/></label>
    <label>Situação<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value as 'all'|'pending'|'done')}><option value="all">Todos</option><option value="pending">Pendentes</option><option value="done">Concluídos</option></select></label>
@@ -214,14 +214,14 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    return <button type="button" key={group.key} className={`measurement-execution-overview__service ${groupComplete?'is-done':'is-pending'}`} onClick={()=>{setSelected(group.key);setSelectedReferences([]);setEditing(null);setEntryMode('quantity');setQuantity('1');setError(null);setNotice(null)}} disabled={saving}>
     <small>{group.lines[0]?.originName} · {group.lines[0]?.unitKind==='hall'?'Halls / área comum':group.lines[0]?.unitKind==='apartamento'?'Apartamentos':'Unidades'}</small>
     <strong>{group.lines[0]?.description}</strong>
-    <small>Saldo acumulado de execução (histórico): {historyReady&&externalReady?money.format(signedGroupBalance):'Carregando…'}</small>
+    <small>Execução acumulada menos medido fechado: {historyReady&&externalReady?money.format(signedGroupBalance):'Carregando…'}</small>
     <span className="ex-card-metrics">
-     <span><small>{linkedPhysical?'Projetado financeiro':'Projetado'}</small><strong>{formatCardQuantity(planned,showPercent(group.lines))}</strong><small>{money.format(value)}</small></span>
-     <span className="ex-card-done"><small>{linkedPhysical?'Executado financeiro':'Executado'}</small><strong>{formatCardQuantity(done,showPercent(group.lines))}</strong><small>{money.format(executedValue)}</small></span>
-     <span className="ex-card-pending"><small>{linkedPhysical?'Pendente financeiro':'Pendente'}</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
+     <span><small>{linkedPhysical?'Projeção editável':'Projetado'}</small><strong>{formatCardQuantity(planned,showPercent(group.lines))}</strong><small>{money.format(value)}</small></span>
+     <span className="ex-card-done"><small>{linkedPhysical?'Executado real (R$)':'Executado'}</small><strong>{formatCardQuantity(done,showPercent(group.lines))}</strong><small>{money.format(executedValue)}</small></span>
+     <span className="ex-card-pending"><small>{linkedPhysical?'Diferença da meta':'Pendente'}</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
     </span>
     {linkedExecution?.unitRate!==undefined&&<small>Tarifa da competência: {linkedExecution.unitRate.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4})}/{physicalUnit} · saldo livre no início: {money.format(linkedExecution.freeBudget??0)} · reserva: {money.format(linkedExecution.protectedReserve??0)}</small>}
-    {linkedExecution?.freeBudget!==undefined&&value>linkedExecution.freeBudget+0.005&&<small className="ui-error">Meta financeira acima do saldo livre em {money.format(value-linkedExecution.freeBudget)}. Revise a medição para preservar a reserva.</small>}
+    {linkedExecution?.freeBudget!==undefined&&value>linkedExecution.freeBudget+0.005&&<small className="ui-error">Projeção acima do saldo livre em {money.format(value-linkedExecution.freeBudget)}. Não é saldo consumido; revise antes de fechar.</small>}
     {linkedExecution&&!linkedPhysical&&<small>Sem uma unidade física única; valores financeiros apresentados separadamente.</small>}
     {physicalTotal>0&&<span className="ex-card-physical">
       <span><small>Contrato total</small><strong className="ex-physical-value">{physicalFormat(physicalTotal)}</strong></span>

@@ -1,5 +1,5 @@
 import { Card } from '../../../shared/ui/Card';
-import { measurementLimit } from '../domain/measurementLimit';
+import { measurementAvailability } from '../domain/measurementLimit';
 import type { PricingBudget } from '../domain/infrastructurePricing';
 import type { ServiceControl,ServiceControlContractBalance } from '../infrastructure/EngineeringServiceControlRepository';
 
@@ -31,16 +31,18 @@ export function InfrastructureMeasurementLimits({control,groups,currentMonth,bud
   const openingQuantity=item?b.remaining.get(item.id):undefined;
   const executed=item?control.entries.filter(e=>e.itemId===item.id&&e.executionDate.slice(0,7)===period).reduce((sum,e)=>sum+e.executedQuantity,0):undefined;
   const reserve=reservePending(group);
-  const limit=measurementLimit({balance:group.balance,reserve,draft:group.draft,...(openingQuantity!==undefined?{periodQuantity:openingQuantity}:{}),...(rate!==undefined?{rate}:{})});
-  return {group,item,rate,executed,reserve,limit};
+  const available=Math.max(0,Math.round((group.balance-reserve)*100)/100);
+  const physicalAvailability=openingQuantity!==undefined&&rate!==undefined&&executed!==undefined?measurementAvailability({balance:group.balance,reserve,openingQuantity,executedQuantity:executed,rate}):null;
+  const reserveExecuted=multiple?null:control.items.filter(i=>group.itemIds.includes(i.id)&&i.category==='Reserva').reduce((sum,i)=>sum+control.entries.filter(e=>e.itemId===i.id&&e.executionDate.slice(0,7)===period).reduce((q,e)=>q+e.executedQuantity,0)*i.unitPrice,0);
+  return {group,item,rate,executed,reserve,available,physicalAvailability,reserveExecuted};
  });
  if(!rows.length)return null;
- const total=rows.reduce((sum,r)=>({maximum:sum.maximum+r.limit.maximum,additional:sum.additional+r.limit.additional,excess:sum.excess+r.limit.excess}),{maximum:0,additional:0,excess:0});
- return <Card title="Limite para medição · sem comprometer reservas">
-  <p className="ui-muted service-control__explanation">{numbers.length?`Medição ${numbers.join(', ')} · `:'Próxima medição · '}{multiple?'múltiplas competências':formatMonth(period)}. Máximo = saldo livre após o fechamento anterior. Adicional = quanto ainda cabe no rascunho. Planejamento não substitui execução registrada.</p>
-  {multiple&&<p className="ui-muted">Há rascunhos em competências diferentes. Os limites em quantidade só são exibidos quando há uma competência única.</p>}
-  <div className="service-control__table service-control__limits"><table><thead><tr><th>Serviço</th><th>R$ / un.</th><th>Executado no mês</th><th>Reserva protegida</th><th>Máximo na medição</th><th>Já previsto</th><th>Pode acrescentar</th><th>Ajuste necessário</th></tr></thead><tbody>{rows.map(({group,item,rate,executed,reserve,limit})=><tr key={group.id}><td>{group.description}</td><td>{rate!==undefined?unitMoney.format(rate):'—'}</td><td>{item&&executed!==undefined?qty.format(executed)+' '+item.unit:'—'}</td><td>{money.format(reserve)}</td><td><strong>{money.format(limit.maximum)}</strong>{item&&limit.maximumQuantity!==null&&<small>{qty.format(limit.maximumQuantity)} {item.unit}</small>}</td><td>{money.format(group.draft)}</td><td className="service-control__limit-positive"><strong>{money.format(limit.additional)}</strong>{item&&limit.additionalQuantity!==null&&<small>{qty.format(limit.additionalQuantity)} {item.unit}</small>}</td><td className={limit.excess>0?'service-control__limit-excess':undefined}>{limit.excess>0?'Reduzir '+money.format(limit.excess):'—'}</td></tr>)}
-  <tr><td><strong>Total vinculado</strong></td><td>—</td><td>—</td><td>{money.format(rows.reduce((sum,r)=>sum+r.reserve,0))}</td><td><strong>{money.format(total.maximum)}</strong></td><td>{money.format(groups.reduce((sum,g)=>sum+g.draft,0))}</td><td><strong>{money.format(total.additional)}</strong></td><td className={total.excess>0?'service-control__limit-excess':undefined}>{total.excess>0?money.format(total.excess):'—'}</td></tr></tbody></table></div>
-  <p className="ui-muted service-control__explanation">Limites de quantidade arredondados para baixo em duas casas decimais. Itens sem vínculo físico único apresentam somente o limite financeiro. Valores excedentes devem ser reduzidos no rascunho; nenhum valor é alterado automaticamente.</p>
+ const total=rows.reduce((sum,r)=>sum+r.available,0);
+ return <Card title="Disponível para medição · reservas separadas">
+  <p className="ui-muted service-control__explanation">{numbers.length?`Medição ${numbers.join(', ')} · `:'Próxima medição · '}{multiple?'múltiplas competências':formatMonth(period)}. A projeção é editável e não abate o saldo. Somente medições fechadas ou aprovadas comprometem o saldo contratual.</p>
+  {multiple&&<p className="ui-muted">Há rascunhos em competências diferentes. As quantidades por competência só são exibidas quando há uma competência única.</p>}
+  <div className="service-control__table service-control__limits"><table><thead><tr><th>Serviço</th><th>R$ / un.</th><th>Reserva protegida</th><th>Saldo livre oficial</th><th>Executado no mês</th><th>Falta executar</th><th>Projeção (editável)</th></tr></thead><tbody>{rows.map(({group,item,rate,executed,reserve,available,physicalAvailability,reserveExecuted})=><tr key={group.id}><td>{group.description}</td><td>{rate!==undefined?unitMoney.format(rate):'—'}</td><td>{money.format(reserve)}{reserveExecuted!==null&&reserveExecuted>0&&<small>Reserva executada: {money.format(reserveExecuted)}</small>}</td><td className="service-control__limit-positive"><strong>{money.format(available)}</strong>{item&&physicalAvailability&&<small>{qty.format(physicalAvailability.maximumQuantity)} {item.unit} no início da competência</small>}</td><td>{item&&physicalAvailability&&executed!==undefined?<><strong>{money.format(physicalAvailability.executedValue)}</strong><small>{qty.format(executed)} {item.unit}</small></>:'—'}</td><td>{item&&physicalAvailability?<><strong>{money.format(physicalAvailability.remainingValue)}</strong><small>{qty.format(physicalAvailability.remainingQuantity)} {item.unit}</small></>:'—'}</td><td>{money.format(group.draft)}{group.draft>available+(reserveExecuted??0)+0.005&&<small className="service-control__limit-excess">Acima do saldo livre; revisar antes de fechar</small>}</td></tr>)}
+  <tr><td><strong>Total vinculado</strong></td><td>—</td><td>{money.format(rows.reduce((sum,r)=>sum+r.reserve,0))}</td><td><strong>{money.format(total)}</strong></td><td>—</td><td>—</td><td>{money.format(groups.reduce((sum,g)=>sum+g.draft,0))}</td></tr></tbody></table></div>
+  <p className="ui-muted service-control__explanation">O executado é calculado pelos lançamentos reais e pela tarifa da competência; o saldo livre oficial permanece até o fechamento. Valores de reserva só são executados pelos lançamentos próprios da reserva. Itens sem vínculo físico único exibem apenas valores financeiros.</p>
  </Card>;
 }

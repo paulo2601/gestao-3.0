@@ -15,3 +15,17 @@ export function measurementLimit({balance,reserve,draft,periodQuantity,rate}:Mea
   maximumQuantity:known?floorQuantity(Math.min(periodQuantity,maximum/100/rate)):null,
   additionalQuantity:known?floorQuantity(Math.min(periodQuantity,additional/100/rate)):null};
 }
+
+/** Draft forecasts are informational: only the finalized balance and protected
+ * reserves establish the free budget. Real execution reduces physical work left,
+ * not the official contract balance until the measurement closes. */
+export function measurementAvailability(input:{balance:number;reserve:number;openingQuantity:number;executedQuantity:number;rate:number}){
+ const free=Math.max(0,cents(input.balance)-cents(input.reserve))/100;
+ const quantity=Math.max(0,input.openingQuantity);
+ const executed=Math.max(0,input.executedQuantity);
+ const rate=Math.max(0,input.rate);
+ const remaining=Math.max(0,quantity-executed);
+ return {free,maximumQuantity:rate>0?floorQuantity(Math.min(quantity,free/rate)):0,
+  executedValue:cents(executed*rate)/100,remainingQuantity:floorQuantity(remaining),
+  remainingValue:cents(remaining*rate)/100};
+}
