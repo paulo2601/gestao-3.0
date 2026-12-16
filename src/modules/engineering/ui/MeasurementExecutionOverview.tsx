@@ -86,7 +86,8 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
  const filtered=items.filter(item=>{
   const linked=item.targetKind==='addendum'?external.get(item.targetId)?.physical:undefined;
   const stage=contractStages.get(item.targetKind+':'+item.targetId);
-  const done=linked&&linked.quantity>0&&stage?linked.monthQuantity/linked.quantity*stage.contractedQuantity:effectiveDone(item);
+  const linkedValue=item.targetKind==='addendum'?external.get(item.targetId):undefined;
+  const done=linked&&linkedValue?.unitRate!==undefined?effectiveDone(item):linked&&linked.quantity>0&&stage?linked.monthQuantity/linked.quantity*stage.contractedQuantity:effectiveDone(item);
   if(statusFilter==='pending'&&done>=item.plannedQuantity)return false;
   if(statusFilter==='done'&&done<item.plannedQuantity)return false;
   const query=search.trim().toLocaleLowerCase('pt-BR');
@@ -189,7 +190,7 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
    const physicalUnit=isPercentOnly?'%':unitKind==='apartamento'?'aptos':unitKind==='hall'?'halls':unitRaw||'un';
    const contractValueForPhysical=groupContractValue(group.lines);
    const quantityBase=stage?.contractedQuantity??0;
-   const physicalPlanned=quantityBase>0?physicalTotal*Math.max(0,planned/quantityBase):0;
+   const physicalPlanned=linkedExecution?.unitRate!==undefined&&linkedExecution.unitRate>0?value/linkedExecution.unitRate:quantityBase>0?physicalTotal*Math.max(0,planned/quantityBase):0;
    const targetKey=group.lines[0]!.targetKind+':'+group.lines[0]!.targetId;
    const directMonth=group.lines.reduce((sum,line)=>sum+(doneByLine.get(line.measurementLineId)??0),0);
    const directAccumulated=accumulatedByTarget.get(targetKey)??0;
@@ -211,6 +212,8 @@ export function MeasurementExecutionOverview({model,measurementId,scope}:Props){
      <span className="ex-card-done"><small>{linkedPhysical?'Executado financeiro':'Executado'}</small><strong>{formatCardQuantity(done,showPercent(group.lines))}</strong><small>{money.format(executedValue)}</small></span>
      <span className="ex-card-pending"><small>{linkedPhysical?'Pendente financeiro':'Pendente'}</small><strong>{formatCardQuantity(planned-done,showPercent(group.lines))}</strong><small>{money.format(pendingValue)}</small></span>
     </span>
+    {linkedExecution?.unitRate!==undefined&&<small>Tarifa da competência: {linkedExecution.unitRate.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4})}/{physicalUnit} · saldo livre no início: {money.format(linkedExecution.freeBudget??0)} · reserva: {money.format(linkedExecution.protectedReserve??0)}</small>}
+    {linkedExecution?.freeBudget!==undefined&&value>linkedExecution.freeBudget+0.005&&<small className="ui-error">Meta financeira acima do saldo livre em {money.format(value-linkedExecution.freeBudget)}. Revise a medição para preservar a reserva.</small>}
     {linkedExecution&&!linkedPhysical&&<small>Sem uma unidade física única; valores financeiros apresentados separadamente.</small>}
     {physicalTotal>0&&<span className="ex-card-physical">
       <span><small>Contrato total</small><strong className="ex-physical-value">{physicalFormat(physicalTotal)}</strong></span>

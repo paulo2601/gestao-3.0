@@ -1,3 +1,5 @@
+import { infrastructurePricingGroups } from './InfrastructurePricingRepository';
+import type { PricingClosure } from '../domain/infrastructurePricing';
 import { serviceContractBalance } from '../domain/serviceControlProgress';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 import { loadMeasurementParity } from './LegacyMeasurementParityRepository';
@@ -62,7 +64,7 @@ export async function deleteServiceControlEntryScoped(scope:{tenantId:string;com
 
 // Use the exact same financial source and formula as EngineeringContractBalanceReport.
 // Physical execution and internal reserves do not change the approved measurement history.
-export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; draft:number; balance:number; projectedBalance:number; }
+export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; draft:number; balance:number; projectedBalance:number; closures:PricingClosure[]; }
 export async function loadServiceControlContractBalances(scope:{tenantId:string;companyId:string},control:ServiceControl):Promise<ServiceControlContractBalance[]> {
  const db=getSupabaseClient();
  const itemIds=control.items.map(item=>item.id);
@@ -73,6 +75,7 @@ export async function loadServiceControlContractBalances(scope:{tenantId:string;
  if(links.error)throw links.error;
  const linked=new Map<string,string[]>();
  for(const link of links.data??[]){const key=String(link.addendum_line_id);const id=String(link.control_item_id);linked.set(key,[...new Set([...(linked.get(key)??[]),id])]);}
+ const pricingGroups=new Map(infrastructurePricingGroups(model,[...linked].flatMap(([targetId,ids])=>ids.map(itemId=>({targetId,itemId})))).map(g=>[g.id,g]));
  const services=new Map(model.origins.flatMap(origin=>origin.services).filter(service=>service.targetKind==='addendum'&&(linked.has(service.targetId)||(/^0*220$/.test(service.code)&&/elevador/i.test(service.description)))).map(service=>[service.targetId,service]));
  const round=(value:number)=>Math.round(value*100)/100;
  return [...services.values()].map(service=>{
@@ -82,6 +85,6 @@ export async function loadServiceControlContractBalances(scope:{tenantId:string;
   const measured=sum(['closed','approved']),draft=sum(['draft']);
   const ids=linked.get(service.targetId)??[];
   const primary=control.items.find(item=>ids.includes(item.id)&&item.category!=='Reserva');
-  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,draft,...serviceContractBalance(contracted,measured,draft,service.balanceClosed)};
+  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,draft,closures:pricingGroups.get(service.targetId)?.closures??[],...serviceContractBalance(contracted,measured,draft,service.balanceClosed)};
  });
 }
