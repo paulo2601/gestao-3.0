@@ -96,7 +96,7 @@ grant execute on function public.infrastructure_measurement_close_review(uuid) t
 
 create or replace function app_private.guard_infrastructure_measurement_closure()
 returns trigger language plpgsql security definer set search_path='' as $guard$
-declare r record; i record; needed numeric; used numeric; authorized_total numeric:=0; actual_total numeric:=0; authorization text; owner_ok boolean;
+declare r record; i record; needed numeric; used numeric; authorized_total numeric:=0; actual_total numeric:=0; authorization_text text; owner_ok boolean;
 begin
  if old.status in ('closed','approved') and new.status not in ('closed','approved') then
   update public.infrastructure_reserve_releases set revoked_at=now() where measurement_id=old.id and revoked_at is null;
@@ -105,9 +105,9 @@ begin
  if old.status<>'draft' or new.status not in ('closed','approved') then return new; end if;
  if not app_private.can_edit_company(old.tenant_id,old.company_id) or auth.uid() is null then raise exception 'Fechamento não autorizado.'; end if;
  perform pg_advisory_xact_lock(hashtextextended(old.contract_id::text,0));
- authorization:=coalesce(current_setting('app.infrastructure_reserve_authorization',true),'');
- if authorization ~ '^AUTORIZAR_RESERVA:[0-9]+([.][0-9]{1,2})?$' then
-  authorized_total:=split_part(authorization,':',2)::numeric;
+ authorization_text:=coalesce(current_setting('app.infrastructure_reserve_authorization',true),'');
+ if authorization_text ~ '^AUTORIZAR_RESERVA:[0-9]+([.][0-9]{1,2})?$' then
+  authorized_total:=split_part(authorization_text,':',2)::numeric;
  end if;
  for r in select * from public.infrastructure_measurement_close_review(old.id) loop
   if r.blocked_reason is not null then raise exception '%: %',r.description,r.blocked_reason; end if;
