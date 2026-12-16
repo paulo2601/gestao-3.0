@@ -122,3 +122,9 @@
 .service-control__physical-done{color:var(--success-text);font-weight:700}
 .service-control__physical-balance{color:var(--primary);font-weight:700}
 .service-control__explanation{font-size:.8rem;margin:6px 0 10px}
+
+.service-control__limits th,.service-control__limits td{vertical-align:middle;white-space:nowrap}
+.service-control__limits td:first-child{white-space:normal;min-width:150px}
+.service-control__limits td small{display:block;margin-top:3px;font-weight:600}
+.service-control__limit-positive{color:#087b4b}
+.service-control__limit-excess{color:#b91c1c;font-weight:700}

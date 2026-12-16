@@ -64,7 +64,7 @@ export async function deleteServiceControlEntryScoped(scope:{tenantId:string;com
 
 // Use the exact same financial source and formula as EngineeringContractBalanceReport.
 // Physical execution and internal reserves do not change the approved measurement history.
-export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; draft:number; balance:number; projectedBalance:number; closures:PricingClosure[]; }
+export interface ServiceControlContractBalance { id:string; code:string; description:string; itemIds:string[]; contracted:number; measured:number; draft:number; balance:number; projectedBalance:number; closures:PricingClosure[]; draftCompetences:string[]; draftNumbers:string[]; }
 export async function loadServiceControlContractBalances(scope:{tenantId:string;companyId:string},control:ServiceControl):Promise<ServiceControlContractBalance[]> {
  const db=getSupabaseClient();
  const itemIds=control.items.map(item=>item.id);
@@ -83,8 +83,11 @@ export async function loadServiceControlContractBalances(scope:{tenantId:string;
   const lines=model.lines.filter(line=>line.targetKind===service.targetKind&&line.targetId===service.targetId);
   const sum=(statuses:string[])=>round(lines.filter(line=>statuses.includes(line.measurementStatus)).reduce((total,line)=>total+(line.exactGrossValue??line.measuredQuantity*line.unitPriceSnapshot),0));
   const measured=sum(['closed','approved']),draft=sum(['draft']);
+  const drafts=model.measurements.filter(m=>m.status==='draft');
+  const draftCompetences=[...new Set(drafts.map(m=>m.competence.slice(0,7)))].sort();
+  const draftNumbers=drafts.map(m=>m.measurementNumber).filter(Boolean);
   const ids=linked.get(service.targetId)??[];
   const primary=control.items.find(item=>ids.includes(item.id)&&item.category!=='Reserva');
-  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,draft,closures:pricingGroups.get(service.targetId)?.closures??[],...serviceContractBalance(contracted,measured,draft,service.balanceClosed)};
+  return {id:service.targetId,code:service.code,description:primary?.description??service.description,itemIds:ids,contracted,measured,draft,closures:pricingGroups.get(service.targetId)?.closures??[],draftCompetences,draftNumbers,...serviceContractBalance(contracted,measured,draft,service.balanceClosed)};
  });
 }
