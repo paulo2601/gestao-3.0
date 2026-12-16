@@ -7,3 +7,8 @@ export function planningTotals(entries:readonly HomeEntry[]){
  const totals=entries.reduce((sum,item)=>{sum[item.entryType]+=Math.round(item.amount*100);return sum;},{income:0,expense:0});
  return {income:totals.income/100,expense:totals.expense/100,net:(totals.income-totals.expense)/100};
 }
+
+/** Overdue receivables and payables must remain visible after the due date. */
+export function overduePlanningEntries(entries:readonly HomeEntry[],today:string):HomeEntry[]{
+ return entries.filter(item=>item.dueDate<today&&item.amount>0&&item.paymentStatus!=='paid');
+}
