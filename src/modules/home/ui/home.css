@@ -486,3 +486,48 @@
 @media(max-width:520px){.daily-summary-detail--personal-compact .summary-kpi-icon{width:28px;height:28px;flex-basis:28px}.daily-summary-detail--personal-compact .summary-kpi-icon svg{width:17px;height:17px}.daily-summary-detail--personal-compact .daily-summary-detail__kpi{gap:6px;padding:8px}.summary-brand-icon,.summary-semantic-icon{width:28px;height:28px}}
 
 .personal-batch-payment{display:grid;gap:14px;min-width:0}.personal-batch-metrics{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}.personal-batch-metric{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-subtle);min-width:0}.personal-batch-metric--total{background:var(--info-bg);color:var(--info-text)}.personal-batch-metric>svg{flex:none;color:var(--primary)}.personal-batch-metric>div{display:grid;gap:4px;min-width:0}.personal-batch-metric small{font-size:.8rem;color:var(--muted)}.personal-batch-metric strong{font-size:clamp(1rem,2.2vw,1.5rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.personal-batch-notice{padding:11px;background:var(--info-bg);color:var(--info-text);border-radius:9px;font-size:.83rem;line-height:1.45}
+
+/* Approved personal dashboard finish: readable due dates, named benefit and compact cards. */
+.home-approved--personal .home-upcoming-card,.home-approved--personal .home-benefits-card{min-width:0}
+.home-approved--personal .home-upcoming-card .due-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.home-approved.home-approved--personal .due-tile{grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 9px;align-items:center;min-height:76px;padding:9px 10px;font-weight:400;white-space:normal;border-radius:12px;border-color:color-mix(in srgb,var(--primary) 15%,var(--border));background:color-mix(in srgb,var(--primary) 6%,var(--surface));box-shadow:none}
+.home-approved--personal .due-tile .due-date{grid-row:1/3;width:38px;height:auto;min-height:52px;gap:2px;background:transparent;border-right:1px solid var(--border);border-radius:0;padding-right:5px;font-weight:500}
+.home-approved--personal .due-date strong{font-size:.94rem;font-weight:600;line-height:1.1}
+.home-approved--personal .due-date small{font-size:.63rem;font-weight:500;line-height:1}
+.home-approved.home-approved--personal .due-tile .due-tile__description{min-width:0;align-self:end}
+.home-approved.home-approved--personal .due-tile .due-tile__description strong{font-size:.8rem;font-weight:500;line-height:1.25;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-approved.home-approved--personal .due-tile .due-tile__description small{font-size:.69rem;font-weight:400}
+.home-approved.home-approved--personal .due-tile>b.due-tile__amount{grid-column:2;justify-self:start;font-size:.86rem;font-weight:600;line-height:1.2;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.home-approved--personal .personal-benefit-summary .ui-card__content{display:grid;gap:12px}
+.personal-benefit-summary__list{display:grid;gap:8px}
+.personal-benefit-summary__item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border:1px solid color-mix(in srgb,var(--success) 18%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--success) 8%,var(--surface));min-width:0}
+.personal-benefit-summary__icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--success-text);background:color-mix(in srgb,var(--success) 15%,var(--surface))}
+.personal-benefit-summary__label{font-size:.84rem;font-weight:500;overflow-wrap:anywhere}
+.personal-benefit-summary__item>strong,.personal-benefit-summary__total>strong{font-size:clamp(1rem,1.7vw,1.35rem);font-weight:650;color:var(--success-text);font-variant-numeric:tabular-nums}
+.personal-benefit-summary__item>strong.is-negative{color:var(--danger-text)}
+.personal-benefit-summary__total{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.82rem;color:var(--muted)}
+.home-approved.home-approved--personal .card-strip{gap:8px;padding:2px 1px 6px}
+.home-approved.home-approved--personal .credit-card-tile{flex:0 0 174px;width:174px;min-width:174px;max-width:none;min-height:150px;padding:10px;gap:6px;border-radius:12px;box-shadow:0 3px 10px color-mix(in srgb,var(--bank-bg) 12%,transparent);font-weight:400;white-space:normal}
+.home-approved.home-approved--personal .credit-card-tile__brand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding-right:28px;min-height:24px}
+.home-approved.home-approved--personal .credit-card-tile__brand .bank-brand__mark{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;font-size:.77rem;line-height:1.1;letter-spacing:-.02em;font-weight:650}
+.home-approved.home-approved--personal .credit-card-tile.bank-brand--nubank .bank-brand__mark{font-size:1.12rem}
+.home-approved.home-approved--personal .credit-card-tile__brand>span.credit-card-tile__usage{font-size:.66rem;font-weight:550;line-height:1.15;border-radius:6px;padding:3px 5px;background:var(--bank-track);white-space:nowrap;font-variant-numeric:tabular-nums}
+.home-approved.home-approved--personal .credit-card-tile>.ui-sort-handle{top:10px;right:9px;width:24px;height:24px;border-radius:6px;font-size:.84rem;box-shadow:none}
+.home-approved.home-approved--personal .credit-card-tile__name{font-size:.83rem;font-weight:600;line-height:1.25}
+.home-approved.home-approved--personal .credit-card-tile__row{gap:4px;font-size:.72rem;line-height:1.25;font-weight:400}
+.home-approved.home-approved--personal .credit-card-tile__row b{font-size:.72rem;font-weight:600}
+.home-approved.home-approved--personal .credit-card-tile__bar{height:5px;margin-top:3px}
+@media(min-width:1000px){
+ .home-approved.home-approved--personal .home-credit-row .credit-card-tile{flex-basis:calc((100% - 40px)/6);width:calc((100% - 40px)/6);min-width:165px}
+ .home-approved.home-approved--personal>.home-upcoming-card,.home-approved.home-approved--personal>.home-benefits-card{align-self:stretch}
+ .home-approved.home-approved--personal>.home-upcoming-card>.ui-card,.home-approved.home-approved--personal>.home-benefits-card>.ui-card{height:100%;box-sizing:border-box}
+}
+@media(max-width:600px){
+ .home-approved--personal .home-upcoming-card .due-grid{grid-template-columns:minmax(0,1fr)}
+ .home-approved.home-approved--personal .due-tile{grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto;min-height:62px}
+ .home-approved--personal .due-tile .due-date{grid-row:auto}
+ .home-approved.home-approved--personal .due-tile>b.due-tile__amount{grid-column:3;justify-self:end}
+ .home-approved.home-approved--personal .credit-card-tile{flex-basis:178px;width:178px;min-width:178px}
+ .home-approved.home-approved--personal .credit-card-tile>.ui-sort-handle{width:30px;height:30px}
+ .home-approved.home-approved--personal .credit-card-tile__brand{padding-right:32px;min-height:30px}
+}
