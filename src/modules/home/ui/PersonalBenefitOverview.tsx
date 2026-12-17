@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 import { Card } from '../../../shared/ui/Card';
+import { Utensils, Wallet } from 'lucide-react';
 
 type CardRow = { id: string; name: string; opening_balance: number };
 type MovementRow = { card_id: string; amount: number; direction: 'credit' | 'debit' };
@@ -24,5 +25,19 @@ export function PersonalBenefitOverview({ companies }: { companies: readonly Com
   }, [companyIds]);
   useEffect(() => { void refresh(); const listener = () => { void refresh(); }; window.addEventListener('finance-benefit-changed', listener); return () => window.removeEventListener('finance-benefit-changed', listener); }, [refresh]);
   const balances = cards.map(card => ({ ...card, balance: Number(card.opening_balance) + movements.filter(m => m.card_id === card.id).reduce((sum, m) => sum + Number(m.amount) * (m.direction === 'credit' ? 1 : -1), 0) }));
-  return <Card title="Saldo de benefícios"><p>Separado das contas bancárias e do saldo disponível em dinheiro.</p>{error ? <p>Não foi possível carregar os benefícios.</p> : balances.length ? <><strong>{money(balances.reduce((sum, card) => sum + card.balance, 0))}</strong>{balances.map(card => <div key={card.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 8 }}><span>{card.name}</span><strong>{money(card.balance)}</strong></div>)}</> : <p>Nenhum cartão de benefício cadastrado.</p>}</Card>;
+  const single = balances.length === 1 ? balances[0] : undefined;
+  return <Card className="personal-benefit-summary">
+    <div className="section-head"><div><span>BENEFÍCIOS</span><h2>{single?.name ?? 'Saldo de benefícios'}</h2></div></div>
+    {error ? <p className="ui-muted">Não foi possível carregar os benefícios.</p> : balances.length ? <>
+      {balances.length > 1 && <div className="personal-benefit-summary__total"><span>Saldo total</span><strong>{money(balances.reduce((sum, card) => sum + card.balance, 0))}</strong></div>}
+      <div className="personal-benefit-summary__list">{balances.map(card => {
+        const Icon = /\bVR\b|ALIMENTA|REFEI/i.test(card.name) ? Utensils : Wallet;
+        return <div className="personal-benefit-summary__item" key={card.id}>
+          <span className="personal-benefit-summary__icon"><Icon size={21} strokeWidth={1.8} aria-hidden="true"/></span>
+          <span className="personal-benefit-summary__label">{single ? 'Saldo disponível' : card.name}</span>
+          <strong className={card.balance < 0 ? 'is-negative' : ''}>{money(card.balance)}</strong>
+        </div>;
+      })}</div>
+    </> : <p className="ui-muted">Nenhum cartão de benefício cadastrado.</p>}
+  </Card>;
 }
