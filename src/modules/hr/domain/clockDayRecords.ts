@@ -34,8 +34,8 @@ export function clockRecordStatus(input:{count:number;attendanceStatus?:string|u
  const labels:Record<string,string>={medical_certificate:'Atestado',vacation:'Férias',day_off:'Folga',absence:'Falta',other:'Outro'};
  const justified=attendanceStatus?labels[attendanceStatus]:undefined;
  if(justified)return count>0?justified+' · revisar ponto':justified;
+ if(cancelled&&count===0)return 'Cancelado';
  if(count===4)return 'Presente';
  if(count>0||summaryOnly||attendanceStatus==='present')return 'Ponto incompleto';
- if(cancelled)return 'Cancelado';
  return 'Sem registro';
 }
