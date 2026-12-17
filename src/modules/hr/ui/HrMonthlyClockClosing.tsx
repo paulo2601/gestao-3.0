@@ -1,3 +1,4 @@
+import { reconcileClockRecords } from '../domain/clockDayRecords';
 import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import './HrMonthlyClockClosing.css';
 import {useEffect,useMemo,useState} from 'react';
@@ -40,22 +41,15 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
 
  const scopes=useMemo(()=>employees.map(e=>e.employmentContractId).filter(Boolean),[employees]);
  useEffect(()=>{let cancelled=false;const run=async()=>{
-  setError('');
+  setError('');setLoading(true);
   try{
    const start=month+'-01',end=month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0');
    const attendanceScopes=[...new Map(employees.map(e=>[e.tenantId+'|'+e.companyId,{tenantId:e.tenantId,companyId:e.companyId}])).values()];
    const [versions,events,adjustments,cancellations,attendance]=await Promise.all([listWorkSchedulesForPeriod(scopes,start,end),listClockReportEvents(scopes,start,end),listClockAdjustments(scopes,start,end),listClockCancellations(scopes,start,end),listAttendanceForPeriod(attendanceScopes,start,end)]);
    if(cancelled)return;
-   const punchMap=new Map<string,Partial<Record<Punch,string>>>();
-   for(const e of events){const local=new Date(e.captured_at).toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo',hour12:false});const key=e.employment_contract_id+'|'+local.slice(0,10);const p=punchMap.get(key)??{};p[e.punch_kind as Punch]=local.slice(11,16);punchMap.set(key,p);}
-   // Aplicar cancelamentos somente aos eventos anteriores e nunca ocultar ajuste posterior do RH.
-   const lastCancellation=new Map<string,number>();
-   for(const c of cancellations){const key=c.employment_contract_id+'|'+c.attendance_date+'|'+c.punch_kind;lastCancellation.set(key,Math.max(lastCancellation.get(key)??0,new Date(c.cancelled_at).getTime()));}
-   const cancelledAt=(id:string,date:string,kind:Punch)=>Math.max(lastCancellation.get(id+'|'+date+'|all')??0,lastCancellation.get(id+'|'+date+'|'+kind)??0);
-   for(const e of events){const local=new Date(e.captured_at).toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo',hour12:false});const date=local.slice(0,10);if(new Date(e.captured_at).getTime()<=cancelledAt(e.employment_contract_id,date,e.punch_kind as Punch)){const key=e.employment_contract_id+'|'+date;const p=punchMap.get(key);if(p&&p[e.punch_kind as Punch]===local.slice(11,16))delete p[e.punch_kind as Punch];}}
-   for(const a of adjustments){if(new Date(a.created_at).getTime()<=cancelledAt(a.employment_contract_id,a.attendance_date,a.punch_kind))continue;const key=a.employment_contract_id+'|'+a.attendance_date;const p=punchMap.get(key)??{};p[a.punch_kind]=a.corrected_time.slice(0,5);punchMap.set(key,p);}
+   const reconciled=reconcileClockRecords(events,adjustments,cancellations);
+   const punchMap=reconciled.records;
    const attendanceMap=new Map(attendance.map(a=>[a.employmentContractId+'|'+a.attendanceDate,a]));
-   const fullyCancelled=new Set(cancellations.filter(c=>c.punch_kind==='all'&&!adjustments.some(a=>a.employment_contract_id===c.employment_contract_id&&a.attendance_date===c.attendance_date&&new Date(a.created_at).getTime()>new Date(c.cancelled_at).getTime())).map(c=>c.employment_contract_id+'|'+c.attendance_date));
    setPunchesByDay(new Map(punchMap));
    const parse=(v:string)=>{const [h=0,m=0]=v.split(':').map(Number);return h*60+m;};
    const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
@@ -79,7 +73,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
       if(!schedule?.active){if(recorded){const raw=rawWorked(punch??{});if(raw!==null)worked+=raw;else incomplete++;days.push({date,scheduled:0,worked:raw,status:'Registro em folga · revisar',difference:null});}else if(justified){days.push({date,scheduled:0,worked:null,status:justifiedLabel,difference:null});}continue;}
      const scheduled=scheduledDayMinutes(schedule);
      if(!holiday)planned+=scheduled;
-     if(!recorded){if(localHoliday){days.push({date,scheduled:0,worked:null,status:localHoliday,difference:null});continue;}if(justified){days.push({date,scheduled:holiday?0:scheduled,worked:null,status:justifiedLabel,difference:null});continue;}if(holiday){days.push({date,scheduled:0,worked:null,status:'Feriado nacional · compensado',difference:null});continue;}if(date<today){const canceled=fullyCancelled.has(id+'|'+date);days.push({date,scheduled,worked:null,status:canceled?'Registros cancelados':'Sem marcações · revisar',difference:null});}continue;}
+     if(!recorded){if(localHoliday){days.push({date,scheduled:0,worked:null,status:localHoliday,difference:null});continue;}if(justified){days.push({date,scheduled:holiday?0:scheduled,worked:null,status:justifiedLabel,difference:null});continue;}if(holiday){days.push({date,scheduled:0,worked:null,status:'Feriado nacional · compensado',difference:null});continue;}if(attendanceDay?.status==='present'||attendanceDay?.checkIn||attendanceDay?.checkOut){if(!reconciled.dayCancelled(id+'|'+date)){incomplete++;days.push({date,scheduled,worked:null,status:'Ponto incompleto · presença no resumo RH, sem batidas válidas',difference:null});continue;}}if(date<today){const canceled=reconciled.dayCancelled(id+'|'+date);days.push({date,scheduled,worked:null,status:canceled?'Registros cancelados':'Sem marcações · revisar',difference:null});}continue;}
      if(holiday){const raw=rawWorked(punch??{});if(raw!==null)worked+=raw;else incomplete++;days.push({date,scheduled:0,worked:raw,status:raw===null?'Ponto incompleto · feriado':'Trabalho em feriado · revisar',difference:null});continue;}
      const result=assessEmployeePunches(versions,id,date,punch??{});
      if(!result||result.status!=='complete'||result.workedMinutes===null){incomplete++;const missing=([['entry','entrada'],['lunch_out','saída almoço'],['lunch_in','retorno almoço'],['exit','saída final']] as const).filter(([kind])=>!punch?.[kind]).map(([,label])=>label);days.push({date,scheduled,worked:null,status:missing.length?'Ponto incompleto · falta '+missing.join(', '):'Ponto inconsistente · revisar',difference:null});continue;}
@@ -104,7 +98,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
  const editingPunches=editDate&&current?punchesByDay.get(current.employee.employmentContractId+'|'+editDate):null;
  const openDay=(date:string)=>{setEditDate(date);setEditPunch('entry');setEditTime(punchesByDay.get(current!.employee.employmentContractId+'|'+date)?.entry??'');setEditReason('');setEditError('');setEditSuccess('');};
  const saveDay=async()=>{if(!current||!editDate)return;if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(editTime)){setEditError('Informe um horário válido.');return;}if(editReason.trim().length<5){setEditError('Informe uma justificativa com pelo menos 5 caracteres.');return;}
- try{setSaving(true);setEditError('');await saveClockAdjustment({tenantId:current.employee.tenantId,companyId:current.employee.companyId,employmentContractId:current.employee.employmentContractId,attendanceDate:editDate,punchKind:editPunch,correctedTime:editTime,originalTime:editingPunches?.[editPunch]??null,reason:editReason});setPunchesByDay(previous=>{const next=new Map(previous);const key=current.employee.employmentContractId+'|'+editDate;next.set(key,{...(next.get(key)??{}),[editPunch]:editTime});return next;});setEditSuccess('Correção salva. Atualizando os totais sem sair desta tela.');setRefresh(v=>v+1);}catch(e){setEditError(e instanceof Error?e.message:'Falha ao salvar ajuste.');}finally{setSaving(false);}};
+ try{setSaving(true);setEditError('');await saveClockAdjustment({tenantId:current.employee.tenantId,companyId:current.employee.companyId,employmentContractId:current.employee.employmentContractId,attendanceDate:editDate,punchKind:editPunch,correctedTime:editTime,originalTime:editingPunches?.[editPunch]??null,reason:editReason});setEditSuccess('Correção salva. Atualizando os totais sem sair desta tela.');setRefresh(v=>v+1);}catch(e){setEditError(e instanceof Error?e.message:'Falha ao salvar ajuste.');}finally{setSaving(false);}};
  const pendingCount=visible.filter(r=>r.incomplete||r.days.some(d=>d.status.includes('revisar'))).length;
  const totals=visible.reduce((a,r)=>({planned:a.planned+r.planned,worked:a.worked+r.worked,positive:a.positive+r.positive,negative:a.negative+r.negative}),{planned:0,worked:0,positive:0,negative:0});
  const exportCsv=()=>{const lines=[['Colaborador','Empresa','Obra','Previstas','Trabalhadas','Excedentes','Faltantes','Saldo preliminar','Pendências'],...visible.map(r=>[r.employee.fullName,r.employee.companyName,r.employee.costCenterName??'',fmt(r.planned),fmt(r.worked),fmt(r.positive),fmt(r.negative),fmt(r.positive-r.negative),String(r.incomplete)])];const csv='\uFEFF'+lines.map(line=>line.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='fechamento-ponto-'+month+'.csv';a.click();URL.revokeObjectURL(url);};
