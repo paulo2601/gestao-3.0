@@ -11,9 +11,23 @@ export function applyDailyTolerance(rawDifference:number,_deviations:number[],_c
  void _configuredTolerance;
  return Number.isFinite(rawDifference)&&Math.abs(rawDifference)<=10?0:rawDifference;
 }
+/** The expected daily workload is derived from the effective schedule, never a fixed 44h divisor. */
+export function scheduledDayMinutes(day:ScheduleDay):number{
+ if(!day.active)return 0;
+ const [entry,lunchOut,lunchIn,exit]=[day.entry,day.lunchOut,day.lunchIn,day.exit].map(toMinutes);
+ if(entry==null||lunchOut==null||lunchIn==null||exit==null||entry>lunchOut||lunchOut>lunchIn||lunchIn>exit)return 0;
+ return lunchOut-entry+exit-lunchIn;
+}
+export function scheduledWeekMinutes(days:readonly ScheduleDay[]):number{
+ return days.reduce((sum,day)=>sum+scheduledDayMinutes(day),0);
+}
+export type Schedule42Pattern='preserve-friday'|'equal-days';
+export function schedule42Hours(pattern:Schedule42Pattern):ScheduleDay[]{
+ return Array.from({length:7},(_,i)=>({active:i<5,entry:'07:00',lunchOut:'12:00',lunchIn:'13:00',exit:pattern==='equal-days'?'16:24':i===4?'16:00':'16:30'}));
+}
 export function assessScheduledDay(day:ScheduleDay,punches:PunchTimes,toleranceMinutes=5):DayAssessment{
  const scheduled=[day.entry,day.lunchOut,day.lunchIn,day.exit].map(toMinutes);
- const scheduledMinutes=scheduled.every(v=>v!==null)?Math.max(0,(scheduled[1]!-scheduled[0]!)+(scheduled[3]!-scheduled[2]!)):0;
+ const scheduledMinutes=scheduledDayMinutes(day);
  if(!day.active)return {status:'rest',scheduledMinutes:0,workedMinutes:null,lateMinutes:null,earlyExitMinutes:null,extraMinutes:null,requiresReview:Object.values(punches).some(Boolean)};
  const actual=[punches.entry,punches.lunchOut,punches.lunchIn,punches.exit].map(v=>v?toMinutes(v):null);
  if(scheduled.some(v=>v===null)||actual.some(v=>v===null)||!(actual[0]!<=actual[1]!&&actual[1]!<=actual[2]!&&actual[2]!<=actual[3]!))

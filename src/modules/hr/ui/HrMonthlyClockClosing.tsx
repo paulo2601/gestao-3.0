@@ -3,7 +3,7 @@ import './HrMonthlyClockClosing.css';
 import {useEffect,useMemo,useState} from 'react';
 import type {HrEmployeeRow} from '../application/HrOperationsRepository';
 import {assessEmployeePunches} from '../domain/assessEmployeePunches';
-import {applyDailyTolerance} from '../domain/assessScheduledDay';
+import {applyDailyTolerance,scheduledDayMinutes} from '../domain/assessScheduledDay';
 import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,saveClockAdjustment} from '../infrastructure/HrWorkspaceService';
 import {weekdayIndex} from '../domain/assessEmployeePunches';
 import {Button} from '../../../shared/ui/Button';
@@ -77,7 +77,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
       const holiday=Boolean(localHoliday)||isNationalHoliday(date);
       const schedule=version.weekdays[weekdayIndex(date)];
       if(!schedule?.active){if(recorded){const raw=rawWorked(punch??{});if(raw!==null)worked+=raw;else incomplete++;days.push({date,scheduled:0,worked:raw,status:'Registro em folga · revisar',difference:null});}else if(justified){days.push({date,scheduled:0,worked:null,status:justifiedLabel,difference:null});}continue;}
-     const scheduled=Math.max(0,parse(schedule.lunchOut)-parse(schedule.entry)+parse(schedule.exit)-parse(schedule.lunchIn));
+     const scheduled=scheduledDayMinutes(schedule);
      if(!holiday)planned+=scheduled;
      if(!recorded){if(localHoliday){days.push({date,scheduled:0,worked:null,status:localHoliday,difference:null});continue;}if(justified){days.push({date,scheduled:holiday?0:scheduled,worked:null,status:justifiedLabel,difference:null});continue;}if(holiday){days.push({date,scheduled:0,worked:null,status:'Feriado nacional · compensado',difference:null});continue;}if(date<today){const canceled=fullyCancelled.has(id+'|'+date);days.push({date,scheduled,worked:null,status:canceled?'Registros cancelados':'Sem marcações · revisar',difference:null});}continue;}
      if(holiday){const raw=rawWorked(punch??{});if(raw!==null)worked+=raw;else incomplete++;days.push({date,scheduled:0,worked:raw,status:raw===null?'Ponto incompleto · feriado':'Trabalho em feriado · revisar',difference:null});continue;}
