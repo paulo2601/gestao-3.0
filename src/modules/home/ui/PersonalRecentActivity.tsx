@@ -17,6 +17,9 @@ export function PersonalRecentActivity({companies,refreshToken,movements,hidden}
  const scopeKey=companies.map(c=>c.tenantId+':'+c.id).sort().join(',');
  const [state,setState]=useState<{key:string;rows:RecentMovement[];error:boolean;loading:boolean}>({key:'',rows:[],error:false,loading:true});
  const [open,setOpen]=useState(false);
+ const [benefitRevision,setBenefitRevision]=useState(0);
+ useEffect(()=>{const listener=()=>setBenefitRevision(v=>v+1);window.addEventListener('finance-benefit-changed',listener);return()=>window.removeEventListener('finance-benefit-changed',listener);},[]);
+ useEffect(()=>setOpen(false),[scopeKey]);
  useEffect(()=>{let live=true;const db=getSupabaseClient();const today=localDate(new Date());
  const scopes=scopeKey.split(',').filter(Boolean).map(k=>k.split(':'));
  setState({key:scopeKey,rows:[],error:false,loading:true});
@@ -38,7 +41,7 @@ export function PersonalRecentActivity({companies,refreshToken,movements,hidden}
  return result;
  })).then(rows=>{if(live)setState({key:scopeKey,rows:sortRecentMovements(rows.flat()).slice(0,30),error:false,loading:false});}).catch(()=>{if(live)setState({key:scopeKey,rows:[],error:true,loading:false});});
  return()=>{live=false;};
- },[scopeKey,refreshToken]);
+ },[scopeKey,refreshToken,benefitRevision]);
  const rows=state.key===scopeKey?state.rows:[];
  const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const date=localDate(d);const day=movements.filter(m=>m.movementOn===date);return {date,income:day.reduce((s,m)=>s+Math.max(0,m.signedAmount),0),expense:day.reduce((s,m)=>s+Math.max(0,-m.signedAmount),0)};});
  const max=Math.max(1,...days.flatMap(d=>[d.income,d.expense]));
