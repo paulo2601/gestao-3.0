@@ -64,3 +64,25 @@
 .personal-week-chart .personal-week-day small{white-space:nowrap}
 @media(min-width:761px) and (max-width:1250px){.personal-dashboard-extras{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.personal-budget-donut{width:66px;height:66px}.personal-budget-donut>span{width:43px;height:43px}.personal-activity-row{gap:5px}.personal-activity-copy{font-size:.72rem}}
+
+/* Legacy mobile dashboard: single-column panels, no nested scrolling, larger touch targets. */
+.home-approved.home-approved--personal.home-personal-mobile{grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.home-approved.home-personal-mobile>.personal-balance-card,.home-approved.home-personal-mobile>.monthly-category-approved,.home-approved.home-personal-mobile>.home-upcoming-card,.home-approved.home-personal-mobile>.home-benefits-card{grid-column:1/-1;height:auto;min-width:0}
+.home-approved.home-personal-mobile .home-personal-summary-row{grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+.home-approved.home-personal-mobile>.personal-balance-card .personal-balance-layout{height:auto;justify-content:flex-start;gap:8px}
+.home-approved.home-personal-mobile>.personal-balance-card .personal-balance-chart{width:100%;height:auto;max-width:100%;aspect-ratio:620/230;display:block}
+.home-approved.home-personal-mobile>.personal-balance-card .personal-balance-header{flex-wrap:wrap}
+.home-approved.home-personal-mobile>.personal-balance-card .balance-range{width:100%;gap:4px}
+.home-approved.home-personal-mobile>.personal-balance-card .balance-range .ui-button{min-height:38px;min-width:0;padding:4px 2px;font-size:.72rem}
+.home-approved.home-personal-mobile .home-personal-summary-row .daily-summary__clickable{min-height:76px;padding:10px;font-size:.85rem;gap:5px}
+.home-approved.home-personal-mobile .home-upcoming-card .due-grid{grid-template-columns:minmax(0,1fr);max-height:none;overflow:visible;gap:7px;padding:0}
+.home-approved.home-personal-mobile .home-upcoming-card .due-tile{grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto;min-height:60px;padding:8px;gap:8px;border-radius:10px}
+.home-approved.home-personal-mobile .home-upcoming-card .due-tile .due-date{grid-row:1}
+.home-approved.home-personal-mobile .home-upcoming-card .due-tile__description{align-self:center}
+.home-approved.home-personal-mobile .home-upcoming-card .due-tile__description strong{font-size:.82rem;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.home-approved.home-personal-mobile .home-upcoming-card .due-tile>b.due-tile__amount{grid-column:3;grid-row:1;justify-self:end;font-size:.83rem;white-space:nowrap}
+.home-approved.home-personal-mobile .personal-benefit-summary .personal-mobile-benefit-link{justify-self:end;min-height:36px}
+.home-approved.home-personal-mobile .home-upcoming-card>.ui-card,.home-approved.home-personal-mobile .home-benefits-card>.ui-card{height:auto}
+.home-approved.home-personal-mobile .personal-home-budget__months button{min-height:36px}
+.home-approved.home-personal-mobile .personal-home-budget__years button{min-height:40px}
+.home-approved.home-personal-mobile .home-credit-row .credit-card-tile{flex:0 0 178px;width:178px;min-width:178px}
