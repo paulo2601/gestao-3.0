@@ -227,5 +227,5 @@
 .home-approved .bank-tile:focus-visible,.home-approved .credit-card-tile:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .home-approved .credit-card-tile .bank-brand__mark{font-size:.9rem;font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .home-approved .bank-tile .bank-brand__mark{font-weight:650}
-@media(max-width:760px){.home-approved .due-grid>.due-tile:nth-child(n+9){display:none}.home-approved .due-tile{min-height:68px;gap:5px;padding:6px}.home-approved .due-tile__details>b{font-size:.77rem}.home-approved .due-tile__details>strong{font-size:.75rem}.home-approved .due-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.home-approved .due-grid>.due-tile--desktop-only{display:none}.home-approved .due-tile{min-height:68px;gap:5px;padding:6px}.home-approved .due-tile__details>b{font-size:.77rem}.home-approved .due-tile__details>strong{font-size:.75rem}.home-approved .due-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.home-approved .due-grid{grid-template-columns:1fr}}
