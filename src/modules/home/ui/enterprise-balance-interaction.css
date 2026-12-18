@@ -1,0 +1,34 @@
+.home-approved--enterprise .enterprise-balance-interactive{order:2;display:block;flex:0 0 auto;align-self:stretch;width:100%;min-width:0;max-width:100%;}
+.enterprise-balance-interactive__scroll{display:block;width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
+.home-approved--enterprise .enterprise-balance-interactive__svg{display:block;grid-column:auto;grid-row:auto;max-width:none;min-height:0;max-height:none;width:100%;height:auto;aspect-ratio:auto;padding:0;margin:0;background:transparent;overflow:hidden;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.enterprise-balance-interactive__svg .balance-chart__line{stroke-width:2.6;vector-effect:non-scaling-stroke}
+.enterprise-balance-interactive__svg:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:6px}
+.balance-interaction__day-grid line{stroke:var(--border,#dce4ee);stroke-dasharray:2 4;stroke-width:.8;opacity:.78}
+.balance-interaction__cursor{stroke:var(--muted,#64748b);stroke-width:1.3;stroke-dasharray:4 3;pointer-events:none}
+.balance-interaction__dates text{fill:var(--muted);font-size:11px;font-weight:400;font-variant-numeric:tabular-nums}
+.balance-interaction__dates text.is-selected{fill:var(--primary);font-weight:800;text-decoration:underline}
+.balance-interaction__selected-date rect{fill:var(--text)}
+.balance-interaction__selected-date text{fill:var(--surface);font-size:10px;font-weight:600}
+.balance-interaction__value{--series-color:var(--primary);color:var(--series-color);pointer-events:none}
+.balance-interaction__value--income{--series-color:var(--success)}
+.balance-interaction__value--expense{--series-color:var(--danger)}
+.balance-interaction__value rect{fill:var(--surface);stroke:currentColor;stroke-width:.85}
+.balance-interaction__value text{fill:currentColor;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.balance-interaction__value path{fill:none;stroke:currentColor;stroke-width:.85}
+.balance-interaction__value circle{fill:currentColor;stroke:var(--surface);stroke-width:1.2}
+.balance-interaction__value circle.balance-interaction__point{fill:var(--surface);stroke:currentColor;stroke-width:2}
+
+.enterprise-balance-interactive{min-width:0;width:100%;grid-column:1/-1}
+.enterprise-balance-interactive__scroll{overflow:hidden}
+.enterprise-balance-interactive__svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none}
+.enterprise-balance-grid line{stroke:var(--border);stroke-width:1;stroke-dasharray:4 4}
+.enterprise-balance-grid .enterprise-balance-zero{stroke:var(--muted);stroke-dasharray:none}
+.enterprise-balance-grid text{fill:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.enterprise-balance-area{fill:var(--primary);opacity:.08}
+.enterprise-balance-marker{fill:var(--primary);stroke:var(--surface);stroke-width:1.2}
+.enterprise-balance-marker--income{fill:var(--success)}.enterprise-balance-marker--expense{fill:var(--danger)}
+.enterprise-balance-readout{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0 0;border-top:1px solid var(--border);min-width:0}
+.enterprise-balance-readout__date{font-size:.75rem;color:var(--muted);font-weight:600}
+.enterprise-balance-readout__item{display:grid;gap:2px;flex:1 1 90px;min-width:0;color:var(--primary)}
+.enterprise-balance-readout__item--income{color:var(--success-text)}.enterprise-balance-readout__item--expense{color:var(--danger-text)}
+.enterprise-balance-readout__item small{font-size:.7rem;color:var(--muted)}.enterprise-balance-readout__item strong{font-size:.85rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
