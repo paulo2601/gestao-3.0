@@ -9,7 +9,7 @@ import { RecentMovementList, sortRecentMovements, type RecentMovement } from './
 type CardRow = { id: string; name: string; opening_balance: number };
 type MovementRow = { id:string; card_id:string; amount:number; direction:'credit'|'debit'; movement_date:string; description:string; created_at:string };
 const money=(value:number)=>value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-export function PersonalBenefitOverview({companies,refreshToken=0,hidden=false}:{companies:readonly CompanySummary[];refreshToken?:number;hidden?:boolean}){
+export function PersonalBenefitOverview({companies,refreshToken=0,hidden=false,desktop=true}:{companies:readonly CompanySummary[];refreshToken?:number;hidden?:boolean;desktop?:boolean}){
  const key=companies.map(c=>c.tenantId+':'+c.id).sort().join(',');
  const [state,setState]=useState<{key:string;cards:CardRow[];movements:MovementRow[];error:boolean;loading:boolean}>({key:'',cards:[],movements:[],error:false,loading:true});
  const [revision,setRevision]=useState(0),[open,setOpen]=useState(false);
@@ -42,8 +42,8 @@ export function PersonalBenefitOverview({companies,refreshToken=0,hidden=false}:
  {state.key!==key||state.loading&&!cards.length?<p className="ui-muted">Carregando benefícios…</p>:state.error?<p className="ui-muted">Não foi possível carregar os benefícios.</p>:balances.length?<>
  {balances.length>1&&<div className="personal-benefit-summary__total"><span>Saldo total</span><strong>{display(balances.reduce((sum,c)=>sum+c.balance,0))}</strong></div>}
  <div className="personal-benefit-summary__list">{balances.map(card=>{const Icon=/\bVR\b|ALIMENTA|REFEI/i.test(card.name)?Utensils:Wallet;return <div className="personal-benefit-summary__item" key={card.id}><span className="personal-benefit-summary__icon"><Icon size={21} strokeWidth={1.8} aria-hidden="true"/></span><span className="personal-benefit-summary__label">{single?'Saldo disponível':card.name}</span><strong className={card.balance<0?'is-negative':''}>{display(card.balance)}</strong></div>;})}</div>
- <div className="personal-subpanel-heading"><h3><History size={17} strokeWidth={1.7}/>Últimas movimentações</h3><button type="button" className="personal-activity-link" disabled={!recent.length} onClick={()=>setOpen(true)}>Ver extrato →</button></div>
- {recent.length?<RecentMovementList rows={recent.slice(0,4)} hidden={hidden}/>:<p className="activity-caption">Nenhuma movimentação do benefício.</p>}
+ {desktop?<><div className="personal-subpanel-heading"><h3><History size={17} strokeWidth={1.7}/>Últimas movimentações</h3><button type="button" className="personal-activity-link" disabled={!recent.length} onClick={()=>setOpen(true)}>Ver extrato →</button></div>
+ {recent.length?<RecentMovementList rows={recent.slice(0,4)} hidden={hidden}/>:<p className="activity-caption">Nenhuma movimentação do benefício.</p>}</>:<button type="button" className="personal-activity-link personal-mobile-benefit-link" disabled={!recent.length} onClick={()=>setOpen(true)}>Ver extrato →</button>}
  </>:<p className="ui-muted">Nenhum cartão de benefício cadastrado.</p>}
  <Dialog open={open} title={single?'Extrato · '+single.name:'Extrato de benefícios'} onClose={()=>setOpen(false)}><RecentMovementList rows={recent} hidden={hidden}/></Dialog>
  </Card>;
