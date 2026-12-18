@@ -9,7 +9,7 @@ describe('enterprise dashboard interaction',()=>{
   expect(chart).toContain('nearestChartDay');
   expect(chart).toContain('onKeyDown={selectKey}');
   expect(chart).toContain("hidden?'••••':money.format(value)");
-  expect(chart).not.toContain('style={{');
+  expect(chart).not.toMatch(/style\s*=\s*\{\s*\{/);
  });
  it('opens the existing realized category data without querying personal records',()=>{
   expect(category).toContain('loadBudgetView(c.tenantId,c.id,month)');
