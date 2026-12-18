@@ -10,6 +10,7 @@ const shortDate=(date:string)=>date.slice(8,10)+'/'+date.slice(5,7);
 const fullDate=(date:string)=>date.split('-').reverse().join('/');
 export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}:Props){
  const host=useRef<HTMLDivElement>(null);
+ const scroll=useRef<HTMLDivElement>(null);
  const [measuredWidth,setMeasuredWidth]=useState(620);
  const [chosen,setChosen]=useState<string|null>(null);
  useEffect(()=>{
@@ -18,15 +19,24 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
   measure();if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',measure);return()=>window.removeEventListener('resize',measure);}
   const observer=new ResizeObserver(measure);observer.observe(node);return()=>observer.disconnect();
  },[]);
+ const allDays=dates.length<=30;
+ const left=48,top=16;
+ // Reserve real space for every daily label, rather than dropping alternate dates.
+ const minimumWidth=allDays?Math.max(320,48+146+Math.max(0,dates.length-1)*19):320;
+ const width=Math.max(minimumWidth,measuredWidth);
+ const height=Math.max(285,Math.min(430,Math.round(width*.43)));
+ const bottom=height-58,plotHeight=bottom-top;
+ useEffect(()=>{
+  const node=scroll.current;
+  if(node&&node.scrollWidth>node.clientWidth)node.scrollLeft=node.scrollWidth-node.clientWidth;
+ },[dates.length,width]);
  if(!dates.length)return null;
- const width=Math.max(260,measuredWidth),height=width<420?240:270;
- const left=width<420?36:51,top=13,bottom=height-32,plotHeight=bottom-top;
  const last=dates.length-1,chosenIndex=chosen?dates.indexOf(chosen):-1,index=chosenIndex<0?last:chosenIndex;
  const series=[{key:'income' as const,label:'Entradas',values:income},{key:'expense' as const,label:'Saídas',values:expense},{key:'balance' as const,label:'Saldo',values:balance}];
  const visible=series.filter(s=>!focus||s.key===focus);
  const display=(value:number)=>hidden?'••••':money.format(value);
  const maxLabelLength=Math.max(10,...visible.flatMap(s=>s.values.map(v=>display(v).length)));
- const labelWidth=Math.min(132,Math.max(87,maxLabelLength*6.1+12)),labelHeight=19,right=labelWidth+13;
+ const labelWidth=Math.min(132,Math.max(94,maxLabelLength*6.6+14)),labelHeight=22,right=labelWidth+15;
  const plotWidth=Math.max(1,width-left-right),endX=left+plotWidth;
  const vals=[...income,...expense,...balance,0],min=Math.min(...vals),max=Math.max(...vals);
  const rough=Math.max(1,max-min)/5,magnitude=10**Math.floor(Math.log10(rough)),normalized=rough/magnitude;
@@ -36,7 +46,8 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
  const x=(i:number)=>left+(last?i/last:0)*plotWidth;
  const points=(values:readonly number[])=>values.map((v,i)=>x(i)+','+y(v)).join(' ');
  const ticks=Array.from({length:Math.min(12,Math.round((upper-lower)/step)+1)},(_,i)=>lower+i*step);
- const dateTicks=chartDayTicks(dates.length,plotWidth,39);
+ const dateTicks=allDays?dates.map((_,i)=>i):chartDayTicks(dates.length,plotWidth,43);
+ const rotateDates=allDays&&plotWidth/Math.max(1,last)<43;
  const gridTicks=dates.length<=90?dates.map((_,i)=>i):chartDayTicks(dates.length,plotWidth,12);
  const selectedX=x(index);
  const endLabels=separateChartLabels(visible.map(s=>({...s,y:y(s.values[last]!)})),top+labelHeight/2,bottom-labelHeight/2,labelHeight+3);
@@ -59,7 +70,8 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
  const selectedDate=dates[index]!;
  const ariaValues=visible.map(s=>s.label+': '+display(s.values[index]!)).join(', ');
  return <div ref={host} className="personal-balance-interactive">
-  <svg className="balance-chart personal-balance-chart personal-balance-interactive__svg" viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0}
+  <div ref={scroll} className="personal-balance-interactive__scroll">
+  <svg className="personal-balance-interactive__svg" width={width} height={height} style={{minWidth:width,touchAction:width>measuredWidth?'pan-x pan-y':'pan-y'}} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0}
    aria-label="Data da evolução do saldo" aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={index+1} aria-valuetext={fullDate(selectedDate)+', '+ariaValues}
    onKeyDown={selectKey} onPointerDown={e=>{selectPointer(e);if(e.pointerType!=='mouse')e.currentTarget.setPointerCapture(e.pointerId);}}
    onPointerMove={e=>{if(e.pointerType==='mouse'||e.buttons!==0||e.currentTarget.hasPointerCapture(e.pointerId))selectPointer(e);}}>
@@ -68,11 +80,14 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
    {visible.some(s=>s.key==='balance')&&<polygon className="personal-balance-area" points={`${left},${y(0)} ${points(balance)} ${endX},${y(0)}`}/>}
    {visible.map(s=><polyline key={s.key} className={`balance-chart__line balance-chart__line--${s.key}`} points={points(s.values)}/>)}
    <line className="balance-interaction__cursor" x1={selectedX} y1={top} x2={selectedX} y2={bottom+4}/>
-   <g className="balance-interaction__dates">{dateTicks.filter(i=>Math.abs(x(i)-selectedX)>30).map(i=><text key={i} x={x(i)} y={bottom+16} textAnchor={i===0?'start':i===last?'end':'middle'}>{shortDate(dates[i]!)}</text>)}</g>
-   <g className="balance-interaction__selected-date"><rect x={Math.max(0,Math.min(width-40,selectedX-20))} y={bottom+5} width={40} height={19} rx={5}/><text x={Math.max(20,Math.min(width-20,selectedX))} y={bottom+15} dominantBaseline="middle" textAnchor="middle">{shortDate(selectedDate)}</text></g>
+   <g className="balance-interaction__dates">{dateTicks.map(i=>{
+    const px=x(i),py=bottom+13;
+    return <text key={i} className={i===index?'is-selected':undefined} x={px} y={py} transform={rotateDates?`rotate(-65 ${px} ${py})`:undefined} textAnchor={rotateDates?'end':'middle'}>{shortDate(dates[i]!)}</text>;
+   })}</g>
+   {!dateTicks.includes(index)&&<g className="balance-interaction__selected-date"><rect x={Math.max(0,Math.min(width-44,selectedX-22))} y={bottom+29} width={44} height={20} rx={5}/><text x={Math.max(22,Math.min(width-22,selectedX))} y={bottom+39} dominantBaseline="middle" textAnchor="middle">{shortDate(selectedDate)}</text></g>}
    {endLabels.map(s=><g key={s.key} className={`balance-interaction__value balance-interaction__value--${s.key}`}><circle cx={endX} cy={s.y} r={3.5}/><path d={`M${endX+3.5} ${s.y} L${endX+7} ${s.labelY} H${endX+10}`}/><rect x={endX+10} y={s.labelY-labelHeight/2} width={labelWidth} height={labelHeight} rx={5}/><text x={endX+10+labelWidth/2} y={s.labelY} textAnchor="middle" dominantBaseline="middle">{display(s.values[last]!)}</text></g>)}
    {index!==last&&selectedLabels.map(s=><g key={s.key} className={`balance-interaction__value balance-interaction__value--${s.key}`}><path d={`M${selectedX} ${s.y} L${labelX<selectedX?labelX+labelWidth:labelX} ${s.labelY}`}/><rect x={labelX} y={s.labelY-labelHeight/2} width={labelWidth} height={labelHeight} rx={5}/><text x={labelX+labelWidth/2} y={s.labelY} textAnchor="middle" dominantBaseline="middle">{display(s.values[index]!)}</text><circle className="balance-interaction__point" cx={selectedX} cy={s.y} r={4}/></g>)}
   </svg>
-  <div className="balance-interaction__period"><span>{fullDate(dates[0]!)}</span><span>{fullDate(dates[last]!)}</span></div>
+  </div>
  </div>;
 }
