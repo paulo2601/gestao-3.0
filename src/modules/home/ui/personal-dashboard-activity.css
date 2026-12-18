@@ -42,3 +42,25 @@
 .personal-budget-donut-wrap .personal-budget-mini-list{flex:1}
 .personal-budget-mini-date{color:var(--primary);font-size:.67rem;white-space:nowrap}
 @media(max-width:760px){.personal-dashboard-extras{grid-template-columns:minmax(0,1fr)}.personal-activity-row>strong{font-size:.8rem}.personal-week-bars{height:104px}}
+
+/* Keep dashboard typography light; only important amounts are emphasized. */
+.personal-budget-home-card .budget-hero-heading strong{font-weight:650}
+.personal-budget-home-card .budget-hero-values strong{font-weight:600}
+.personal-budget-home-card .personal-home-budget__years button,.personal-budget-home-card .personal-home-budget__months button{font-weight:500}
+.personal-budget-home-card .budget-edit-button{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:500}
+.personal-budget-home-card .personal-home-budget__toggle:has(.budget-negative) progress{accent-color:var(--danger)}
+.personal-budget-home-card .personal-home-budget__toggle:has(.budget-negative) progress::-webkit-progress-value{background:var(--danger)}
+.personal-budget-mini-row>span{flex:1;display:flex;align-items:center;gap:5px}
+.personal-budget-mini-row i{width:7px;height:7px;border-radius:50%;flex:none}
+.personal-budget-mini-date{flex:none}
+.personal-budget-home-extras{margin-top:0}
+.personal-budget-home-extras .personal-dashboard-subpanel{padding:9px}
+.personal-budget-home-extras .personal-activity-link{align-self:flex-end;margin-top:auto}
+.personal-benefit-summary .personal-subpanel-heading h3{display:flex;align-items:center;gap:6px;font-size:.88rem;font-weight:550;margin:0}
+.personal-benefit-summary .personal-benefit-summary__item>strong{font-weight:650}
+.home-approved--personal .home-upcoming-card .section-head h2,.home-approved--personal .home-benefits-card .section-head h2{font-weight:600}
+.home-approved--personal .home-upcoming-card .section-head span,.home-approved--personal .home-benefits-card .section-head span{font-weight:500}
+.home-approved--personal .home-personal-summary-row .daily-summary__clickable>strong{font-weight:600}
+.personal-week-chart .personal-week-day small{white-space:nowrap}
+@media(min-width:761px) and (max-width:1250px){.personal-dashboard-extras{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.personal-budget-donut{width:66px;height:66px}.personal-budget-donut>span{width:43px;height:43px}.personal-activity-row{gap:5px}.personal-activity-copy{font-size:.72rem}}
