@@ -50,3 +50,12 @@
  .home-approved--enterprise .enterprise-home-shortcuts .shortcut-list{grid-template-columns:minmax(0,1fr)}
  .enterprise-home-metric strong{font-size:.94rem}
 }
+
+.home-expense-categories__slice{cursor:pointer}
+.home-approved--enterprise .home-expense-categories__select{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:6px;align-items:center;min-height:35px;padding:4px 5px;border-radius:7px;text-align:left;white-space:normal;background:transparent;box-shadow:none;width:100%;font-weight:500;color:var(--text)}
+.home-approved--enterprise .home-expense-categories__select:hover{background:var(--surface-subtle)}
+.home-category-detail{display:grid;gap:8px;min-width:0}
+.home-category-detail__row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;border:1px solid var(--border);border-radius:9px}
+.home-category-detail__row span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.home-category-detail__row small{font-size:.75rem;color:var(--muted)}
+.home-category-detail__row strong{font-variant-numeric:tabular-nums;white-space:nowrap}
