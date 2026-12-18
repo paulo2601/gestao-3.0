@@ -1,1 +1,4 @@
-.home-approved .bank-tile,.home-approved .credit-card-tile{position:relative}.home-approved .bank-tile>.ui-sort-handle,.home-approved .credit-card-tile>.ui-sort-handle{position:absolute;top:8px;right:8px;z-index:2;color:var(--bank-text)}.home-approved .bank-tile{padding-right:48px}.home-approved .credit-card-tile{padding-right:48px}.home-approved .bank-brand--generic>.ui-sort-handle,.home-approved .credit-card-tile.bank-brand--generic>.ui-sort-handle{color:var(--text)}
+.home-approved .bank-tile,.home-approved .credit-card-tile{position:relative}
+.home-approved .bank-tile>.ui-sort-handle,.home-approved .credit-card-tile>.ui-sort-handle{position:absolute;top:7px;right:7px;z-index:2;width:32px;height:32px;font-size:1rem;border-radius:8px;color:var(--bank-text);box-shadow:none}
+.home-approved .bank-tile>.bank-brand__mark{max-width:calc(100% - 36px);min-height:32px;align-items:center}
+.home-approved .bank-brand--generic>.ui-sort-handle,.home-approved .credit-card-tile.bank-brand--generic>.ui-sort-handle{color:var(--text)}
