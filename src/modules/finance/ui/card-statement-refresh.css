@@ -22,3 +22,5 @@
 .statement-view--refreshed .statement-view__activity-heading strong{font-size:17px}
 @media(max-width:1000px){.statement-view--refreshed .statement-view__hero{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.statement-view--refreshed .statement-view__hero{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.statement-view--refreshed .statement-view__usage{grid-column:1/-1}.statement-view--refreshed .statement-view__dates>*{padding:6px}.statement-view--refreshed .statement-view__totals>*{padding:6px}}
+
+.statement-view__company-filter{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.statement-view__company-filter>.ui-field{flex:1 1 220px;max-width:390px}.statement-view__company-filter>div:not(.ui-field){display:grid;gap:4px;padding:7px 12px;border:1px solid var(--border);border-radius:9px}.statement-view__company-filter small{font-size:.75rem;color:var(--muted)}.statement-view__company-filter strong{color:var(--primary);font-variant-numeric:tabular-nums}
