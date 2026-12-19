@@ -66,6 +66,7 @@ interface QuickEntryDialogProps {
   embedded?: boolean;
   initialValues?: { date?: string; description?: string; amount?: number; counterparty?: string; notes?: string };
   onSaved?: () => void;
+  onCardPurchaseSaved?: (receipt: {cardId:string;companyId:string;statementMonth:string}) => void;
   onClose: () => void;
 }
 
@@ -180,7 +181,7 @@ function recurrenceEnd(start: string, count: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function QuickEntryDialog({ open, companies, initialCompanyId = '', initialPaymentMethod, initialAccountRef = '', initialCardRef = '', embedded = false, initialValues, onSaved, onClose }: QuickEntryDialogProps) {
+export function QuickEntryDialog({ open, companies, initialCompanyId = '', initialPaymentMethod, initialAccountRef = '', initialCardRef = '', embedded = false, initialValues, onSaved, onCardPurchaseSaved, onClose }: QuickEntryDialogProps) {
   const navigate = useNavigate();
   const [companyId, setCompanyId] = useState(initialCompanyId || companies[0]?.id || '');
   const [moreOptions, setMoreOptions] = useState(false);
@@ -529,6 +530,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       return;
     }
     setSubmitting(true);
+    let savedCardMonth:string|undefined;
     try {
       if (form.launchType === 'recurring') {
         const count = Math.max(1, Math.trunc(Number(form.recurrenceCount || '1')));
@@ -566,6 +568,12 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
               p_idempotency_key: idempotencyKey('quick-card-purchase-cross-company'),
             });
         if (result.error) throw new Error(result.error.message || 'Não foi possível concluir o lançamento no cartão.');
+        const payload:unknown=result.data;
+        const receipt:unknown=Array.isArray(payload)?payload[0]:payload;
+        if(typeof receipt==='object'&&receipt!==null&&'first_statement_month' in receipt&&typeof receipt.first_statement_month==='string'&&/^\d{4}-\d{2}-01$/.test(receipt.first_statement_month)){
+          savedCardMonth=receipt.first_statement_month;
+          onCardPurchaseSaved?.({cardId:card.resourceId,companyId:card.companyId,statementMonth:savedCardMonth});
+        }
         window.dispatchEvent(new Event('finance-card-order-changed'));
       } else {
         const created = await operations.createEntry({
@@ -624,7 +632,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       // A gravação já foi confirmada. Falhas de atualização visual não podem
       // transformar um lançamento concluído em erro nem incentivar duplicação.
       resetAfterSave(keepData);
-      setLocalSuccess(keepData ? 'Lançamento concluído. Todos os dados foram mantidos.' : 'Lançamento concluído. Pronto para o próximo lançamento.');
+      setLocalSuccess(savedCardMonth ? 'Compra salva na fatura '+savedCardMonth.slice(5,7)+'/'+savedCardMonth.slice(0,4)+'. '+(keepData?'Dados mantidos.':'Volte à fatura para conferir.') : keepData ? 'Lançamento concluído. Todos os dados foram mantidos.' : 'Lançamento concluído. Pronto para o próximo lançamento.');
       // Notifique as telas imediatamente após a confirmação da gravação.
       // Recarregar cadastros (categorias, contas e cartões) é uma operação
       // independente e não pode atrasar a atualização de saldos/extratos.
