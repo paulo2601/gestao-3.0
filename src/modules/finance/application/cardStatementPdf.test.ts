@@ -11,6 +11,12 @@ describe('card report and responsible company',()=>{
   expect(filterCardActivitiesByCompany(rows,'unclassified',known).map(r=>r.activityKey)).toEqual(['c']);
   expect(filterCardActivitiesByCompany(rows,'all',known)).toHaveLength(4);
  });
+ it('fits a short company report including long descriptions on one A4 page',async()=>{
+  const doc=await buildCardStatementPdf({cardName:'Nubank CR',month:'2026-12-01',filterLabel:'CR Engenharia',companyReport:true,rows:Array.from({length:9},(_,i)=>({...row,activityKey:String(i),description:i===0?'Compra de material para instalações elétricas e hidráulicas em obra residencial com descrição detalhada':'Seguro '+i})),companyName:()=> 'CR Engenharia'});
+  expect(doc.getNumberOfPages()).toBe(1);
+  expect(doc.internal.pageSize.getWidth()).toBeCloseTo(210,0);
+  expect(doc.internal.pageSize.getHeight()).toBeCloseTo(297,0);
+ });
  it('produces a valid multipage PDF directly from statement rows',async()=>{
   const doc=await buildCardStatementPdf({cardName:'Nubank CR',month:'2026-12-01',filterLabel:'CR Engenharia',companyReport:true,rows:Array.from({length:120},(_,i)=>({...row,activityKey:String(i),description:'Seguro '+i})),companyName:()=> 'CR Engenharia'});
   expect(doc.getNumberOfPages()).toBeGreaterThan(1);
