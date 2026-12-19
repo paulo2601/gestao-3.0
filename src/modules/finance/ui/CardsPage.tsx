@@ -43,7 +43,8 @@ function shiftMonth(value: string, offset: number): string { const parts = value
 function dateLabel(value: string): string { return value.split('-').reverse().join('/'); }
 function statementDueDateLabel(month: string, dueDay: number, actualDueDate?: string | null): string {
   if (actualDueDate) return dateLabel(actualDueDate.slice(0, 10));
-  const [year, monthNumber] = month.slice(0, 7).split('-').map(Number);
+  const year = Number(month.slice(0, 4));
+  const monthNumber = Number(month.slice(5, 7));
   if (!Number.isInteger(year) || !Number.isInteger(monthNumber) || monthNumber < 1 || monthNumber > 12 || !Number.isInteger(dueDay) || dueDay < 1) return '—';
   const lastDay = new Date(year, monthNumber, 0).getDate();
   return dateLabel(`${month.slice(0, 7)}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`);
