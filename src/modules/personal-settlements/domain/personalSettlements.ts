@@ -88,3 +88,14 @@ export interface PersonalSettlementMovementInput {
   note: string;
   accountId: string | null;
 }
+
+// Monetary arithmetic must use integer cents: decimal subtraction in JS can
+// otherwise produce e.g. 75.00000000000003, rejected by the exact SQL guard.
+export const settlementCents=(amount:number)=>Math.round(amount*100);
+export function summarizeSettlementAmounts(items:readonly {amount:number}[],movements:readonly {amount:number}[]){
+ const totalCents=items.reduce((sum,item)=>sum+settlementCents(item.amount),0);
+ const paidCents=movements.reduce((sum,move)=>sum+settlementCents(move.amount),0);
+ const balanceCents=Math.max(0,totalCents-paidCents);
+ const status:PersonalSettlementStatus=balanceCents===0&&totalCents>0?'settled':paidCents>0?'partial':'open';
+ return {total:totalCents/100,paid:paidCents/100,balance:balanceCents/100,status};
+}
