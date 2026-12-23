@@ -574,3 +574,5 @@
 .home-approved.home-approved--personal .credit-card-tile.ui-button:focus-visible{
  outline:2px solid var(--primary);outline-offset:2px;
 }
+
+.home-approved--personal .daily-summary__clickable .daily-summary__overdue-income{color:var(--success-text,#087d55);font-weight:500;font-size:.75rem;line-height:1.3}
