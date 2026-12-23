@@ -81,12 +81,17 @@ export function Dialog({
   useEffect(() => {
     const wasLoading = previousLoadingRef.current;
     previousLoadingRef.current = loading;
-    if (!open || (variant !== 'quick-entry' && variant !== 'quick-entry-personal') || !wasLoading || loading) return;
+    if (!open || !wasLoading || loading) return;
 
-    const content = dialogRef.current?.querySelector<HTMLElement>('.ui-dialog__content');
-    requestAnimationFrame(() => {
-      content?.scrollTo({ top: 0, behavior: 'smooth' });
+    const frame = window.requestAnimationFrame(() => {
+      const error = dialogRef.current?.querySelector<HTMLElement>('.ui-feedback--danger, .ui-feedback--warning');
+      if (error) {
+        error.scrollIntoView({ block: 'center', behavior: 'auto' });
+      } else if (variant === 'quick-entry' || variant === 'quick-entry-personal') {
+        dialogRef.current?.querySelector<HTMLElement>('.ui-dialog__content')?.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
+    return () => window.cancelAnimationFrame(frame);
   }, [loading, open, variant]);
 
   if (!open) return null;
@@ -167,7 +172,13 @@ export function Dialog({
 
         {(footer || onConfirm) && (
           <footer className="ui-dialog__footer">
-            {footer ?? <Button onClick={onConfirm} loading={loading}>{confirmLabel}</Button>}
+            {footer ?? <Button onClick={() => {
+              onConfirm?.();
+              // Synchronous validation can return the same error without toggling loading.
+              window.requestAnimationFrame(() => {
+                dialogRef.current?.querySelector<HTMLElement>('.ui-feedback--danger, .ui-feedback--warning')?.scrollIntoView({ block: 'center', behavior: 'auto' });
+              });
+            }} loading={loading}>{confirmLabel}</Button>}
           </footer>
         )}
       </section>
