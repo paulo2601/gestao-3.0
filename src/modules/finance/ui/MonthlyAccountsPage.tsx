@@ -57,7 +57,14 @@ export function MonthlyAccountsPage({ company }: MonthlyAccountsPageProps) {
   const balanceByInstallment = new Map((references?.installmentBalances ?? []).map((item) => [item.installmentId, item]));
   const rangeStart = startDate <= endDate ? startDate : endDate;
   const rangeEnd = startDate <= endDate ? endDate : startDate;
-  const periodEntries = data.entries.filter((item) => item.dueDate >= rangeStart && item.dueDate <= rangeEnd);
+  const currentRange = currentMonthRange();
+  const includeOverdueReceivables = PERSONAL_APP && rangeStart === currentRange.start && rangeEnd === currentRange.end;
+  const periodEntries = data.entries.filter((item) => {
+    if (item.dueDate >= rangeStart && item.dueDate <= rangeEnd) return true;
+    if (!includeOverdueReceivables || item.entryType !== 'income' || item.dueDate >= rangeStart) return false;
+    const balance = balanceByInstallment.get(item.installmentId);
+    return !!balance && !['paid', 'cancelled'].includes(balance.financialStatus) && balance.remainingAmount > 0;
+  });
   const normalizedSearch = search.trim().toLocaleLowerCase('pt-BR');
   const visibleEntries = periodEntries.filter((item) => {
     const balance = balanceByInstallment.get(item.installmentId);
@@ -74,7 +81,7 @@ export function MonthlyAccountsPage({ company }: MonthlyAccountsPageProps) {
     const remaining = Math.max(0, balance?.remainingAmount ?? item.amount);
     const paid = balance?.financialStatus === 'paid' || remaining <= 0;
     if (paid) result.paid += item.amount;
-    else if (item.entryType === 'income') result.receivable += remaining;
+    else if (item.entryType === 'income') { result.receivable += remaining; if (PERSONAL_APP && item.dueDate < today()) result.overdue += remaining; }
     else {
       result.payable += remaining;
       if (item.dueDate < today()) result.overdue += remaining;
@@ -126,10 +133,10 @@ export function MonthlyAccountsPage({ company }: MonthlyAccountsPageProps) {
       <Card title="Pagas no período"><strong className="balance-card__value">{currency.format(totals.paid)}</strong></Card>
     </div>
 
-    <Card className="monthly-accounts__list-card" title="Contas" description="Pesquise e filtre sem sair do período selecionado">
+    <Card className="monthly-accounts__list-card" title="Contas" description={includeOverdueReceivables ? "Inclui recebimentos vencidos de meses anteriores ainda pendentes." : "Pesquise e filtre sem sair do período selecionado"}>
       <div className="finance-form-grid"><Input label="Buscar" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Descrição, fornecedor ou observação" /><Select label="Mostrar" value={filter} onChange={(event) => setFilter(event.target.value as AccountScope)} options={[{ value: 'all', label: 'Todas' }, { value: 'payable', label: 'A pagar' }, { value: 'receivable', label: 'A receber' }, { value: 'paid', label: 'Pagas / recebidas' }]} /></div>
       {visibleEntries.length === 0 ? <p className="ui-muted">Nenhuma conta encontrada para este filtro.</p> : <div className="finance-list monthly-accounts__list">
-        {visibleEntries.map((item) => { const balance = balanceByInstallment.get(item.installmentId); const remaining = Math.max(0, balance?.remainingAmount ?? item.amount); const paid = balance?.financialStatus === 'paid' || remaining <= 0; const partial = !paid && remaining + 0.005 < item.amount; const overdue = !paid && item.entryType === 'expense' && item.dueDate < today(); return <div className={`finance-list__group monthly-account ${overdue ? 'monthly-account--overdue' : ''} ${paid ? 'monthly-account--paid' : ''}`} key={item.installmentId}>
+        {visibleEntries.map((item) => { const balance = balanceByInstallment.get(item.installmentId); const remaining = Math.max(0, balance?.remainingAmount ?? item.amount); const paid = balance?.financialStatus === 'paid' || remaining <= 0; const partial = !paid && remaining + 0.005 < item.amount; const overdue = !paid && (PERSONAL_APP || item.entryType === 'expense') && item.dueDate < today(); return <div className={`finance-list__group monthly-account ${overdue ? 'monthly-account--overdue' : ''} ${paid ? 'monthly-account--paid' : ''}`} key={item.installmentId}>
           <div className="finance-list__row"><strong>{item.description}</strong><strong>{currency.format(item.amount)}</strong></div>
           <div className="finance-list__row"><span>{item.installmentCount > 1 ? `Parcela ${item.installmentNumber}/${item.installmentCount}` : 'Parcela única'}</span><span>Vence {formatDate(item.dueDate)}</span></div>
           <div className="finance-list__row"><span>{item.entryType === 'income' ? 'A receber' : 'A pagar'}{overdue ? ' · Vencida' : ''}</span><span>{paid ? 'Baixada' : partial ? `Parcial · saldo ${currency.format(remaining)}` : `Saldo ${currency.format(remaining)}`}</span></div>
