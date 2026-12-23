@@ -10,11 +10,10 @@ interface FeedbackProps {
   dismissAfterMs?: number;
 }
 
-const DEFAULT_DISMISS_MS: Record<FeedbackTone, number> = {
+// Actionable errors and warnings must remain readable, even on identical retries.
+const DEFAULT_DISMISS_MS = {
   success: 2500,
   info: 3500,
-  warning: 4500,
-  danger: 5000,
 };
 
 export function Feedback({ title, message, tone = 'info', persistent = false, dismissAfterMs }: FeedbackProps) {
@@ -22,12 +21,12 @@ export function Feedback({ title, message, tone = 'info', persistent = false, di
 
   useEffect(() => {
     setVisible(true);
-    if (persistent) return;
+    if (persistent || tone === 'danger' || tone === 'warning') return;
     const timeout = window.setTimeout(() => setVisible(false), dismissAfterMs ?? DEFAULT_DISMISS_MS[tone]);
     return () => window.clearTimeout(timeout);
   }, [dismissAfterMs, message, persistent, title, tone]);
 
-  if (!visible) return null;
+  if (!visible && tone !== 'danger' && tone !== 'warning' && !persistent) return null;
 
   return (
     <div className={`ui-feedback ui-feedback--${tone}`} role={tone === 'danger' ? 'alert' : 'status'}>
