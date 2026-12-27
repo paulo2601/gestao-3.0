@@ -16,8 +16,19 @@ describe('recurring forecast payment and compact dashboard',()=>{
   expect(payments).not.toContain('{!isForecast&&<Button');
  });
  it('prioritizes the balance chart and limits the size of the category legend',()=>{
-  expect(home).toContain('preserveAspectRatio="none"');
-  expect(css).toContain('grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)');
-  expect(css).toContain('max-height:190px;overflow:auto');
+  expect(home).toContain('preserveAspectRatio="xMidYMid meet"');
+  expect(css).toContain('grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)');
+  expect(css).toContain('max-height:215px;overflow:auto');
+  expect(css).toContain('aspect-ratio:680/245');
+  expect(home).toContain('balance-axis-labels');
+  expect(home).toContain('home-daily-week-chart');
+ });
+ it('keeps the originating summary and its filters open for a direct payment',()=>{
+  const action=home.slice(home.indexOf('function runSummaryAction'),home.indexOf('function runSummaryAction')+300);
+  expect(action).toContain('setDirectAction(');
+  expect(action).not.toContain('setSummaryDetail(null)');
+  expect(action).not.toContain('setPlanningOpen(true)');
+  expect(home).toContain('onDirectFeedback={setSummaryFeedback}');
+  expect(payments).toContain('if(open||action!==null||busy)return;');
  });
 });
