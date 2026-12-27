@@ -20,11 +20,13 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
   const observer=new ResizeObserver(measure);observer.observe(node);return()=>observer.disconnect();
  },[]);
  const allDays=dates.length<=30;
- const left=48,top=16;
- // Reserve real space for every daily label, rather than dropping alternate dates.
- const minimumWidth=allDays?Math.max(320,48+146+Math.max(0,dates.length-1)*19):320;
- const width=Math.max(minimumWidth,measuredWidth);
- const height=Math.max(285,Math.min(430,Math.round(width*.43)));
+ // Keep the monetary axis outside the horizontally scrollable timeline.
+ const axisWidth=48,left=10,top=16;
+ const viewportWidth=Math.max(1,measuredWidth-axisWidth);
+ // Up to 30 days always fit the card. Longer periods may scroll without hiding the axis.
+ const minimumWidth=allDays?viewportWidth:Math.max(viewportWidth,146+Math.max(0,dates.length-1)*(dates.length<=90?9:3));
+ const width=Math.max(viewportWidth,minimumWidth);
+ const height=Math.max(285,Math.min(430,Math.round(measuredWidth*.43)));
  const bottom=height-58,plotHeight=bottom-top;
  useEffect(()=>{
   const node=scroll.current;
@@ -47,7 +49,10 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
  const points=(values:readonly number[])=>values.map((v,i)=>x(i)+','+y(v)).join(' ');
  const ticks=Array.from({length:Math.min(12,Math.round((upper-lower)/step)+1)},(_,i)=>lower+i*step);
  const dateTicks=allDays?dates.map((_,i)=>i):chartDayTicks(dates.length,plotWidth,43);
- const rotateDates=allDays&&plotWidth/Math.max(1,last)<43;
+ const datePitch=plotWidth/Math.max(1,last);
+ const rotateDates=allDays&&datePitch<43;
+ const dateFontSize=rotateDates?Math.max(7,Math.min(10,datePitch-1)):11;
+ const dateAngle=datePitch<17?-90:-65;
  const gridTicks=dates.length<=90?dates.map((_,i)=>i):chartDayTicks(dates.length,plotWidth,12);
  const selectedX=x(index);
  const endLabels=separateChartLabels(visible.map(s=>({...s,y:y(s.values[last]!)})),top+labelHeight/2,bottom-labelHeight/2,labelHeight+3);
@@ -65,24 +70,33 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
   else if(event.key==='Home')next=0;
   else if(event.key==='End')next=last;
   else return;
-  event.preventDefault();setChosen(dates[Math.max(0,Math.min(last,next))]!);
+  event.preventDefault();
+  next=Math.max(0,Math.min(last,next));setChosen(dates[next]!);
+  const node=scroll.current,px=x(next);
+  if(node&&node.scrollWidth>node.clientWidth){
+   if(px<node.scrollLeft+left)node.scrollLeft=Math.max(0,px-left);
+   else if(px>node.scrollLeft+node.clientWidth-right)node.scrollLeft=px-node.clientWidth+right;
+  }
  }
  const selectedDate=dates[index]!;
  const ariaValues=visible.map(s=>s.label+': '+display(s.values[index]!)).join(', ');
  return <div ref={host} className="personal-balance-interactive">
+  <svg className="personal-balance-interactive__axis" width={axisWidth} height={height} viewBox={`0 0 ${axisWidth} ${height}`} aria-hidden="true" style={{flex:`0 0 ${axisWidth}px`}}>
+   <g className="personal-balance-grid">{ticks.map(t=><text key={t} x={axisWidth-5} y={y(t)} textAnchor="end" dominantBaseline="middle">{hidden?'•••':axisNumber.format(t)}</text>)}</g>
+  </svg>
   <div ref={scroll} className="personal-balance-interactive__scroll">
-  <svg className="personal-balance-interactive__svg" width={width} height={height} style={{minWidth:width,touchAction:width>measuredWidth?'pan-x pan-y':'pan-y'}} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0}
+  <svg className="personal-balance-interactive__svg" width={width} height={height} style={{width,minWidth:width,height,touchAction:width>viewportWidth?'pan-x pan-y':'pan-y'}} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0}
    aria-label="Data da evolução do saldo" aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={index+1} aria-valuetext={fullDate(selectedDate)+', '+ariaValues}
    onKeyDown={selectKey} onPointerDown={e=>{selectPointer(e);if(e.pointerType!=='mouse')e.currentTarget.setPointerCapture(e.pointerId);}}
    onPointerMove={e=>{if(e.pointerType==='mouse'||e.buttons!==0||e.currentTarget.hasPointerCapture(e.pointerId))selectPointer(e);}}>
-   <g className="personal-balance-grid">{ticks.map(t=><g key={t}><line x1={left} y1={y(t)} x2={endX} y2={y(t)} className={t===0?'personal-balance-zero':''}/><text x={left-5} y={y(t)} textAnchor="end" dominantBaseline="middle">{hidden?'•••':axisNumber.format(t)}</text></g>)}</g>
+   <g className="personal-balance-grid">{ticks.map(t=><line key={t} x1={left} y1={y(t)} x2={endX} y2={y(t)} className={t===0?'personal-balance-zero':''}/>)}</g>
    <g className="balance-interaction__day-grid">{gridTicks.map(i=><line key={i} x1={x(i)} y1={top} x2={x(i)} y2={bottom}/>)}</g>
    {visible.some(s=>s.key==='balance')&&<polygon className="personal-balance-area" points={`${left},${y(0)} ${points(balance)} ${endX},${y(0)}`}/>}
    {visible.map(s=><polyline key={s.key} className={`balance-chart__line balance-chart__line--${s.key}`} points={points(s.values)}/>)}
    <line className="balance-interaction__cursor" x1={selectedX} y1={top} x2={selectedX} y2={bottom+4}/>
    <g className="balance-interaction__dates">{dateTicks.map(i=>{
     const px=x(i),py=bottom+13;
-    return <text key={i} className={i===index?'is-selected':undefined} x={px} y={py} transform={rotateDates?`rotate(-65 ${px} ${py})`:undefined} textAnchor={rotateDates?'end':'middle'}>{shortDate(dates[i]!)}</text>;
+    return <text key={i} className={i===index?'is-selected':undefined} x={px} y={py} style={{fontSize:dateFontSize}} transform={rotateDates?`rotate(${dateAngle} ${px} ${py})`:undefined} textAnchor={rotateDates?'end':'middle'}>{shortDate(dates[i]!)}</text>;
    })}</g>
    {!dateTicks.includes(index)&&<g className="balance-interaction__selected-date"><rect x={Math.max(0,Math.min(width-44,selectedX-22))} y={bottom+29} width={44} height={20} rx={5}/><text x={Math.max(22,Math.min(width-22,selectedX))} y={bottom+39} dominantBaseline="middle" textAnchor="middle">{shortDate(selectedDate)}</text></g>}
    {endLabels.map(s=><g key={s.key} className={`balance-interaction__value balance-interaction__value--${s.key}`}><circle cx={endX} cy={s.y} r={3.5}/><path d={`M${endX+3.5} ${s.y} L${endX+7} ${s.labelY} H${endX+10}`}/><rect x={endX+10} y={s.labelY-labelHeight/2} width={labelWidth} height={labelHeight} rx={5}/><text x={endX+10+labelWidth/2} y={s.labelY} textAnchor="middle" dominantBaseline="middle">{display(s.values[last]!)}</text></g>)}
