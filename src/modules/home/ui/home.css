@@ -233,7 +233,7 @@
 
 /* Painel empresarial: proporções próximas ao painel pessoal, sem deformar o SVG. */
 .home-approved{gap:12px}
-.home-approved .home-financial-charts{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:stretch;gap:12px}
+.home-approved .home-financial-charts{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:12px}
 .home-approved .home-financial-charts--single{grid-template-columns:minmax(0,1fr)}
 .home-approved .home-financial-charts .home-balance-card{align-self:stretch;padding:12px!important;min-width:0}
 .home-approved .home-financial-charts .home-balance-card .balance-card{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;gap:8px!important;align-content:start}
@@ -284,3 +284,26 @@
 .home-approved .home-daily-upcoming small{font-size:.66rem;color:var(--muted)}
 .home-approved .home-daily-upcoming b{font-size:.71rem;white-space:nowrap}
 @media(max-width:420px){.home-approved .home-daily-preview{grid-template-columns:1fr}}
+
+/* Acabamento dos pares de cards e interação diária do gráfico. */
+.home-approved .home-two-column{align-items:stretch}
+.home-approved .home-two-column>.ui-card{align-self:stretch;min-width:0}
+.home-approved .home-daily-preview>section{border:1px solid var(--border);border-radius:var(--radius-md);background:color-mix(in srgb,var(--surface-subtle) 65%,transparent);padding:10px}
+.home-approved .home-daily-upcoming>.ui-button{border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 6px}
+.home-approved .balance-chart-scroll{grid-column:1!important;grid-row:3!important;min-width:0;overflow-x:auto}
+.home-approved .balance-chart-hit{fill:transparent;cursor:crosshair;outline:none}
+.home-approved .balance-chart-hit:focus-visible{stroke:var(--primary);stroke-width:1;stroke-dasharray:3 3}
+.home-approved .balance-chart-selection{pointer-events:none}
+.home-approved .balance-chart-selection line{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3}
+.home-approved .balance-axis-active{fill:var(--primary);font-weight:700}
+.home-approved .balance-chart-tooltip{pointer-events:none;font-size:10.5px;font-variant-numeric:tabular-nums}
+.home-approved .balance-chart-tooltip rect{fill:var(--surface);stroke:var(--border);stroke-width:1}
+.home-approved .balance-tooltip-date{fill:var(--text);font-weight:700}
+.home-approved .balance-tooltip-income{fill:var(--success-text)}
+.home-approved .balance-tooltip-expense{fill:var(--danger-text)}
+.home-approved .balance-tooltip-balance{fill:var(--primary);font-weight:700}
+.home-approved .home-expense-categories__filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.home-approved .home-expense-categories__filters .ui-field{flex:0 1 220px;min-width:130px}
+.home-approved .home-expense-categories__filters .ui-input{min-height:32px;padding:5px 8px}
+.home-approved .home-expense-categories__legend{overscroll-behavior:contain}
+@media(max-width:600px){.home-approved .balance-chart-scroll .balance-chart{min-width:540px}}
