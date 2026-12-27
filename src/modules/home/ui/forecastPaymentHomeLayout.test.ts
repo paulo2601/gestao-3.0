@@ -4,6 +4,7 @@ import home from './HomePage.tsx?raw';
 import settlement from '../../finance/infrastructure/settleFinancialRecurrenceForecast.ts?raw';
 import {readFileSync} from 'node:fs';
 const css=readFileSync(new URL('./home.css',import.meta.url),'utf8');
+const categories=readFileSync(new URL('../../budget/ui/HomeExpenseCategories.tsx',import.meta.url),'utf8');
 describe('recurring forecast payment and compact dashboard',()=>{
  it('allows recurring forecasts to open the normal payment dialog and settles only on confirmation',()=>{
   expect(payments).toContain("function parseForecastItem");
@@ -41,5 +42,14 @@ describe('recurring forecast payment and compact dashboard',()=>{
   expect(home).toContain('privacyHidden?\'••••\':money(value)');
   expect(css).toContain('.home-approved .balance-chart-tooltip{pointer-events:none');
   expect(css).toContain('.home-approved .home-two-column{align-items:stretch}');
+ });
+ it('keeps the five time ranges below the plot and the month filter next to details',()=>{
+  expect(home).toContain('balance-current__text');
+  expect(home).toContain('</svg></div><div className="balance-range"');
+  expect(home).toContain("variant={chartDays===p.days?'primary':'secondary'}");
+  expect(home).toContain("days:365,label:'1 ano'");
+  expect(home).not.toContain('<Select label="Período do gráfico"');
+  expect(categories).toContain('actions={<div className="home-expense-categories__filters"><Input label="Mês / ano"');
+  expect(css).toContain('grid-row:4!important;width:min(100%,460px)');
  });
 });
