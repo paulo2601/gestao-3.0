@@ -4,3 +4,8 @@
 .measurement-service-closed>td{background:#fee2e2!important;color:#991b1b!important;border-color:#fecaca!important}
 .measurement-service-closed>td strong,.measurement-service-closed>td span{color:#991b1b!important}
 .measurement-closed-label{display:block;color:#991b1b!important;font-size:.75rem;font-weight:700;margin-top:4px}
+
+/* Lançado na medição aberta: diferente de saldo encerrado em medições anteriores. */
+.approved-measurement-origin-modal__table-card .ams-table tr.measurement-service-current>td{background:#fef3c7!important;color:#78350f!important;border-color:#fcd34d!important}
+.approved-measurement-origin-modal__table-card .ams-table tr.measurement-service-current>td strong,.approved-measurement-origin-modal__table-card .ams-table tr.measurement-service-current .measurement-service-card__total,.approved-measurement-origin-modal__table-card .ams-table tr.measurement-service-current .measurement-launched-indicator{color:#78350f!important}
+.approved-measurement-origin-modal__table-card .ams-table tr.measurement-service-current .measurement-launched-indicator{display:block;font-size:.75rem;font-weight:700}
