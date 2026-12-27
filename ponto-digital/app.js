@@ -189,12 +189,13 @@ async function events(){let remote=cachedEvents();if(navigator.onLine&&session?.
  }
  const today=day(new Date().toISOString());
  // Histórico e jornada são independentes: consultar em paralelo reduz o tempo de abertura.
- const [all,mySchedule]=await Promise.all([
+ const [all,mySchedule,reviewRequests]=await Promise.all([
   events(),
   (async()=>{try{
    const schedules=await api('/rest/v1/employee_work_schedules?select=effective_on,weekdays,tolerance_minutes&employment_contract_id=eq.'+encodeURIComponent(account.employment_contract_id)+'&effective_on=lte.'+today+'&order=effective_on.desc&limit=1');
    return schedules?.[0]??null;
-  }catch(error){console.warn('Jornada não disponível para consulta:',error);return null}})()
+  }catch(error){console.warn('Jornada não disponível para consulta:',error);return null}})(),
+  (async()=>{if(!navigator.onLine)return null;try{return await api('/rest/v1/employee_clock_correction_requests?select=id,punch_kind,status,created_at&employment_contract_id=eq.'+encodeURIComponent(account.employment_contract_id)+'&attendance_date=eq.'+today+'&order=created_at.desc')}catch(error){console.warn('Aprovação de ponto indisponível:',error);return null}})()
  ]);
  const weekday=(new Date(today+'T12:00:00Z').getUTCDay()+6)%7;
  const planned=mySchedule?.weekdays?.[weekday];
@@ -255,7 +256,7 @@ async function events(){let remote=cachedEvents();if(navigator.onLine&&session?.
  el('clock-today-status').textContent=next?'Próxima: '+labels[next]:'4 marcações concluídas';
  const tick=()=>{const clock=el('live-clock');if(clock)clock.textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})};tick();clearInterval(window.pontoClockInterval);window.pontoClockInterval=setInterval(tick,1000);
  const rows=el('rows');
- for(const k of kinds){const v=current.find(x=>x.punch_kind===k);const row=document.createElement('div');row.className='clock-row '+(v?'is-done':'is-pending');const symbol=document.createElement('span');symbol.className='clock-symbol '+k;symbol.textContent={entry:'↪',lunch_out:'♜',lunch_in:'↶',exit:'⇥'}[k];const label=document.createElement('strong');label.textContent=labels[k];const time=document.createElement('span');time.className='clock-time';time.textContent=v?new Date(v.captured_at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'--:--';const status=document.createElement('small');status.className=v?'clock-done':'clock-pending';status.textContent=v?(v.pending_sync?'◷ A sincronizar':'✓ Registrado'):'◷ Pendente';row.append(symbol,label,time,status);rows.append(row)}
+ for(const k of kinds){const v=current.find(x=>x.punch_kind===k);const row=document.createElement('div');row.className='clock-row '+(v?'is-done':'is-pending');const symbol=document.createElement('span');symbol.className='clock-symbol '+k;symbol.textContent={entry:'↪',lunch_out:'♜',lunch_in:'↶',exit:'⇥'}[k];const label=document.createElement('strong');label.textContent=labels[k];const time=document.createElement('span');time.className='clock-time';time.textContent=v?new Date(v.captured_at).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'}):'--:--';const status=document.createElement('small');const review=v?reviewRequests?.find(r=>r.id===v.id)||reviewRequests?.find(r=>r.punch_kind===k):null;const reviewPending=review?.status==='pending';const reviewRejected=review?.status==='rejected';status.className=v&&!v.pending_sync&&!reviewPending&&!reviewRejected?'clock-done':'clock-pending';status.textContent=!v?'◷ Pendente':v.pending_sync?'◷ A sincronizar':reviewPending?'◷ Aguardando RH':reviewRejected?'⚠ Revisão RH':review?.status==='approved'?'✓ Aprovado pelo RH':reviewRequests===null?'✓ Registrado · análise indisponível':'✓ Aprovado';row.append(symbol,label,time,status);rows.append(row)}
  // One-tap diagnostic: inspect local queue and server independently, without deleting punches.
  let diagButton=document.getElementById('ponto-sync-diagnostic');
  if(!diagButton){
