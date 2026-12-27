@@ -33,11 +33,12 @@ export function useHomeOverview(companies:readonly CompanySummary[],refreshToken
   if(stableCompanies.length===0){setState({status:'idle',data:null,errorMessage:null});return;}
   let cancelled=false; const month=currentMonthStart(); const movementTo=new Date(); const movementFrom=new Date(); movementFrom.setDate(movementTo.getDate()-364);
   setState(previous=>({status:'loading',data:previous.data,errorMessage:null}));
+  const balanceRequests=new Map(stableCompanies.map(company=>[company.id,finance.accounts.listBalances({tenantId:company.tenantId,companyId:company.id})]));
   // Atualize os saldos independentemente das consultas pesadas de RH,
   // planejamento e gráficos. Não espere o dashboard completo para refletir
   // pagamentos, transferências e recebimentos.
   void Promise.all(stableCompanies.map(async company => {
-    const balances = await finance.accounts.listBalances({tenantId:company.tenantId,companyId:company.id});
+    const balances = await balanceRequests.get(company.id)!;
     return {company,balances};
   })).then(results => {
     if(cancelled)return;
@@ -58,7 +59,7 @@ export function useHomeOverview(companies:readonly CompanySummary[],refreshToken
   }).catch(()=>{ /* O carregamento completo continua sendo a alternativa. */ });
   void Promise.all(stableCompanies.map(async company=>{const scope={tenantId:company.tenantId,companyId:company.id}; const [summary,balances,movements,cardLimits,planningResult]=await Promise.all([
    finance.monthly.summarize({...scope,competenceFrom:month,competenceTo:month}),
-   finance.accounts.listBalances(scope),
+   balanceRequests.get(company.id)!,
    finance.accounts.listMovements(scope,isoDate(movementFrom),isoDate(movementTo)),
    finance.cards.listLimits(scope),
    supabase.from('finance_planning_items').select('item_key,source_kind,entry_type,description,counterparty_name,installment_number,installment_count,due_date,amount,payment_status').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('due_date').returns<PlanningRow[]>()
