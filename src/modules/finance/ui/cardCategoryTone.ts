@@ -8,6 +8,7 @@ export function cardCategoryTone(category: string | undefined): string {
   if (!name) return 'neutral';
   if (/^(mercado|supermercado)s?$/.test(name)) return 'market';
   if (/^alimentacao$/.test(name)) return 'food';
+  if (/^presentes?$/.test(name)) return 'gift';
   if (/^saude$/.test(name)) return 'health';
   if (/^bens e aquisicoes$/.test(name)) return 'goods';
   if (/^(veiculos|combustivel|combustiveis)$/.test(name)) return 'vehicle';
