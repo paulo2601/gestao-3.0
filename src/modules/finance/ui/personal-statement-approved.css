@@ -141,3 +141,37 @@
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__activity-heading{display:grid;grid-template-columns:minmax(0,1fr)}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__activity-heading>.ui-field{width:100%;max-width:none}
 }
+
+/* Independent description, supplier/origin and category columns; same tracks in header and rows. */
+@media print{
+ .statement-separated-heading,.statement-row-supplier,.statement-row-category,.statement-mobile-field-label{display:none!important}
+}
+@media screen{
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__copy{display:grid!important;grid-template-columns:33px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:9px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__copy>.statement-activity-icon{grid-column:1;grid-row:1}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__copy>strong{grid-column:2;grid-row:1;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__copy>.statement-print-description{display:none!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-description-heading{padding-left:42px;text-align:left}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-row-supplier,.ui-dialog[data-variant="personal-card-statement"] .statement-row-category{min-width:0;text-align:left;display:flex;align-items:center;gap:5px;line-height:1.25;font-size:.79rem;color:var(--invoice-ink)}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-separated-value{overflow-wrap:anywhere}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-category-chip{display:inline-block;max-width:100%;min-width:0;box-sizing:border-box;padding:4px 8px;border-radius:7px;background:color-mix(in srgb,var(--category-accent) 15%,var(--surface,#fff));color:var(--invoice-ink);font-size:.73rem;font-weight:650;overflow-wrap:anywhere}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-mobile-field-label{display:none}
+}
+@media screen and (min-width:1000px){
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__table-head,.ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__row{grid-template-columns:88px minmax(0,1.6fr) minmax(0,1.15fr) minmax(0,1.15fr) minmax(58px,.55fr) minmax(66px,.65fr) minmax(100px,.9fr) 70px!important;gap:8px;padding:7px 10px;align-items:center}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__table-head{display:grid!important;background:color-mix(in srgb,#94a3b8 20%,var(--surface,#fff));color:var(--invoice-ink);border:0}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__table-head>span:nth-last-child(2){text-align:right}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__table-head>span:last-child{text-align:center}
+}
+@media screen and (max-width:999px){
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__row{grid-template-columns:minmax(0,1fr) auto!important;gap:6px 8px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__copy{grid-column:1;grid-row:1}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__row>strong{grid-column:2;grid-row:1}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__row-date{grid-column:1;grid-row:2}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__row-installment{grid-column:2;grid-row:2}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-row-supplier{grid-column:1/-1;grid-row:3}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-row-category{grid-column:1/-1;grid-row:4}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-mobile-field-label{display:inline-block;flex:0 0 112px;color:var(--muted,#526174);font-size:.72rem}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__row-company{grid-column:1;grid-row:5}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__actions{grid-column:2;grid-row:5}
+}
