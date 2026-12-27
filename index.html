@@ -16,7 +16,34 @@
     <title>Gestão 3.0</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="gestao-startup" role="status" style="max-width:420px;margin:18vh auto 0;padding:24px;font:16px system-ui,sans-serif;text-align:center;color:#172033">
+        <h2>Gestão 3.0</h2>
+        <p id="gestao-startup-message">Carregando aplicativo…</p>
+        <button id="gestao-startup-retry" type="button" hidden style="padding:12px 18px;border:0;border-radius:8px;background:#1758b6;color:white;font:inherit">Tentar novamente</button>
+      </main>
+    </div>
+    <script>
+      (function () {
+        function showRecovery() {
+          var message = document.getElementById('gestao-startup-message');
+          var retry = document.getElementById('gestao-startup-retry');
+          if (!message || !retry) return;
+          message.textContent = 'Não foi possível concluir o carregamento. Tente atualizar o aplicativo.';
+          retry.hidden = false;
+        }
+        window.addEventListener('error', function (event) {
+          if (event.target && event.target.tagName === 'SCRIPT') showRecovery();
+        }, true);
+        window.addEventListener('unhandledrejection', showRecovery);
+        window.setTimeout(showRecovery, 12000);
+        document.getElementById('gestao-startup-retry').addEventListener('click', function () {
+          var url = new URL(window.location.href);
+          url.searchParams.set('atualizar', String(Date.now()));
+          window.location.replace(url.toString());
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
