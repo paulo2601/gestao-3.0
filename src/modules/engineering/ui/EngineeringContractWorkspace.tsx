@@ -1,6 +1,6 @@
 import { isFinalizedMeasurement } from '../domain/fiscalMeasurements';
 import { compareServiceDescriptions } from '../domain/serviceOrdering';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EngineeringContractSummary } from '../domain/overview';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -121,8 +121,8 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
   });
   const measurementFinancial=(measurementId:string)=>{const gross=measurementValue(measurementId);const inss=gross*retentionRates.inss/100;const iss=gross*retentionRates.iss/100;const rt=gross*retentionRates.rt/100;return {gross,inss,iss,rt,net:Math.max(0,gross-inss-iss-rt)};};
   useEffect(()=>{void loadContractRetentions(scope,contract.contractId).then(setRetentionRates).catch(()=>setRetentionRates({inss:0,iss:0,rt:0}));},[scope,contract.contractId,screenRevision]);
-  function reloadTotals(){if(totalRequest.current)return totalRequest.current;setTotalsLoading(true);setMeasurementTotalsError('');const promise=loadMeasurementListTotals(scope,contract.contractId).then(values=>setMeasurementTotals({key:measurementTotalsKey,values})).catch(e=>{setMeasurementTotalsError('Falha ao consultar totais. Tente atualizar.');throw e;}).finally(()=>{totalRequest.current=null;setTotalsLoading(false);});totalRequest.current=promise;return promise;}
-  useEffect(()=>{if((section==='medicao'||section==='fechamentos')&&data&&!operations.state.busy)void reloadTotals().catch(()=>undefined);},[measurementTotalsKey,measurementTotalsRevision,data?.measurements,section]);
+  const reloadTotals=useCallback(()=>{if(totalRequest.current)return totalRequest.current;setTotalsLoading(true);setMeasurementTotalsError('');const promise=loadMeasurementListTotals(scope,contract.contractId).then(values=>setMeasurementTotals({key:measurementTotalsKey,values})).catch(e=>{setMeasurementTotalsError('Falha ao consultar totais. Tente atualizar.');throw e;}).finally(()=>{totalRequest.current=null;setTotalsLoading(false);});totalRequest.current=promise;return promise;},[scope,contract.contractId,measurementTotalsKey]);
+  useEffect(()=>{if((section==='medicao'||section==='fechamentos')&&data&&!operations.state.busy)void reloadTotals().catch(()=>undefined);},[data,operations.state.busy,reloadTotals,measurementTotalsRevision,section]);
   useScreenRefreshTask(async()=>{if(section==='medicao'||section==='fechamentos')await reloadTotals();});
 
   function open(kind:FormKind){if(kind==='measurementLine'){setGuidedMeasurementId('');setGuidedMeasurementOriginId('');setGuidedMeasurementOriginName('');setGuidedMeasurementDraft(null);setGuidedMeasurementOpen(true);return;}setFormKind(kind);}
