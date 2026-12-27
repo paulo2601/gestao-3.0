@@ -11,22 +11,22 @@ const fullDate=(date:string)=>date.split('-').reverse().join('/');
 export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}:Props){
  const host=useRef<HTMLDivElement>(null);
  const scroll=useRef<HTMLDivElement>(null);
- const [measuredWidth,setMeasuredWidth]=useState(620);
+ const [measuredWidth,setMeasuredWidth]=useState(572);
  const [chosen,setChosen]=useState<string|null>(null);
  useEffect(()=>{
-  const node=host.current;if(!node)return;
-  const measure=()=>{const w=Math.floor(node.getBoundingClientRect().width);if(w>0)setMeasuredWidth(w);};
+  const node=scroll.current;if(!node)return;
+  const measure=()=>{const w=node.clientWidth;if(w>0)setMeasuredWidth(w);};
   measure();if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',measure);return()=>window.removeEventListener('resize',measure);}
   const observer=new ResizeObserver(measure);observer.observe(node);return()=>observer.disconnect();
  },[]);
  const allDays=dates.length<=30;
  // Keep the monetary axis outside the horizontally scrollable timeline.
  const axisWidth=48,left=10,top=16;
- const viewportWidth=Math.max(1,measuredWidth-axisWidth);
+ const viewportWidth=Math.max(1,measuredWidth);
  // Up to 30 days always fit the card. Longer periods may scroll without hiding the axis.
  const minimumWidth=allDays?viewportWidth:Math.max(viewportWidth,146+Math.max(0,dates.length-1)*(dates.length<=90?9:3));
  const width=Math.max(viewportWidth,minimumWidth);
- const height=Math.max(285,Math.min(430,Math.round(measuredWidth*.43)));
+ const height=Math.max(285,Math.min(430,Math.round((measuredWidth+axisWidth)*.43)));
  const bottom=height-58,plotHeight=bottom-top;
  useEffect(()=>{
   const node=scroll.current;
@@ -80,12 +80,12 @@ export function PersonalBalanceChart({dates,income,expense,balance,focus,hidden}
  }
  const selectedDate=dates[index]!;
  const ariaValues=visible.map(s=>s.label+': '+display(s.values[index]!)).join(', ');
- return <div ref={host} className="personal-balance-interactive">
-  <svg className="personal-balance-interactive__axis" width={axisWidth} height={height} viewBox={`0 0 ${axisWidth} ${height}`} aria-hidden="true" style={{flex:`0 0 ${axisWidth}px`}}>
+ return <div ref={host} className="personal-balance-interactive" style={{display:"grid",gridTemplateColumns:`${axisWidth}px minmax(0,1fr)`,gridTemplateRows:"auto",alignItems:"start",gap:0,width:"100%",minWidth:0}}>
+  <svg className="personal-balance-interactive__axis" width={axisWidth} height={height} viewBox={`0 0 ${axisWidth} ${height}`} aria-hidden="true" style={{display:"block",gridColumn:1,gridRow:1,width:axisWidth,height,minWidth:0,maxWidth:"none",margin:0,padding:0}}>
    <g className="personal-balance-grid">{ticks.map(t=><text key={t} x={axisWidth-5} y={y(t)} textAnchor="end" dominantBaseline="middle">{hidden?'•••':axisNumber.format(t)}</text>)}</g>
   </svg>
-  <div ref={scroll} className="personal-balance-interactive__scroll">
-  <svg className="personal-balance-interactive__svg" width={width} height={height} style={{width,minWidth:width,height,touchAction:width>viewportWidth?'pan-x pan-y':'pan-y'}} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0}
+  <div ref={scroll} className="personal-balance-interactive__scroll" style={{display:"block",gridColumn:2,gridRow:1,width:"100%",minWidth:0,overflowX:allDays?"hidden":"auto",overflowY:"hidden"}}>
+  <svg className="personal-balance-interactive__svg" width={width} height={height} style={{display:"block",width,minWidth:width,height,maxWidth:"none",margin:0,padding:0,touchAction:width>viewportWidth?'pan-x pan-y':'pan-y'}} viewBox={`0 0 ${width} ${height}`} role="slider" tabIndex={0}
    aria-label="Data da evolução do saldo" aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={index+1} aria-valuetext={fullDate(selectedDate)+', '+ariaValues}
    onKeyDown={selectKey} onPointerDown={e=>{selectPointer(e);if(e.pointerType!=='mouse')e.currentTarget.setPointerCapture(e.pointerId);}}
    onPointerMove={e=>{if(e.pointerType==='mouse'||e.buttons!==0||e.currentTarget.hasPointerCapture(e.pointerId))selectPointer(e);}}>
