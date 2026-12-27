@@ -229,3 +229,29 @@
 .home-approved .bank-tile .bank-brand__mark{font-weight:650}
 @media(max-width:760px){.home-approved .due-grid>.due-tile--desktop-only{display:none}.home-approved .due-tile{min-height:68px;gap:5px;padding:6px}.home-approved .due-tile__details>b{font-size:.77rem}.home-approved .due-tile__details>strong{font-size:.75rem}.home-approved .due-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:340px){.home-approved .due-grid{grid-template-columns:1fr}}
+
+/* Dashboard compacto: o gráfico de saldo tem prioridade; listas extensas não esticam os cards. */
+.home-approved{gap:12px}
+.home-approved .home-financial-charts{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:start;gap:12px}
+.home-approved .home-financial-charts--single{grid-template-columns:minmax(0,1fr)}
+.home-approved .home-financial-charts .home-balance-card{align-self:start;padding:14px!important}
+.home-approved .home-financial-charts .home-balance-card .balance-card{gap:7px!important;grid-template-columns:minmax(0,1fr) auto!important;align-content:start}
+.home-approved .home-financial-charts .balance-chart{height:clamp(170px,16vw,240px);max-height:none!important;min-height:0!important;box-sizing:border-box;padding:4px 0}
+.home-approved .home-financial-charts .balance-legend{gap:7px}
+.home-approved .home-financial-charts .balance-range .ui-button{min-height:33px}
+.home-approved .home-expense-categories{padding:12px!important;align-self:start;min-height:0}
+.home-approved .home-expense-categories__body{display:grid;grid-template-columns:minmax(100px,.85fr) minmax(0,1.15fr);gap:9px;align-items:center}
+.home-approved .home-expense-categories__donut{width:100%;max-width:166px;justify-self:center}
+.home-approved .home-expense-categories__legend{max-height:190px;overflow:auto;gap:5px;padding-right:3px}
+.home-approved .home-expense-categories__row{font-size:.76rem;gap:2px 5px;line-height:1.15}
+.home-approved .home-expense-categories__total strong{font-size:clamp(.62rem,1vw,.85rem);max-width:70%}
+.home-approved .home-two-column{align-items:start;gap:12px}
+.home-approved .home-two-column>.ui-card{align-self:start;min-height:0;padding:12px!important}
+.home-approved .daily-summary{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home-approved .daily-summary .daily-summary__clickable{min-height:58px!important;height:auto!important;padding:8px 10px!important;gap:4px;justify-content:center;align-items:flex-start}
+.home-approved .daily-summary .daily-summary__clickable span{font-size:.75rem;line-height:1.2}
+.home-approved .daily-summary .daily-summary__clickable strong{font-size:clamp(.95rem,1.4vw,1.12rem);line-height:1.2}
+.home-approved .flow-grid>div{min-height:58px;padding:8px 10px;gap:4px}
+@media(min-width:1250px){.home-approved .daily-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.home-approved .home-financial-charts{grid-template-columns:minmax(0,1fr)}.home-approved .home-financial-charts .balance-chart{height:clamp(160px,28vw,220px)}.home-approved .home-expense-categories__body{grid-template-columns:minmax(110px,.6fr) minmax(0,1.4fr)}}
+@media(max-width:480px){.home-approved .home-financial-charts .home-balance-card{padding:10px!important}.home-approved .home-financial-charts .balance-chart{height:150px}.home-approved .home-expense-categories__body{grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr);gap:6px}.home-approved .home-expense-categories__legend{max-height:165px}.home-approved .home-expense-categories__donut{max-width:135px}.home-approved .daily-summary .daily-summary__clickable{min-height:58px!important}}
