@@ -1,6 +1,8 @@
 .home-approved.home-approved--personal>.personal-balance-card .personal-balance-layout{justify-content:flex-start;gap:10px}
 .home-approved.home-approved--personal>.personal-balance-card .personal-balance-interactive{order:2;display:block;flex:0 0 auto;align-self:stretch;width:100%;min-width:0;max-width:100%;}
-.personal-balance-interactive__scroll{display:block;width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
+.home-approved.home-approved--personal>.personal-balance-card .personal-balance-interactive{display:flex;align-items:flex-start;gap:0}
+.personal-balance-interactive__axis{display:block;flex-shrink:0;overflow:hidden}
+.personal-balance-interactive__scroll{display:block;flex:1 1 0;width:0;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin}
 .home-approved.home-approved--personal>.personal-balance-card .personal-balance-interactive__svg{display:block;grid-column:auto;grid-row:auto;max-width:none;min-height:0;max-height:none;width:100%;height:auto;aspect-ratio:auto;padding:0;margin:0;background:transparent;overflow:hidden;cursor:crosshair;user-select:none;-webkit-user-select:none}
 .personal-balance-interactive__svg .balance-chart__line{stroke-width:2.6;vector-effect:non-scaling-stroke}
 .personal-balance-interactive__svg:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:6px}
@@ -18,3 +20,9 @@
 .balance-interaction__value path{fill:none;stroke:currentColor;stroke-width:.85}
 .balance-interaction__value circle{fill:currentColor;stroke:var(--surface);stroke-width:1.2}
 .balance-interaction__value circle.balance-interaction__point{fill:var(--surface);stroke:currentColor;stroke-width:2}
+
+/* Desktop balance summary: match the compact financial-card treatment. */
+@media(min-width:1000px){
+ .home-approved.home-approved--personal>.personal-balance-card .personal-balance-available{box-sizing:border-box;display:flex;align-items:center;gap:5px;min-height:34px;padding:3px 8px;border:1px solid color-mix(in srgb,var(--success) 24%,var(--border));border-radius:9px;background:color-mix(in srgb,var(--success) 8%,var(--surface));box-shadow:0 2px 5px #182b4508}
+ .home-approved.home-approved--personal>.personal-balance-card .personal-balance-available .balance-privacy-eye.ui-button{background:transparent;border:0;min-width:25px;width:25px;height:25px;min-height:25px;flex:0 0 25px}
+}
