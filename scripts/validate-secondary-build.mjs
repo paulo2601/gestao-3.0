@@ -33,3 +33,6 @@ console.log('Secondary PWA: manifest, installable icons and HTML identity valida
 const cardChunks = readdirSync(new URL('assets/',root)).filter(name=>name.endsWith('.js')).map(name=>read('assets/'+name).toString('utf8'));
 assert(cardChunks.some(source=>source.includes('purchase-edit-layout') && source.includes('purchase-edit-summary__identity') && source.includes('grid-template-columns:minmax(250px,.85fr) minmax(0,2fr)!important') && source.includes('purchase-edit-fields')), 'Purchase editor presentation missing from JavaScript bundle');
 console.log('Secondary PWA: purchase editor styling bundled with its component.');
+
+assert(cardChunks.some(source=>source.includes('statement-approved-controls') && source.includes('statement-approved-movements') && source.includes('grid-template-columns:minmax(180px,1.18fr) repeat(3,minmax(0,1fr))') && source.includes('--category-accent:#06aab5')), 'Approved invoice styling missing from JavaScript bundle');
+console.log('Secondary PWA: approved invoice layout and category colors bundled.');
