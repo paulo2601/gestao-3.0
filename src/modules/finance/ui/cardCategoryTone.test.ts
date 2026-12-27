@@ -7,7 +7,14 @@ describe('invoice category presentation',()=>{
  it('ignores case and accents and handles missing categories',()=>{
   expect(cardCategoryTone(' ALIMENTACAO ')).toBe(cardCategoryTone('Alimentação'));
   expect(cardCategoryTone(undefined)).toBe('neutral');
-  expect(cardCategoryTone('Categoria nova')).toBe(cardCategoryTone('CATEGORIA NOVA'));
+  expect(cardCategoryTone('Categoria nova')).toBe('neutral');
+  expect(cardCategoryTone('CATEGORIA NOVA')).toBe('neutral');
+ });
+ it('distinguishes construction materials, housing and fuel',()=>{
+  expect(cardCategoryTone('MATERIAIS')).toBe('materials');
+  expect(cardCategoryTone('Materiais de construção')).toBe('materials');
+  expect(cardCategoryTone('Moradia')).toBe('home');
+  expect(cardCategoryTone('Combustível')).toBe('vehicle');
  });
  it('normalizes search without changing stored descriptions',()=>{
   expect(normalizeCardSearch('  JANTAR · Saúde  ')).toBe('jantar · saude');
