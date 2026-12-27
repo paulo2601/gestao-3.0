@@ -532,3 +532,21 @@ export async function decideClockCorrectionRequest(input:{requestId:string;decis
   });
   if(result.error)throw result.error;
 }
+
+/** Read-only pending administrative imports; never merged into official clock records. */
+export type PendingImportRow={
+ id:string;employment_contract_id:string;attendance_date:string;entry_time:string;lunch_out_time:string;lunch_in_time:string;exit_time:string;source_file:string;reported_by:string;provenance_note:string;status:string;
+};
+export async function listPendingClockImports(ids:string[],start:string,end:string):Promise<PendingImportRow[]> {
+ if(!ids.length)return [];
+   const client=getSupabaseClient();
+   const result=await Promise.all(Array.from({length:Math.ceil(ids.length/100)},(_,i)=>ids.slice(i*100,(i+1)*100)).map(async batch=>{
+    const rows:PendingImportRow[]=[];
+    for(let offset=0;;offset+=500){
+     const response=await client.from('employee_clock_import_pending').select('id,employment_contract_id,attendance_date,entry_time,lunch_out_time,lunch_in_time,exit_time,source_file,reported_by,provenance_note,status').in('employment_contract_id',batch).gte('attendance_date',start).lte('attendance_date',end).eq('status','pending_verification').order('id').range(offset,offset+499).returns<PendingImportRow[]>();
+     if(response.error)throw response.error;
+     const page=response.data??[];rows.push(...page);if(page.length<500)break;
+    }return rows;
+   }));
+ return result.flat();
+}
