@@ -44,10 +44,9 @@ export function Dialog({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const previousLoadingRef = useRef(loading);
-  const [refreshRequested,setRefreshRequested]=useState(false);
-  const refreshTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
-  useEffect(()=>()=>{if(refreshTimer.current!==null)clearTimeout(refreshTimer.current);},[]);
-  function refreshDialog(){if(refreshTimer.current!==null)clearTimeout(refreshTimer.current);setRefreshRequested(true);requestScreenRefresh();refreshTimer.current=setTimeout(()=>setRefreshRequested(false),1800);}
+  const [refreshState,setRefreshState]=useState<'idle'|'loading'|'done'|'error'|'untracked'>('idle');
+  useEffect(()=>{if(!open)setRefreshState('idle');},[open]);
+  async function refreshDialog(){if(refreshState==='loading')return;setRefreshState('loading');const result=await requestScreenRefresh();setRefreshState(result.failed?'error':result.count?'done':'untracked');}
 
   useEffect(() => {
     if (!open) return;
@@ -132,7 +131,7 @@ export function Dialog({
             >
               ← {backLabel}
             </Button>
-            <Button variant="secondary" size="sm" disabled={loading} onClick={refreshDialog} aria-label="Atualizar dados da tela">{refreshRequested?'↻ Solicitado':'↻ Atualizar'}</Button></>}
+            <Button variant="secondary" size="sm" disabled={loading||refreshState==='loading'} onClick={refreshDialog} aria-label="Atualizar dados da tela">{refreshState==='loading'?'↻ Atualizando…':'↻ Atualizar'}</Button></>}
             <div className="ui-dialog__heading">
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}
@@ -152,7 +151,7 @@ export function Dialog({
           </Button>
         </header>
 
-        <div className="ui-dialog__content">{children}</div>
+        <div className="ui-dialog__content">{refreshState!=='idle'&&refreshState!=='loading'&&<small role="status" className="ui-muted">{refreshState==='done'?'Consultas monitoradas concluídas.':refreshState==='error'?'Uma ou mais consultas falharam. Tente atualizar.':'Atualização solicitada; conclusão depende da tela.'}</small>}{children}</div>
 
         {(footer || onConfirm) && (
           <footer className="ui-dialog__footer">
