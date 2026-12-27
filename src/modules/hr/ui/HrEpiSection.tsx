@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import './hr-epi.css';
 import type { HrEmployeeRow } from '../application/HrOperationsRepository';
@@ -9,6 +10,7 @@ import { Input } from '../../../shared/ui/Input';
 import { Select } from '../../../shared/ui/Select';
 type Employee=HrEmployeeRow&{companyId:string;companyName:string;tenantId:string};
 export function HrEpiSection({deliveries,employees,activeEmployees}:{deliveries:HrEpiDelivery[];employees:Employee[];activeEmployees:Employee[]}){
+  const screenRevision=useScreenRefreshRevision();
  const [tab,setTab]=useState<'stock'|'entry'|'delivery'|'history'>('delivery');
  const [products,setProducts]=useState<EpiProduct[]>([]);
  const [notice,setNotice]=useState('');
@@ -25,7 +27,7 @@ export function HrEpiSection({deliveries,employees,activeEmployees}:{deliveries:
  const [productId,setProductId]=useState('');const [entryQty,setEntryQty]=useState('1');const [entryNotes,setEntryNotes]=useState('');
  const [contract,setContract]=useState('');const [qty,setQty]=useState('1');const [date,setDate]=useState(new Date().toISOString().slice(0,10));const [notes,setNotes]=useState('');
  const selectedCompany=company||scopes[0]?.companyId||'';
- useEffect(()=>{let active=true;void listEpiProducts(scopes).then(rows=>{if(active)setProducts(rows)}).catch(e=>{if(active)setNotice(e instanceof Error?e.message:String(e))});return()=>{active=false}},[scopes,revision]);
+ useEffect(()=>{let active=true;void listEpiProducts(scopes).then(rows=>{if(active)setProducts(rows)}).catch(e=>{if(active)setNotice(e instanceof Error?e.message:String(e))});return()=>{active=false}},[scopes,revision,screenRevision]);
  const onCaChange=(value:string)=>{const digits=value.replace(/[^0-9]/g,'');setCa(digits);setNotice('');const matched=products.find(p=>p.company_id===selectedCompany&&p.ca_number?.replace(/\D/g,'')===digits);if(matched){setName(matched.name);setManufacturer(matched.manufacturer||'');}}
  const available=products.filter(p=>p.company_id===selectedCompany&&p.active);
  const selected=products.find(p=>p.id===productId);
