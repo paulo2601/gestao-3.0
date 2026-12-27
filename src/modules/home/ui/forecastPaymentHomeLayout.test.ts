@@ -55,10 +55,23 @@ describe('recurring forecast payment and compact dashboard',()=>{
  it('renders readable percentages inside slices and aligns the category legend in fixed columns',()=>{
   expect(categories).toContain('slice.percent>=5');
   expect(categories).toContain('percentText(slice.percent,0)');
-  expect(categories).toContain('role="columnheader">Valor');
-  expect(categories).toContain('role="cell">{money(slice.amount)}');
-  expect(categories).toContain('role="cell">{percentText(slice.percent)}');
+  expect(categories).not.toContain('role="columnheader">Valor');
+  expect(categories).not.toContain('Despesas realizadas · Critério do orçamento');
+  expect(categories).toContain('<strong>{money(slice.amount)}</strong>');
+  expect(categories).toContain('<small>{percentText(slice.percent)}</small>');
   expect(css).toContain('grid-template-columns:minmax(0,1fr) minmax(90px,8.5em) 42px');
   expect(css).toContain('text-overflow:ellipsis;white-space:nowrap');
+ });
+ it('opens the selected category from the chart or legend and uses the same realized movements',()=>{
+  expect(categories.match(/onClick=\{\(\)=>openCategory\(slice.name\)\}/g)).toHaveLength(2);
+  expect(categories).toContain("groups(data,'expense',false)");
+  expect(categories).toContain('g.rows.filter(row=>row.realized!==0)');
+  expect(categories).toContain('current.amount+=g.realized');
+  expect(categories).toContain('money(row.realized)');
+  expect(categories).toContain('money(detail.amount)');
+  expect(categories).toContain('selectedCategory?.scope===selectionScope');
+  expect(categories).toContain('useScreenRefreshRevision()');
+  expect(categories).toContain("'Compra no cartão'");
+  expect(css).toContain('max-width:255px');
  });
 });
