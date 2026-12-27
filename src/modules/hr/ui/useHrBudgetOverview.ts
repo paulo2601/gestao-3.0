@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import type { HrBudgetOverview } from '../application/HrBudgetRepository';
 import { getHrBudgetRepository } from '../infrastructure/createHrRepositories';
@@ -21,6 +22,7 @@ export function useHrBudgetOverview(
   refreshToken = 0,
   selectedCompetenceMonth?: string,
 ): HrBudgetOverviewState {
+  const screenRevision=useScreenRefreshRevision();
   const repository = useMemo(() => getHrBudgetRepository(), []);
   const tenantId = scope?.tenantId ?? null;
   const companyId = scope?.companyId ?? null;
@@ -55,7 +57,7 @@ export function useHrBudgetOverview(
       });
 
     return () => { cancelled = true; };
-  }, [repository, tenantId, companyId, refreshToken, selectedMonth]);
+  }, [repository, tenantId, companyId, refreshToken, selectedMonth,screenRevision]);
 
   return state;
 }
