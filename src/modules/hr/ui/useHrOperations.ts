@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CompanyScope, CreateEmployeeBundleInput, EmployeeProfileInput, HrOperationalSnapshot, RecordPayrollEventInput } from '../application/HrOperationsRepository';
 import { getHrOperationsRepository } from '../infrastructure/createHrRepositories';
@@ -14,6 +15,7 @@ function messageFrom(error: unknown): string {
 }
 
 export function useHrOperations(scope: CompanyScope, competenceMonth: string) {
+  const screenRevision=useScreenRefreshRevision();
   const repository = useMemo(() => getHrOperationsRepository(), []);
   const [state, setState] = useState<HrOperationsState>({ busy: false, errorMessage: null, successMessage: null, data: null });
 
@@ -29,7 +31,7 @@ export function useHrOperations(scope: CompanyScope, competenceMonth: string) {
     }
   }, [repository, scope, competenceMonth]);
 
-  useEffect(() => { void reload().catch(() => undefined); }, [reload]);
+  useEffect(() => { void reload().catch(() => undefined); }, [reload,screenRevision]);
 
   const execute = useCallback(async <T,>(action: () => Promise<T>, successMessage: string): Promise<T> => {
     setState((current) => ({ ...current, busy: true, errorMessage: null, successMessage: null }));
