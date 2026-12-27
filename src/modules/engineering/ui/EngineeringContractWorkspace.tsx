@@ -1,6 +1,6 @@
 import { isFinalizedMeasurement } from '../domain/fiscalMeasurements';
 import { compareServiceDescriptions } from '../domain/serviceOrdering';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EngineeringContractSummary } from '../domain/overview';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -18,7 +18,7 @@ import { EngineeringContractBalanceReport } from './EngineeringContractBalanceRe
 import { useEngineeringOperations } from './useEngineeringOperations';
 import { loadContractRetentions } from '../infrastructure/EngineeringContractModalRepository';
 import { loadMeasurementListTotals } from '../infrastructure/LegacyMeasurementParityRepository';
-import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
+import { useScreenRefreshRevision,useScreenRefreshTask } from '../../../shared/ui/screenRefresh';
 import './engineering-contract-workspace.css';
 
 export type EngineeringContractSection='resumo'|'contrato'|'planilhas'|'provisorios'|'medicao'|'fechamentos'|'impostos'|'saldos'|'saldo-contrato';
@@ -81,6 +81,7 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
   const [measurementTotalsError,setMeasurementTotalsError]=useState('');
   const [totalsLoading,setTotalsLoading]=useState(false);
   const [measurementTotalsRevision,setMeasurementTotalsRevision]=useState(0);
+  const totalRequest=useRef<Promise<void>|null>(null);
   const screenRevision=useScreenRefreshRevision();
   const measurementTotalsKey=`${scope.tenantId}:${scope.companyId}:${contract.contractId}`;
   const data=operations.state.data;
@@ -120,7 +121,9 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
   });
   const measurementFinancial=(measurementId:string)=>{const gross=measurementValue(measurementId);const inss=gross*retentionRates.inss/100;const iss=gross*retentionRates.iss/100;const rt=gross*retentionRates.rt/100;return {gross,inss,iss,rt,net:Math.max(0,gross-inss-iss-rt)};};
   useEffect(()=>{void loadContractRetentions(scope,contract.contractId).then(setRetentionRates).catch(()=>setRetentionRates({inss:0,iss:0,rt:0}));},[scope,contract.contractId,screenRevision]);
-  useEffect(()=>{if((section!=='medicao'&&section!=='fechamentos')||!data||operations.state.busy)return;let active=true;setTotalsLoading(true);setMeasurementTotalsError('');void loadMeasurementListTotals({tenantId:scope.tenantId,companyId:scope.companyId},contract.contractId).then(values=>{if(active)setMeasurementTotals({key:measurementTotalsKey,values});}).catch(()=>{if(active)setMeasurementTotalsError('Não foi possível consultar os valores das medições. Tente atualizar.');}).finally(()=>{if(active)setTotalsLoading(false);});return()=>{active=false;};},[scope.tenantId,scope.companyId,contract.contractId,measurementTotalsKey,measurementTotalsRevision,screenRevision,data,operations.state.busy,section]);
+  function reloadTotals(){if(totalRequest.current)return totalRequest.current;setTotalsLoading(true);setMeasurementTotalsError('');const promise=loadMeasurementListTotals(scope,contract.contractId).then(values=>setMeasurementTotals({key:measurementTotalsKey,values})).catch(e=>{setMeasurementTotalsError('Falha ao consultar totais. Tente atualizar.');throw e;}).finally(()=>{totalRequest.current=null;setTotalsLoading(false);});totalRequest.current=promise;return promise;}
+  useEffect(()=>{if((section==='medicao'||section==='fechamentos')&&data&&!operations.state.busy)void reloadTotals().catch(()=>undefined);},[measurementTotalsKey,measurementTotalsRevision,data?.measurements,section]);
+  useScreenRefreshTask(async()=>{if(section==='medicao'||section==='fechamentos')await reloadTotals();});
 
   function open(kind:FormKind){if(kind==='measurementLine'){setGuidedMeasurementId('');setGuidedMeasurementOriginId('');setGuidedMeasurementOriginName('');setGuidedMeasurementDraft(null);setGuidedMeasurementOpen(true);return;}setFormKind(kind);}
   function openExistingMeasurement(measurementId:string){setGuidedMeasurementId(measurementId);setGuidedMeasurementOriginName('');setGuidedMeasurementOriginId('');setGuidedMeasurementDraft(null);setGuidedMeasurementOpen(true);}
