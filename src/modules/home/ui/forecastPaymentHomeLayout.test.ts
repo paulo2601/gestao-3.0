@@ -17,7 +17,7 @@ describe('recurring forecast payment and compact dashboard',()=>{
  });
  it('prioritizes the balance chart and limits the size of the category legend',()=>{
   expect(home).toContain('preserveAspectRatio="xMidYMid meet"');
-  expect(css).toContain('grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)');
+  expect(css).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
   expect(css).toContain('max-height:215px;overflow:auto');
   expect(css).toContain('aspect-ratio:680/245');
   expect(home).toContain('balance-axis-labels');
@@ -30,5 +30,16 @@ describe('recurring forecast payment and compact dashboard',()=>{
   expect(action).not.toContain('setPlanningOpen(true)');
   expect(home).toContain('onDirectFeedback={setSummaryFeedback}');
   expect(payments).toContain('if(open||action!==null||busy)return;');
+ });
+ it('provides each day in the 30-day chart and lets users inspect actual daily movements',()=>{
+  expect(home).toContain('chartDays<=30||');
+  expect(home).toContain('onPointerEnter=');
+  expect(home).toContain('setChartSelectedDate(date)');
+  expect(home).toContain('activeChartMovement?.inflow??0');
+  expect(home).toContain('activeChartMovement?.outflow??0');
+  expect(home).toContain('balanceSeries[activeChartIndex]??0');
+  expect(home).toContain('privacyHidden?\'••••\':money(value)');
+  expect(css).toContain('.home-approved .balance-chart-tooltip{pointer-events:none');
+  expect(css).toContain('.home-approved .home-two-column{align-items:stretch}');
  });
 });
