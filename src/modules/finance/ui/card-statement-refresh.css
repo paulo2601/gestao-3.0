@@ -136,3 +136,42 @@
  .cards-page .statement-view--personal-polished .statement-total-card .statement-tile-icon{display:block;left:7px;top:10px;width:15px;height:15px}
 }
 @media print{.statement-tile-icon,.statement-activity-icon{display:none!important}}
+
+/* Personal invoice: one compact filter bar and stable colors from registered categories. */
+.statement-filter-toolbar--legacy{display:contents}
+@media print{.statement-filter-toolbar{display:contents}.statement-category-label{display:none!important}}
+@media screen{
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-width:0}
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar .statement-view__period{flex:0 1 350px;max-width:350px;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center}
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar .statement-view__filters{flex:1 1 auto;align-items:center;padding:0;overflow:visible}
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar .ui-field__label-row,.cards-page .statement-view--personal-polished .statement-view__activity-heading .ui-field__label-row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar .ui-field{gap:0}
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar .ui-input,.cards-page .statement-view--personal-polished .statement-filter-toolbar .ui-button{min-height:36px;height:36px}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading>strong{flex:0 0 auto}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading>.ui-field{flex:0 1 55%;width:min(100%,560px);min-width:0;margin:0;gap:0}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading .ui-field__control{width:100%;min-width:0}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading .ui-input{width:100%;box-sizing:border-box;min-height:37px}
+ .statement-view--personal-polished [data-category-tone]{--category-accent:#64748b}
+ .statement-view--personal-polished [data-category-tone="market"]{--category-accent:#0891b2}
+ .statement-view--personal-polished [data-category-tone="food"]{--category-accent:#e16a23}
+ .statement-view--personal-polished [data-category-tone="health"]{--category-accent:#65a30d}
+ .statement-view--personal-polished [data-category-tone="goods"]{--category-accent:#7c3aed}
+ .statement-view--personal-polished [data-category-tone="vehicle"]{--category-accent:#2563eb}
+ .statement-view--personal-polished [data-category-tone="leisure"]{--category-accent:#db2777}
+ .statement-view--personal-polished [data-category-tone="home"]{--category-accent:#a16207}
+ .statement-view--personal-polished [data-category-tone="loan"]{--category-accent:#4f46e5}
+ .statement-view--personal-polished [data-category-tone="subscription"]{--category-accent:#9333ea}
+ .statement-view--personal-polished [data-category-tone="clothing"]{--category-accent:#be185d}
+ .statement-view--personal-polished [data-category-tone="care"]{--category-accent:#0d9488}
+ .statement-view--personal-polished [data-category-tone="payment"]{--category-accent:#16a34a}
+ .cards-page .statement-view--personal-polished .statement-view__row[data-category-tone]{border-left:3px solid var(--category-accent);background:color-mix(in srgb,var(--category-accent) 5%,var(--surface))}
+ .cards-page .statement-view--personal-polished .statement-view__row[data-category-tone] .statement-activity-icon{background:color-mix(in srgb,var(--category-accent) 13%,var(--surface));color:var(--category-accent)}
+ .cards-page .statement-view--personal-polished .statement-view__copy .statement-category-label{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--category-accent) 12%,var(--surface));color:var(--text);font-size:.68rem;font-weight:600;white-space:normal;vertical-align:middle}
+}
+@media screen and (max-width:760px){
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+ .cards-page .statement-view--personal-polished .statement-filter-toolbar .statement-view__period{max-width:none}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading{display:grid;grid-template-columns:minmax(0,1fr)}
+ .cards-page .statement-view--personal-polished .statement-view__activity-heading>.ui-field{width:100%;max-width:none}
+}
