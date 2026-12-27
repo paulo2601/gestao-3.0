@@ -2,11 +2,10 @@ import { reconcileClockRecords } from '../domain/clockDayRecords';
 import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import './HrMonthlyClockClosing.css';
 import {useEffect,useMemo,useState} from 'react';
-import {getSupabaseClient} from '../../../shared/infrastructure/supabase/client';
 import type {HrEmployeeRow} from '../application/HrOperationsRepository';
 import {assessEmployeePunches} from '../domain/assessEmployeePunches';
 import {applyDailyTolerance,scheduledDayMinutes} from '../domain/assessScheduledDay';
-import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,listClockCorrectionRequests,saveClockAdjustment} from '../infrastructure/HrWorkspaceService';
+import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,listClockCorrectionRequests,saveClockAdjustment,listPendingClockImports,type PendingImportRow} from '../infrastructure/HrWorkspaceService';
 import {weekdayIndex} from '../domain/assessEmployeePunches';
 import {Button} from '../../../shared/ui/Button';
 import {Card} from '../../../shared/ui/Card';
@@ -22,9 +21,6 @@ const isNationalHoliday=(date:string)=>{const [year=0]=date.split('-').map(Numbe
 const statusOf=(r:Summary)=>!r.hasSchedule?'Jornada não cadastrada':r.incomplete?'Ponto incompleto':r.days.some(d=>d.status.includes('revisar'))?'Revisar registros':'Preliminar';
 const statusClass=(status:string)=>status==='Ponto incompleto'?'hr-monthly__status--danger':status==='Revisar registros'?'hr-monthly__status--warning':status==='Preliminar'?'hr-monthly__status--ok':'hr-monthly__status--neutral';
 
-type PendingImportRow={
- id:string;employment_contract_id:string;attendance_date:string;entry_time:string;lunch_out_time:string;lunch_in_time:string;exit_time:string;source_file:string;reported_by:string;provenance_note:string;status:string;
-};
 function PendingClockImports({employees,month,company,work,search,revision}:{employees:Employee[];month:string;company:string;work:string;search:string;revision:number}){
  const scopeKey=employees.map(e=>e.employmentContractId).filter(Boolean).sort().join(',');
  const [data,setData]=useState<{key:string;rows:PendingImportRow[];error:string}|null>(null);
@@ -35,16 +31,8 @@ function PendingClockImports({employees,month,company,work,search,revision}:{emp
   if(!ids.length){setData({key,rows:[],error:''});return;}
   const start=month+'-01',end=month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0');
   void (async()=>{try{
-   const client=getSupabaseClient();
-   const result=await Promise.all(Array.from({length:Math.ceil(ids.length/100)},(_,i)=>ids.slice(i*100,(i+1)*100)).map(async batch=>{
-    const rows:PendingImportRow[]=[];
-    for(let offset=0;;offset+=500){
-     const response=await client.from('employee_clock_import_pending').select('id,employment_contract_id,attendance_date,entry_time,lunch_out_time,lunch_in_time,exit_time,source_file,reported_by,provenance_note,status').in('employment_contract_id',batch).gte('attendance_date',start).lte('attendance_date',end).eq('status','pending_verification').order('id').range(offset,offset+499).returns<PendingImportRow[]>();
-     if(response.error)throw response.error;
-     const page=response.data??[];rows.push(...page);if(page.length<500)break;
-    }return rows;
-   }));
-   if(!cancelled)setData({key,rows:result.flat(),error:''});
+   const result=await listPendingClockImports(ids,start,end);
+   if(!cancelled)setData({key,rows:result,error:''});
   }catch(e){if(!cancelled)setData({key,rows:[],error:e instanceof Error?e.message:'Não foi possível consultar os horários importados.'});}})();
   return()=>{cancelled=true;};
  },[key,scopeKey,month]);
