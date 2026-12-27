@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { contractBalanceStatus, compareServiceStages } from '../domain/serviceOrdering';
 import './contract-balance-completed.css';
 import { useEffect, useMemo, useState } from 'react';
@@ -13,8 +14,9 @@ const qty=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3});
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]??c));
 
 export function EngineeringContractBalanceReport({scope,contractId,contractNumber,workName}:Props){
+  const screenRevision=useScreenRefreshRevision();
  const [model,setModel]=useState<MeasurementParityModel|null>(null);const [error,setError]=useState('');const [originId,setOriginId]=useState('all');
- useEffect(()=>{let active=true;setError('');void loadMeasurementParity({tenantId:scope.tenantId,companyId:scope.companyId},contractId).then(v=>{if(active)setModel(v)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Não foi possível carregar o saldo do contrato.')});return()=>{active=false}},[scope.tenantId,scope.companyId,contractId]);
+ useEffect(()=>{let active=true;setError('');void loadMeasurementParity({tenantId:scope.tenantId,companyId:scope.companyId},contractId).then(v=>{if(active)setModel(v)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Não foi possível carregar o saldo do contrato.')});return()=>{active=false}},[scope.tenantId,scope.companyId,contractId,screenRevision]);
  const origins=useMemo(()=>(model?.origins??[]).filter(origin=>origin.services.length>0),[model]);
  const selected=originId==='all'?origins:origins.filter(o=>o.id===originId);
  const rows=useMemo(()=>selected.flatMap(origin=>origin.services.map(service=>{const lines=(model?.lines??[]).filter(l=>l.targetKind===service.targetKind&&l.targetId===service.targetId&&['draft','closed','approved'].includes(l.measurementStatus));const measured=lines.reduce((s,l)=>s+l.measuredQuantity,0);const measuredValue=lines.reduce((s,l)=>s+(l.exactGrossValue??l.measuredQuantity*(l.unitPriceSnapshot||service.unitPrice)),0);const remaining=service.balanceClosed?0:Math.max(0,service.contractedQuantity-measured);const refs=[...new Set(lines.map(l=>l.reference).filter((v):v is string=>Boolean(v)))];const configured=service.scopeUnits.length?service.scopeUnits:service.scopeFloors;const pending=configured.length?configured.filter(v=>!refs.some(r=>r.toLocaleLowerCase('pt-BR').includes(v.toLocaleLowerCase('pt-BR')))):[];const balance=service.balanceClosed?0:Math.max(0,service.contractedQuantity*service.unitPrice-measuredValue);const status=contractBalanceStatus(remaining,balance,lines.some(l=>l.measurementStatus==='draft'));return {origin,service,measured,measuredValue,remaining,balance,pending,status};}).sort((a,b)=>Number(a.status!=='pending')-Number(b.status!=='pending')||compareServiceStages(a.service,b.service))),[selected,model]);
