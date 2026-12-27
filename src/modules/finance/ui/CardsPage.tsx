@@ -144,22 +144,22 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
     if (!background) { setDetailsLoading(true); setDetailsError(null); }
     try {
       const scope = { tenantId: item.tenantId, companyId: item.companyId };
-      const [activityRows, closed] = await Promise.all([repositories.cards.listStatementActivities(scope, item.cardId), repositories.cards.listStatements(scope, item.cardId)]);
+      const [activityRows, closed, categories] = await Promise.all([
+        repositories.cards.listStatementActivities(scope, item.cardId),
+        repositories.cards.listStatements(scope, item.cardId),
+        PERSONAL_APP ? repositories.registries.listCategories(scope).catch(()=>null) : Promise.resolve(null),
+      ]);
       if (request !== detailsRequestRef.current) return;
       setActivities(activityRows);
       setStatements(closed);
       setDetailsError(null);
-      if (PERSONAL_APP) {
-        const categories = await repositories.registries.listCategories(scope).catch(()=>null);
-        if(request!==detailsRequestRef.current)return;
-        if(categories) setStatementCategories(categories);
-      }
+      if (categories) setStatementCategories(categories);
       const activeMonth = shiftMonth(monthKey(), 1);
       const months = [...new Set([...activityRows.map((line) => line.statementMonth), ...closed.map((line) => line.statementMonth), activeMonth])].sort((a, b) => b.localeCompare(a));
       setSelectedStatementMonth(current => background && months.includes(current) ? current : preferredMonth && months.includes(preferredMonth) ? preferredMonth : activeMonth);
     } catch { if (request === detailsRequestRef.current) { const message='Não foi possível atualizar a fatura deste cartão.'; setError(message); setDetailsError(message); } }
     finally { if (request === detailsRequestRef.current) setDetailsLoading(false); }
-  }, [repositories.cards]);
+  }, [repositories.cards, repositories.registries]);
 
   const refreshTargetRef = useRef<{card:ListedCard|null;month:string}>({card:null,month:''});
   useEffect(() => { refreshTargetRef.current = {card:quickEntryCard ?? ((dialog === 'details' || dialog === 'companyReport') ? selected : null),month:selectedStatementMonth}; }, [quickEntryCard,dialog,selected,selectedStatementMonth]);
