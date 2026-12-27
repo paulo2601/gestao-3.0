@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 import { Button } from '../../../shared/ui/Button';
@@ -18,6 +19,7 @@ const money=(value:number)=>currency.format(Number.isFinite(value)?value:0);
 const numberValue=(value:number|string|null|undefined)=>{const parsed=Number(String(value??0).replace(',','.'));return Number.isFinite(parsed)?parsed:0;};
 
 export function BudgetPricingPanel({tenantId,companyId,costCenterId,budgetYear,annualOperationalCost,compact=false,onProjectionChange}:{tenantId:string;companyId:string;costCenterId:string;budgetYear:number;annualOperationalCost:number;compact?:boolean;onProjectionChange?:(value:{margin:number;requiredNetRevenue:number})=>void}){
+  const screenRevision=useScreenRefreshRevision();
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [feedback,setFeedback]=useState<{tone:'danger'|'success';message:string}|null>(null);
@@ -54,7 +56,7 @@ export function BudgetPricingPanel({tenantId,companyId,costCenterId,budgetYear,a
   }else setProjection(null);
   setLoading(false);
  },[tenantId,companyId,costCenterId,budgetYear]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void load();},[load,screenRevision]);
 
  const hasTargetNetMargin=markupPercent.trim()!==''; const targetNetMargin=hasTargetNetMargin?Math.max(0,Math.min(99.99,numberValue(markupPercent))):0;
  const calculatedNet=annualOperationalCost>0?annualOperationalCost/(1-targetNetMargin/100):0;
