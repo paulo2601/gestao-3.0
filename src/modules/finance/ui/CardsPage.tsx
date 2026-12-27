@@ -8,7 +8,7 @@ import { getFinanceRepositories } from '../infrastructure/createFinanceRepositor
 import { Button } from '../../../shared/ui/Button';
 import { Card } from '../../../shared/ui/Card';
 import {FinancialMetricCard,financialBalanceTone} from '../../../shared/ui/FinancialMetricCard';
-import {CreditCard as CreditCardIcon,Receipt,Wallet,CalendarDays,ChevronLeft,ChevronRight,Plus,FileText,Printer,Share2,Layers,List,Pencil,Trash2,Search,ShoppingCart,Tag,Building2,UserRound,Save,X,Info,Gift,Utensils,CirclePlus,ShoppingBag,Fuel,Ticket,House,Landmark,Repeat,Shirt,Heart,Hourglass,Download} from 'lucide-react';
+import {CreditCard as CreditCardIcon,Receipt,Wallet,CalendarDays,ChevronLeft,ChevronRight,Plus,FileText,Printer,Share2,Layers,List,Pencil,Trash2,Search,ShoppingCart,Tag,Building2,UserRound,Save,X,Info,Gift,Utensils,CirclePlus,ShoppingBag,Fuel,Ticket,House,Landmark,Repeat,Shirt,Heart,Hourglass,Download,Hammer} from 'lucide-react';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { EmptyState, Feedback, LoadingState } from '../../../shared/ui/Feedback';
 import { Input } from '../../../shared/ui/Input';
@@ -33,9 +33,9 @@ import { cardCategoryTone, normalizeCardSearch } from './cardCategoryTone';
 
 function StatementCategoryIcon({category,description,payment}:{category:string|undefined;description:string;payment:boolean}) {
  const tone=cardCategoryTone(category);
- const icons={market:ShoppingCart,food:Utensils,health:CirclePlus,goods:ShoppingBag,gift:Gift,vehicle:Fuel,leisure:Ticket,home:House,loan:Landmark,subscription:Repeat,clothing:Shirt,care:Heart};
+ const icons={market:ShoppingCart,food:Utensils,health:CirclePlus,goods:ShoppingBag,gift:Gift,vehicle:Fuel,materials:Hammer,leisure:Ticket,home:House,loan:Landmark,subscription:Repeat,clothing:Shirt,care:Heart};
  const giftVisual=/\b(panetones?|panettones?|chocotones?|presentes?)\b/.test(normalizeCardSearch(description));
- const Icon=payment?Download:giftVisual?Gift:icons[tone as keyof typeof icons]??Tag;
+ const Icon=payment?Download:(giftVisual&&(tone==='gift'||tone==='food'||tone==='market'||tone==='goods'||tone==='neutral'))?Gift:icons[tone as keyof typeof icons]??Tag;
  return <Icon size={19} aria-hidden="true"/>;
 }
 
