@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect,useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -10,6 +11,7 @@ const format=(value:number|string)=>money.format(Number(value));
 function message(error:unknown){return error instanceof Error?error.message:typeof error==='object'&&error!==null&&'message' in error?String(error.message):'Não foi possível conferir o fechamento.';}
 interface Props {open:boolean;measurementId:string;onCancel:()=>void;onClosed:()=>void}
 export function InfrastructureMeasurementCloseDialog({open,measurementId,onCancel,onClosed}:Props){
+  const screenRevision=useScreenRefreshRevision();
  const [rows,setRows]=useState<ReviewRow[]|null>(null),[error,setError]=useState(''),[saving,setSaving]=useState(false),[revision,setRevision]=useState(0);
  useEffect(()=>{
   if(!open||!measurementId)return;
@@ -18,7 +20,7 @@ export function InfrastructureMeasurementCloseDialog({open,measurementId,onCance
    if(active)setRows(result);
   },(cause:unknown)=>{if(active)setError(message(cause));});
   return()=>{active=false;};
- },[open,measurementId,revision]);
+ },[open,measurementId,revision,screenRevision]);
  if(!open)return null;
  const blocked=rows?.some(row=>Boolean(row.blocked_reason))??true;
  const authorization=(rows??[]).reduce((sum,row)=>sum+Math.round(Number(row.reserve_needed)*100),0)/100;
