@@ -2,6 +2,7 @@ import { reconcileClockRecords } from '../domain/clockDayRecords';
 import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import './HrMonthlyClockClosing.css';
 import {useEffect,useMemo,useState} from 'react';
+import {getSupabaseClient} from '../../../shared/infrastructure/supabase/client';
 import type {HrEmployeeRow} from '../application/HrOperationsRepository';
 import {assessEmployeePunches} from '../domain/assessEmployeePunches';
 import {applyDailyTolerance,scheduledDayMinutes} from '../domain/assessScheduledDay';
@@ -20,6 +21,46 @@ const dateLabel=(value:string)=>value.slice(8,10)+'/'+value.slice(5,7);
 const isNationalHoliday=(date:string)=>{const [year=0]=date.split('-').map(Number);const fixed=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25']);if(fixed.has(date.slice(5)))return true;const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k+7)%7,m=Math.floor((a+11*h+22*l)/451);const easterMonth=Math.floor((h+l-7*m+114)/31);const easterDay=(h+l-7*m+114)%31+1;const easter=new Date(Date.UTC(year,easterMonth-1,easterDay));const friday=new Date(easter.getTime()-2*86400000).toISOString().slice(0,10);return date===friday;};
 const statusOf=(r:Summary)=>!r.hasSchedule?'Jornada não cadastrada':r.incomplete?'Ponto incompleto':r.days.some(d=>d.status.includes('revisar'))?'Revisar registros':'Preliminar';
 const statusClass=(status:string)=>status==='Ponto incompleto'?'hr-monthly__status--danger':status==='Revisar registros'?'hr-monthly__status--warning':status==='Preliminar'?'hr-monthly__status--ok':'hr-monthly__status--neutral';
+
+type PendingImportRow={
+ id:string;employment_contract_id:string;attendance_date:string;entry_time:string;lunch_out_time:string;lunch_in_time:string;exit_time:string;source_file:string;reported_by:string;provenance_note:string;status:string;
+};
+function PendingClockImports({employees,month,company,work,search,revision}:{employees:Employee[];month:string;company:string;work:string;search:string;revision:number}){
+ const scopeKey=employees.map(e=>e.employmentContractId).filter(Boolean).sort().join(',');
+ const [data,setData]=useState<{key:string;rows:PendingImportRow[];error:string}|null>(null);
+ const [expanded,setExpanded]=useState(false);
+ const key=scopeKey+'|'+month+'|'+revision;
+ useEffect(()=>{let cancelled=false;
+  const ids=scopeKey.split(',').filter(Boolean);
+  if(!ids.length){setData({key,rows:[],error:''});return;}
+  const start=month+'-01',end=month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0');
+  void (async()=>{try{
+   const client=getSupabaseClient();
+   const result=await Promise.all(Array.from({length:Math.ceil(ids.length/100)},(_,i)=>ids.slice(i*100,(i+1)*100)).map(async batch=>{
+    const rows:PendingImportRow[]=[];
+    for(let offset=0;;offset+=500){
+     const response=await client.from('employee_clock_import_pending').select('id,employment_contract_id,attendance_date,entry_time,lunch_out_time,lunch_in_time,exit_time,source_file,reported_by,provenance_note,status').in('employment_contract_id',batch).gte('attendance_date',start).lte('attendance_date',end).eq('status','pending_verification').order('id').range(offset,offset+499).returns<PendingImportRow[]>();
+     if(response.error)throw response.error;
+     const page=response.data??[];rows.push(...page);if(page.length<500)break;
+    }return rows;
+   }));
+   if(!cancelled)setData({key,rows:result.flat(),error:''});
+  }catch(e){if(!cancelled)setData({key,rows:[],error:e instanceof Error?e.message:'Não foi possível consultar os horários importados.'});}})();
+  return()=>{cancelled=true;};
+ },[key,scopeKey,month]);
+ const names=new Map(employees.map(e=>[e.employmentContractId,e]));
+ const rows=(data?.key===key?data.rows:[]).filter(r=>{const e=names.get(r.employment_contract_id);return e&&(!company||e.companyId===company)&&(!work||e.costCenterName===work)&&e.fullName.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'));}).sort((a,b)=>(names.get(a.employment_contract_id)?.fullName??'').localeCompare(names.get(b.employment_contract_id)?.fullName??'','pt-BR')||a.attendance_date.localeCompare(b.attendance_date));
+ const time=(value:string)=>value.slice(0,5);
+ const minutes=(value:string)=>{const [h=0,m=0]=value.split(':').map(Number);return h*60+m;};
+ if(data?.key!==key)return <Card><p className="ui-muted">Consultando importações administrativas...</p></Card>;
+ if(data.error)return <Card><p role="alert">Importações administrativas: {data.error}</p></Card>;
+ if(!rows.length)return null;
+ return <Card><div className="hr-monthly__list-head"><div><h3 className="hr-monthly__list-title">Importações administrativas — conferência</h3><p className="ui-muted">{new Set(rows.map(r=>r.employment_contract_id)).size} colaboradores · {rows.length} jornadas · {rows.length*4} horários informados</p></div><Button onClick={()=>setExpanded(v=>!v)}>{expanded?'Recolher':'Conferir horários'}</Button></div>
+ <p role="status" className="hr-monthly__status hr-monthly__status--warning">Pendente de validação individual</p>
+ <p className="ui-muted">Horários informados pelo responsável administrativo, não batidas oficiais. Não integram os totais, o banco de horas, a folha ou o espelho de ponto. Conferir com cada colaborador antes de qualquer correção oficial.</p>
+ {expanded&&<div className="hr-monthly__scroll"><table className="hr-monthly__table"><thead><tr>{['Colaborador','Dia','Entrada','Saída almoço','Retorno almoço','Saída final','Jornada informada','Origem e responsável'].map(t=><th key={t} className="hr-monthly__th">{t}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.id}><td className="hr-monthly__td">{names.get(r.employment_contract_id)?.fullName}</td><td className="hr-monthly__td">{dateLabel(r.attendance_date)}</td>{[r.entry_time,r.lunch_out_time,r.lunch_in_time,r.exit_time].map((v,i)=><td key={i} className="hr-monthly__td hr-monthly__nowrap">{time(v)}</td>)}<td className="hr-monthly__td">{fmt(minutes(r.lunch_out_time)-minutes(r.entry_time)+minutes(r.exit_time)-minutes(r.lunch_in_time))}</td><td className="hr-monthly__td"><small>{r.reported_by}<br/>{r.source_file}<br/>{r.provenance_note}</small></td></tr>)}</tbody></table></div>}</Card>;
+}
+
 export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
  const [month,setMonth]=useState(()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,7));
  const [search,setSearch]=useState('');
@@ -111,6 +152,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
    <label>Obra <select value={work} onChange={e=>setWork(e.target.value)}><option value="">Todas</option>{[...new Set(employees.map(e=>e.costCenterName).filter((v):v is string=>Boolean(v)))].sort().map(name=><option key={name} value={name}>{name}</option>)}</select></label>
    <label>Colaborador <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar nome" /></label>
   </div></Card>
+  <PendingClockImports employees={employees} month={month} company={company} work={work} search={search} revision={refresh+screenRevision}/>
   {error&&<Card><p role="alert" className="hr-monthly__error">{error}</p></Card>}
   {loading&&<Card><p>Consultando marcações e jornadas cadastradas...</p></Card>}
   {(!loading||rows.length>0)&&<><div className="hr-monthly__metrics">
