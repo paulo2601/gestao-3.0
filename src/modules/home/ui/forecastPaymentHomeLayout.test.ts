@@ -2,7 +2,8 @@ import {describe,expect,it} from 'vitest';
 import payments from './PlanningPaymentsDialog.tsx?raw';
 import home from './HomePage.tsx?raw';
 import settlement from '../../finance/infrastructure/settleFinancialRecurrenceForecast.ts?raw';
-import css from './home.css?raw';
+import {readFileSync} from 'node:fs';
+const css=readFileSync(new URL('./home.css',import.meta.url),'utf8');
 describe('recurring forecast payment and compact dashboard',()=>{
  it('allows recurring forecasts to open the normal payment dialog and settles only on confirmation',()=>{
   expect(payments).toContain("function parseForecastItem");
