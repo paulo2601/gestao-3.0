@@ -307,3 +307,28 @@
 .home-approved .home-expense-categories__filters .ui-input{min-height:32px;padding:5px 8px}
 .home-approved .home-expense-categories__legend{overscroll-behavior:contain}
 @media(max-width:600px){.home-approved .balance-chart-scroll .balance-chart{min-width:540px}}
+
+/* Controles compactos no padrão do painel pessoal, sem alterar os cálculos. */
+.home-approved .home-financial-charts .home-balance-card .balance-card{grid-template-rows:auto auto auto auto!important}
+.home-approved .balance-privacy-heading .balance-current{flex:0 1 auto;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--success) 24%,var(--border));border-radius:var(--radius-md);background:var(--success-bg);color:var(--success-text)}
+.home-approved .balance-current__text{display:grid;gap:2px;min-width:0}
+.home-approved .balance-current__text>span{font-size:.68rem;line-height:1.1}
+.home-approved .home-financial-charts .balance-current .balance-card__value{color:var(--success-text);font-size:1.05rem!important}
+.home-approved .balance-current .balance-privacy-eye{flex-shrink:0;min-height:30px;width:30px;padding:3px}
+.home-approved .home-financial-charts .balance-range{grid-column:1!important;grid-row:4!important;width:min(100%,460px);margin:2px auto 0;gap:6px}
+.home-approved .home-financial-charts .balance-range .ui-button{min-height:32px;padding:4px 5px;font-size:.75rem}
+.home-approved .home-expense-categories>.ui-card__header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.home-approved .home-expense-categories>.ui-card__header>div:first-child{flex:1 1 auto;min-width:0}
+.home-approved .home-expense-categories .ui-card__actions{margin:0;min-width:0;flex:0 0 auto}
+.home-approved .home-expense-categories__filters{flex-wrap:nowrap;gap:6px;align-items:center}
+.home-approved .home-expense-categories__filters .ui-field{display:flex;flex:0 1 auto;align-items:center;gap:5px;min-width:0}
+.home-approved .home-expense-categories__filters .ui-field__label-row{margin:0;white-space:nowrap;font-size:.68rem}
+.home-approved .home-expense-categories__filters .ui-field__control{width:clamp(114px,11vw,156px)}
+.home-approved .home-expense-categories__filters .ui-input{width:100%;min-width:0;font-size:.74rem;min-height:32px}
+.home-approved .home-expense-categories__filters .ui-button{white-space:nowrap;min-height:32px}
+.home-approved .home-expense-categories__criterion{font-size:.68rem;color:var(--muted);line-height:1.2}
+.home-approved .home-expense-categories>.ui-card__content{flex:1;align-content:center;gap:7px}
+.home-approved .home-expense-categories__body{min-height:235px;grid-template-columns:minmax(120px,1fr) minmax(0,1.1fr)}
+.home-approved .home-expense-categories__donut{max-width:235px}
+.home-approved .home-expense-categories__legend{max-height:245px}
+@media(max-width:480px){.home-approved .balance-privacy-heading .balance-current{padding:6px 8px}.home-approved .home-financial-charts .balance-range{gap:3px}.home-approved .home-financial-charts .balance-range .ui-button{font-size:.66rem;padding:3px 1px}.home-approved .home-expense-categories__filters .ui-field__control{width:124px}.home-approved .home-expense-categories__body{min-height:0;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr)}.home-approved .home-expense-categories__donut{max-width:150px}.home-approved .home-expense-categories__legend{max-height:185px}}
