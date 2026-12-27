@@ -21,6 +21,7 @@ import './cards-page.css';
 import './statement-view.css';
 import './company-report.css';
 import './card-statement-refresh.css';
+import purchaseEditStyles from './personal-purchase-edit.css?raw';
 import { safeReportFileName, sharePrintableElement } from '../../../shared/utils/reportShare';
 import { createCompanyReportPdf, statementDueLabel } from './companyReportPdf';
 import { QuickEntryDialog } from './QuickEntryDialog';
@@ -366,6 +367,7 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
 
     <Dialog open={dialog === 'activityEdit' && selectedActivity !== null} title={selectedActivity?.activityType === 'purchase' ? 'Editar compra' : 'Editar pagamento'} variant={PERSONAL_APP&&selectedActivity?.activityType==='purchase'?'personal-purchase-edit':undefined} description={PERSONAL_APP&&selectedActivity?.activityType==='purchase'?'Altere as informações do lançamento':undefined} loading={saving} onClose={() => setDialog('details')} onBack={() => setDialog('details')} footer={<><Button variant="secondary" disabled={saving} onClick={() => setDialog('details')}>{PERSONAL_APP&&selectedActivity?.activityType==='purchase'&&<X size={17} aria-hidden="true"/>}Cancelar</Button><Button disabled={saving} onClick={() => { void saveActivity(); }}>{PERSONAL_APP&&selectedActivity?.activityType==='purchase'?<><Save size={17} aria-hidden="true"/>Salvar alterações</>:"Salvar"}</Button></>}>
       {PERSONAL_APP&&selectedActivity?.activityType==='purchase' ? <div className="purchase-edit-layout">
+        <style>{purchaseEditStyles}</style>
         {error&&<div className="purchase-edit-feedback"><Feedback tone="danger" title="Não foi possível concluir" message={error} persistent/></div>}
         <aside className="purchase-edit-summary">
           <div className="purchase-edit-summary__identity"><span className="purchase-edit-summary__symbol"><ShoppingCart size={27} aria-hidden="true"/></span><div><h3>{activityForm.description||'Compra no cartão'}</h3><p>Compra no cartão de crédito</p></div></div>
