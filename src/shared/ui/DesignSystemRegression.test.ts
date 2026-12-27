@@ -150,7 +150,17 @@ describe('Personal home dashboard regression', () => {
     expect(personalCategorySource).toContain("label:'Pagas'");
     expect(personalCategorySource).toContain("label:'Pendentes'");
     expect(personalCategorySource).toContain('onClick={()=>setDetail(g.name)}');
-    expect(personalCategorySource).toContain('<Dialog open={!!selected&&!state.loading}');
+    expect(personalCategorySource).toContain('<Dialog open={!!selected&&current&&state.loaded}');
+    expect(personalCategorySource).toContain('variant="monthly-category-detail"');
+    expect(personalCategorySource).toContain('monthly-category-toolbar');
+    expect(personalCategorySource).not.toContain('Toque em uma categoria para conferir os lançamentos do mês.');
+  });
+
+  it('keeps loaded category data visible during refresh and preserves identical snapshots', () => {
+    expect(personalCategorySource).toContain('!current||(!state.loaded&&!state.error)');
+    expect(personalCategorySource).toContain('prev.month===month&&prev.scope===scope?prev:');
+    expect(personalCategorySource).toContain('JSON.stringify(prev.rows)===JSON.stringify(rows)?prev:');
+    expect(personalCategorySource).not.toContain('state.loading');
     expect(personalCategorySource).toContain('loadPersonalMonthlyMovements');
     expect(personalMonthlyDataSource).toContain(".gte('due_date',from).lt('due_date',to)");
   });
