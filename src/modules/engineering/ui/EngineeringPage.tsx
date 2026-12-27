@@ -85,7 +85,7 @@ export function EngineeringPage({companies,initialCompanyId,renderDashboard}:Eng
   if(productionFocus)return initialCompanyId?<EngineeringProductionPage companies={companies} initialCompanyId={initialCompanyId}/>:<EngineeringProductionPage companies={companies}/>;
   if(serviceControlFocus)return <section className="engineering-overview engineering-overview--service-control"><EngineeringServiceControl contracts={data.contracts} companies={companies}/></section>;
 
-  return <section className="engineering-overview engineering-overview--contratos engineering-parity-overview" aria-labelledby="engineering-title">
+  return <section className="engineering-overview engineering-overview--contratos engineering-parity-overview" aria-labelledby="engineering-title">{overview.refreshing&&<p role="status" className="ui-muted">Atualizando Engenharia…</p>}{overview.errorMessage&&<p role="alert" className="ui-error">{overview.errorMessage} Exibindo a última consulta.</p>}
     <header className="engineering-parity-header">
       <div><h1 id="engineering-title">{productionFocus?'Produção':'Engenharia'}</h1><p className="ui-muted">{productionFocus?'Selecione a obra para acessar exclusivamente a produção':'Obras e contratos'}</p></div>
       {!productionFocus&&<div className="engineering-header-actions"><Button onClick={()=>setCreateOpen(true)} disabled={engineeringCompanies.length===0}>＋ Novo contrato</Button></div>}
