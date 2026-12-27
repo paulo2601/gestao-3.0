@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../dist/', import.meta.url);
@@ -28,3 +28,8 @@ for (const size of [192, 512]) {
 }
 
 console.log('Secondary PWA: manifest, installable icons and HTML identity validated.');
+
+// The approved purchase editor must carry its CSS with its JS, including the critical grid.
+const cardChunks = readdirSync(new URL('assets/',root)).filter(name=>name.endsWith('.js')).map(name=>read('assets/'+name).toString('utf8'));
+assert(cardChunks.some(source=>source.includes('purchase-edit-layout') && source.includes('purchase-edit-summary__identity') && source.includes('grid-template-columns:minmax(250px,.85fr) minmax(0,2fr)!important') && source.includes('purchase-edit-fields')), 'Purchase editor presentation missing from JavaScript bundle');
+console.log('Secondary PWA: purchase editor styling bundled with its component.');
