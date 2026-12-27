@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect,useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { Feedback,LoadingState } from '../../../shared/ui/Feedback';
@@ -10,6 +11,7 @@ function monthLabel(value:string){if(!value)return'—';const [y,m]=value.slice(
 interface Row{id:string;measurementNumber:string;competence:string;status:string}
 interface Props{rows:Row[];totalCount:number;scope:{tenantId:string;companyId:string};contractId:string;refreshKey:unknown;toolbar:React.ReactNode;onReview:()=>void}
 export function EngineeringTaxPanel({rows,totalCount,scope,contractId,refreshKey,toolbar,onReview}:Props){
+ const screenRevision=useScreenRefreshRevision();
  const {tenantId,companyId}=scope;
  const [records,setRecords]=useState<Map<string,FiscalMeasurement>|null>(null);
  const [error,setError]=useState('');
@@ -17,7 +19,7 @@ export function EngineeringTaxPanel({rows,totalCount,scope,contractId,refreshKey
   let alive=true;setRecords(null);setError('');
   void loadFinalizedFiscalMeasurements({tenantId,companyId},contractId).then(value=>{if(alive)setRecords(value);}).catch((cause:unknown)=>{if(alive)setError(cause instanceof Error?cause.message:'Não foi possível consultar as retenções registradas.');});
   return ()=>{alive=false;};
- },[tenantId,companyId,contractId,refreshKey]);
+ },[tenantId,companyId,contractId,refreshKey,screenRevision]);
  if(error)return <>{toolbar}<Feedback tone="danger" title="Retenções indisponíveis" message={error}/></>;
  if(!records)return <>{toolbar}<LoadingState label="Conferindo medições fechadas…"/></>;
  const finalized=rows.filter(item=>isFinalizedMeasurement(item.status)&&records.has(item.id));
