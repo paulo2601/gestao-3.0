@@ -5,7 +5,7 @@ import {useEffect,useMemo,useState} from 'react';
 import type {HrEmployeeRow} from '../application/HrOperationsRepository';
 import {assessEmployeePunches} from '../domain/assessEmployeePunches';
 import {applyDailyTolerance,scheduledDayMinutes} from '../domain/assessScheduledDay';
-import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,saveClockAdjustment} from '../infrastructure/HrWorkspaceService';
+import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,listClockCorrectionRequests,saveClockAdjustment} from '../infrastructure/HrWorkspaceService';
 import {weekdayIndex} from '../domain/assessEmployeePunches';
 import {Button} from '../../../shared/ui/Button';
 import {Card} from '../../../shared/ui/Card';
@@ -45,7 +45,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
   try{
    const start=month+'-01',end=month+'-'+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,'0');
    const attendanceScopes=[...new Map(employees.map(e=>[e.tenantId+'|'+e.companyId,{tenantId:e.tenantId,companyId:e.companyId}])).values()];
-   const [versions,events,adjustments,cancellations,attendance]=await Promise.all([listWorkSchedulesForPeriod(scopes,start,end),listClockReportEvents(scopes,start,end),listClockAdjustments(scopes,start,end),listClockCancellations(scopes,start,end),listAttendanceForPeriod(attendanceScopes,start,end)]);
+   const [versions,events,adjustments,cancellations,attendance,requests]=await Promise.all([listWorkSchedulesForPeriod(scopes,start,end),listClockReportEvents(scopes,start,end),listClockAdjustments(scopes,start,end),listClockCancellations(scopes,start,end),listAttendanceForPeriod(attendanceScopes,start,end),listClockCorrectionRequests(scopes,start,end)]);
    if(cancelled)return;
    const reconciled=reconcileClockRecords(events,adjustments,cancellations);
    const punchMap=reconciled.records;
@@ -87,6 +87,7 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
      worked+=result.workedMinutes;if(diff>0)positive+=diff;else if(diff<0)negative+=-diff;
      days.push({date,scheduled,worked:result.workedMinutes,status:'Completo',difference:diff});
     }
+    for(const day of days){const review=requests.filter(r=>r.employment_contract_id===id&&r.attendance_date===day.date&&r.status==='pending');if(review.length)day.status+=' · revisar: '+review.length+' batida(s) aguardando RH';}
     return {employee,planned,worked,positive,negative,days,incomplete,hasSchedule};
    });
    setRows(result);
