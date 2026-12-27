@@ -115,9 +115,9 @@
  .cards-page .statement-view--personal-polished .statement-polished-toolbar .ui-button{width:100%;min-width:0;min-height:38px;white-space:normal;font-size:clamp(.72rem,2.8vw,.88rem);padding:6px}
  .cards-page .statement-view--personal-polished .statement-view__hero{padding:12px 10px;gap:8px}
  .cards-page .statement-view--personal-polished .statement-view__identity{grid-column:1/-1;padding-bottom:8px;border-bottom:1px solid var(--border)}
- .cards-page .statement-view--personal-polished .statement-metric{grid-column:auto;grid-row:auto;padding:0 5px}
- .cards-page .statement-view--personal-polished .statement-metric--limit{border-left:0}
- .cards-page .statement-view--personal-polished .statement-metric--used,.cards-page .statement-view--personal-polished .statement-metric--available{border-left:1px solid var(--border)}
+ .cards-page .statement-view--personal-polished .statement-view__hero>.statement-metric{grid-column:auto;grid-row:auto;padding:0 5px;min-width:0}
+ .cards-page .statement-view--personal-polished .statement-view__hero>.statement-metric--limit{border-left:0}
+ .cards-page .statement-view--personal-polished .statement-view__hero>.statement-metric--used,.cards-page .statement-view--personal-polished .statement-view__hero>.statement-metric--available{border-left:1px solid var(--border)}
  .cards-page .statement-view--personal-polished .statement-metric small{font-size:clamp(.63rem,2.5vw,.77rem)}
  .cards-page .statement-view--personal-polished .statement-metric strong{font-size:clamp(.78rem,3.25vw,1rem)}
  .cards-page .statement-view--personal-polished .statement-view__period{max-width:none}
