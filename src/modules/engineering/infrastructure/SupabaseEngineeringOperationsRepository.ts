@@ -26,6 +26,18 @@ function month(value:string){const normalized=required(value,'Competência');ret
 
 export class SupabaseEngineeringOperationsRepository implements EngineeringOperationsRepository {
   constructor(private readonly client:SupabaseClient){}
+  private readonly pendingReads=new Map<string,Promise<EngineeringOperationalSnapshot>>();
+  /** Share concurrent reads in the same authenticated session; mutations still use a fresh snapshot. */
+  async getSharedSnapshot(scope:EngineeringScope):Promise<EngineeringOperationalSnapshot>{
+    const session=await this.client.auth.getSession();
+    if(session.error)throw session.error;
+    const token=session.data.session?.access_token;
+    if(!token)return this.getSnapshot(scope);
+    const key=token+'|'+scope.tenantId+'|'+scope.companyId;
+    const existing=this.pendingReads.get(key);if(existing)return existing;
+    const pending=this.getSnapshot(scope).finally(()=>{if(this.pendingReads.get(key)===pending)this.pendingReads.delete(key);});
+    this.pendingReads.set(key,pending);return pending;
+  }
 
   async getSnapshot(scope:EngineeringScope):Promise<EngineeringOperationalSnapshot>{
     const [works,structures,services,contracts,contractServices,measurements,periods,employees,provisionals,provisionalLines,addenda,accounts,allocations,measurementLines]=await Promise.all([
