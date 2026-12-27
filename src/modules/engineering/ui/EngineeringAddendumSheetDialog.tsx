@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -18,6 +19,7 @@ const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: '
 const quantity = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 
 export function EngineeringAddendumSheetDialog({ open, scope, addendumId, addendumNumber, statusLabel, onClose, onEditLine }: Props) {
+  const screenRevision=useScreenRefreshRevision();
   const [rows, setRows] = useState<AddendumSheetLine[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -35,7 +37,7 @@ export function EngineeringAddendumSheetDialog({ open, scope, addendumId, addend
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [open, scope, addendumId]);
+  }, [open, scope, addendumId,screenRevision]);
 
   const totalValue = useMemo(() => rows.reduce((sum, row) => sum + row.quantityDelta * row.unitPrice, 0), [rows]);
   const normalized = search.trim().toLocaleLowerCase('pt-BR');
