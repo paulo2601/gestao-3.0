@@ -8,6 +8,7 @@ interface DialogProps {
   variant?: string | undefined;
   children?: ReactNode;
   footer?: ReactNode;
+  headerActions?: ReactNode;
   confirmLabel?: string;
   backLabel?: string;
   loading?: boolean;
@@ -49,6 +50,7 @@ export function Dialog({
   variant,
   children,
   footer,
+  headerActions,
   confirmLabel = 'Salvar',
   backLabel = 'Voltar',
   loading = false,
@@ -152,6 +154,7 @@ export function Dialog({
             <div className="ui-dialog__heading">
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}
+              {headerActions}
             </div>
           </div>
 
