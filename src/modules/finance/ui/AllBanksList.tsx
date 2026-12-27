@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { FinancialAccountBalance, FinancialAccountMovement } from '../domain/accounts';
@@ -48,6 +49,8 @@ function money(value: string): number { return Number(value.replace(',', '.')); 
 function monthLabel(value: string): string { const [y, m] = value.split('-'); return `${m}/${y}`; }
 
 export function AllBanksList({ companies }: { companies: readonly CompanySummary[] }) {
+  const screenRevision=useScreenRefreshRevision();
+  const handledExtractRefresh=useRef(screenRevision);
   const repositories = useMemo(() => getFinanceRepositories(), []);
   const [accounts, setAccounts] = useState<readonly ListedAccount[]>([]);
   const [selected, setSelected] = useState<ListedAccount | null>(null);
@@ -77,7 +80,7 @@ export function AllBanksList({ companies }: { companies: readonly CompanySummary
       setAccounts(groups.flat().sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)));
     } catch { setError('Não foi possível carregar as contas bancárias.'); } finally { setLoading(false); }
   }, [companies, repositories]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load,screenRevision]);
   useEffect(() => { const refresh = () => { void load(); }; window.addEventListener('finance-data-changed', refresh); window.addEventListener('finance-bank-order-changed', refresh); return () => { window.removeEventListener('finance-data-changed', refresh); window.removeEventListener('finance-bank-order-changed', refresh); }; }, [load]);
   useEffect(() => {
     const handlePopState = () => {
@@ -91,13 +94,20 @@ export function AllBanksList({ companies }: { companies: readonly CompanySummary
   }, []);
 
   async function reorder(orderedIds: readonly string[]) { if (!tenantId || orderedIds.length < 2) return; try { setError(null); await repositories.accounts.reorder(tenantId, orderedIds); await load(); window.dispatchEvent(new Event('finance-bank-order-changed')); } catch { setError('Não foi possível salvar a nova ordem das contas.'); } }
-  async function refreshExtract(account: ListedAccount) {
+  const refreshExtract=useCallback(async (account: ListedAccount) => {
     const scope = { tenantId: account.tenantId, companyId: account.companyId };
     const [balances, items] = await Promise.all([repositories.accounts.listBalances(scope), repositories.accounts.listMovements(scope)]);
     const balance = balances.find((item) => item.accountId === account.accountId);
     if (balance) setSelected({ ...balance, companyName: account.companyName });
     setAllMovements(items.filter((item) => item.accountId === account.accountId).sort((a, b) => `${b.movementOn}:${b.id}`.localeCompare(`${a.movementOn}:${a.id}`)));
-  }
+  },[repositories.accounts]);
+  useEffect(()=>{
+    if(handledExtractRefresh.current===screenRevision)return;
+    handledExtractRefresh.current=screenRevision;
+    if(dialog!=='extract'||!selected)return;
+    setExtractLoading(true);setError(null);
+    void refreshExtract(selected).catch(()=>setError('Não foi possível atualizar o extrato desta conta.')).finally(()=>setExtractLoading(false));
+  },[screenRevision,dialog,selected,refreshExtract]);
   async function openExtract(account: ListedAccount) { setMenuAccountId(null); setSelected(account); setPeriod('all'); if (!extractHistoryRef.current) { window.history.pushState({ ...(window.history.state ?? {}), __gestaoLayer: 'bank-extract-global' }, '', window.location.href); extractHistoryRef.current = true; } setDialog('extract'); setExtractLoading(true); try { await refreshExtract(account); } catch { setAllMovements([]); setError('Não foi possível carregar o extrato desta conta.'); } finally { setExtractLoading(false); } }
   function openEdit(account: ListedAccount) { setMenuAccountId(null); setSelected(account); setEditForm({ companyId: account.companyId, sourceCompanyId: account.companyId, name: account.name, accountType: account.accountType, bankInstitution: account.bankInstitution ?? '', status: account.status }); setDialog('edit'); }
   function openDelete(account: ListedAccount) { setMenuAccountId(null); setSelected(account); setDialog('delete'); }
