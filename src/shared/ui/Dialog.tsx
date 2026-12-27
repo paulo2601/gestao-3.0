@@ -131,7 +131,7 @@ export function Dialog({
             >
               ← {backLabel}
             </Button>
-            <Button variant="secondary" size="sm" disabled={loading||refreshState==='loading'} onClick={refreshDialog} aria-label="Atualizar dados da tela">{refreshState==='loading'?'↻ Atualizando…':'↻ Atualizar'}</Button></>}
+            <Button variant="secondary" size="sm" disabled={loading||refreshState==='loading'} onClick={()=>void refreshDialog()} aria-label="Atualizar dados da tela">{refreshState==='loading'?'↻ Atualizando…':'↻ Atualizar'}</Button></>}
             <div className="ui-dialog__heading">
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}
