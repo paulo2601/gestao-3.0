@@ -75,6 +75,7 @@
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="vehicle"]{--category-accent:#2563eb}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="leisure"]{--category-accent:#db2777}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="home"]{--category-accent:#a16207}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="materials"]{--category-accent:#64748b}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="loan"]{--category-accent:#4f46e5}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="subscription"]{--category-accent:#9333ea}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view__row[data-category-tone="clothing"]{--category-accent:#be185d}
