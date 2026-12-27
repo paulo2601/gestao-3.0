@@ -13,6 +13,7 @@ import type { FinancialAccount } from '../domain/registries';
 import { getFinanceRepositories } from '../infrastructure/createFinanceRepositories';
 import { useFinanceOperations } from './useFinanceOperations';
 import { personalResponsibleOptions } from './personalResponsibleOptions';
+import { suggestPersonalCategory, type PersonalCategoryHistory } from './personalCategorySuggestion';
 import { effectiveRecurringReceiptMode, requiresImmediatePaymentAccount } from './recurringReceiptMode';
 import './quick-entry.css';
 import type { BenefitCard } from './PersonalBenefits';
@@ -208,6 +209,8 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const registryLock=useRef(false);
   const [registrySaving,setRegistrySaving]=useState(false);
   const [templates, setTemplates] = useState<readonly SmartTemplate[]>([]);
+  const [personalHistory, setPersonalHistory] = useState<{scopeKey:string;rows:PersonalCategoryHistory[]}>({scopeKey:'',rows:[]});
+  const personalAutoCategory = useRef('');
   const manuallyEdited = useRef<Set<string>>(new Set());
   const manualCompany = useRef(false);
   const [paymentAccounts, setPaymentAccounts] = useState<readonly OwnedAccount[]>([]);
@@ -285,6 +288,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     const retained = retainedQuickEntryDraft;
     setCompanyId(retained && companies.some(item => item.id === retained.companyId) ? retained.companyId : (initialCompanyId || firstCompanyId));
     manuallyEdited.current.clear();
+    personalAutoCategory.current = '';
     manualCompany.current = false;
     setMoreOptions(false);
     setInlineRegistry(null);
@@ -301,6 +305,31 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   useEffect(() => { if (!open || !PERSONAL_APP || !benefitCompanyIds) return; let cancelled = false; void getSupabaseClient().from('personal_benefit_cards').select('*').in('company_id', benefitCompanyIds.split(',')).eq('status', 'active').then(({data}) => { if (!cancelled) setBenefitCards((data || []) as BenefitCard[]); }); return () => { cancelled = true; }; }, [open, benefitCompanyIds]);
   const company = companies.find((item) => item.id === companyId) ?? companies[0];
   const scope = useMemo(() => ({ tenantId: company?.tenantId ?? '', companyId: company?.id ?? '' }), [company?.id, company?.tenantId]);
+  const personalScopeKey = scope.tenantId + ':' + scope.companyId;
+  useEffect(() => {
+    if (!PERSONAL_APP || !open || !scope.tenantId || !scope.companyId) return;
+    let cancelled = false;
+    const load = async () => {
+      const db = getSupabaseClient();
+      type HistoryRow = {description:string;category_id:string|null;created_at:string};
+      const [entries,cards,rules] = await Promise.all([
+        db.from('financial_entries').select('description,category_id,entry_type,created_at').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(500).returns<(HistoryRow & {entry_type:EntryType})[]>(),
+        db.from('card_transactions').select('description,category_id,created_at').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).or('expense_company_id.is.null,expense_company_id.eq.'+scope.companyId).order('created_at',{ascending:false}).limit(500).returns<HistoryRow[]>(),
+        db.from('financial_recurrence_rules').select('description,category_id,entry_type,created_at').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<(HistoryRow & {entry_type:EntryType})[]>(),
+      ]);
+      if (cancelled) return;
+      if (entries.error && cards.error && rules.error) return;
+      const rows = [
+        ...(entries.error ? [] : entries.data ?? []).map(row=>({...row,entryType:row.entry_type})),
+        ...(cards.error ? [] : cards.data ?? []).map(row=>({...row,entryType:'expense' as const})),
+        ...(rules.error ? [] : rules.data ?? []).map(row=>({...row,entryType:row.entry_type})),
+      ].filter(row=>row.category_id && row.description).sort((a,b)=>b.created_at.localeCompare(a.created_at))
+       .map(row=>({description:row.description,categoryId:row.category_id!,entryType:row.entryType}));
+      setPersonalHistory({scopeKey:personalScopeKey,rows});
+    };
+    void load().catch(()=>{/* Keep the last successful scoped history; manual category is always available. */});
+    return () => { cancelled = true; };
+  }, [open, scope.tenantId, scope.companyId, personalScopeKey]);
   const operations = useFinanceOperations(scope, 'quick');
   const references = operations.state.references;
   const isCrIncome = Boolean(company && companyName(company) === 'CR' && form.entryType === 'income');
@@ -430,6 +459,19 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
 
   const activeCostCenters = (references?.costCenters ?? []).filter((item) => item.status === 'active');
   const categories = (references?.categories ?? []).filter((item) => item.status === 'active' && (item.kind === 'both' || item.kind === form.entryType));
+  const personalSuggestedCategory = PERSONAL_APP ? suggestPersonalCategory(
+    form.description, form.entryType,
+    personalHistory.scopeKey===personalScopeKey?personalHistory.rows:[],
+    categories.filter(item=>item.companyId===scope.companyId&&item.tenantId===scope.tenantId),
+  ) : '';
+  useEffect(() => {
+    if (!PERSONAL_APP || !open || manuallyEdited.current.has('categoryId')) return;
+    // Keep an existing explicit/retained choice; only replace a category inferred by this form.
+    if (form.categoryId && form.categoryId !== personalAutoCategory.current) return;
+    if (form.categoryId === personalSuggestedCategory) return;
+    personalAutoCategory.current = personalSuggestedCategory;
+    setForm(current=>({...current,categoryId:personalSuggestedCategory}));
+  }, [open, form.categoryId, personalSuggestedCategory]);
   const costCenters = PERSONAL_APP ? personalResponsibleOptions(activeCostCenters,scope) : canonicalCostCenters(activeCostCenters);
   const accountOptions = [{ value: '', label: 'Selecione' }, ...paymentAccounts.filter(item => !PERSONAL_APP || item.companyId === company?.id).map((item) => ({ value: paymentRef(item.companyId, item.id), label: PERSONAL_APP ? item.name : `${item.ownerLabel} · ${item.name}` }))];
   const benefitOptions = [{ value: '', label: 'Selecione o benefício' }, ...benefitCards.filter(card => card.company_id === company?.id).map(card => ({ value: card.id, label: card.name }))];
@@ -466,7 +508,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   }
 
   function smartFill(description: string) {
-    // Personal finance is independent: never infer payer, recurrence or other fields from past descriptions.
+    // Personal category inference runs separately, scoped to the current environment.
     if (PERSONAL_APP) {
       set('description', description);
       return;
@@ -510,6 +552,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     if (keepData) return;
     retainedQuickEntryDraft = null;
     manuallyEdited.current.clear();
+    personalAutoCategory.current = '';
     manualCompany.current = false;
     setForm({
       entryType: 'expense', date: today(), description: '', amountDigits: '', paymentMethod: embedded && initialCardRef ? 'credit' : 'pix', launchType: 'single',
@@ -786,6 +829,12 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         ...current.filter((item) => !(normalized(item.description) === normalized(learnedTemplate.description) && item.companyId === learnedTemplate.companyId)),
       ]);
 
+      if (PERSONAL_APP) {
+        setPersonalHistory(current=>({
+          scopeKey:personalScopeKey,
+          rows:[learnedTemplate,...(current.scopeKey===personalScopeKey?current.rows:[]).filter(item=>!(normalized(item.description)===normalized(learnedTemplate.description)&&item.entryType===learnedTemplate.entryType))],
+        }));
+      }
       // A gravação já foi confirmada. Falhas de atualização visual não podem
       // transformar um lançamento concluído em erro nem incentivar duplicação.
       if (keepData) retainedQuickEntryDraft = { companyId: company.id, form: { ...form } };
