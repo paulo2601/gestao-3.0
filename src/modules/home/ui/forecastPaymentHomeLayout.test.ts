@@ -52,4 +52,13 @@ describe('recurring forecast payment and compact dashboard',()=>{
   expect(categories).toContain('actions={<div className="home-expense-categories__filters"><Input label="Mês / ano"');
   expect(css).toContain('grid-row:4!important;width:min(100%,460px)');
  });
+ it('renders readable percentages inside slices and aligns the category legend in fixed columns',()=>{
+  expect(categories).toContain('slice.percent>=5');
+  expect(categories).toContain('percentText(slice.percent,0)');
+  expect(categories).toContain('role="columnheader">Valor');
+  expect(categories).toContain('role="cell">{money(slice.amount)}');
+  expect(categories).toContain('role="cell">{percentText(slice.percent)}');
+  expect(css).toContain('grid-template-columns:minmax(0,1fr) minmax(90px,8.5em) 42px');
+  expect(css).toContain('text-overflow:ellipsis;white-space:nowrap');
+ });
 });
