@@ -42,6 +42,7 @@ function applyPendingBuild(): void {
   window.location.replace(url.toString());
 }
 window.addEventListener('gestao-update-confirmed', () => { updateApproved = true; applyPendingBuild(); });
+window.addEventListener('gestao-check-update', () => { void ensureLatestBuild(); });
 window.addEventListener('focus', () => { void ensureLatestBuild(); });
 window.addEventListener('online', () => { void ensureLatestBuild(); });
 
@@ -55,7 +56,7 @@ async function ensureLatestBuild(): Promise<void> {
     if (!response.ok) return;
     const payload = await response.json() as { version?: string };
     if (!payload.version) return;
-    localStorage.setItem(VERSION_KEY, payload.version);
+    try { localStorage.setItem(VERSION_KEY, payload.version); } catch { /* Version checks must work even without storage. */ }
     if (payload.version === __BUILD_VERSION__) { sessionStorage.removeItem(UPDATE_ATTEMPT_KEY); sessionStorage.removeItem(UPDATE_ATTEMPT_AT_KEY); pendingBuild = null; updateApproved = false; return; }
     if (payload.version !== __BUILD_VERSION__) {
       pendingBuild = payload.version;
@@ -66,9 +67,9 @@ async function ensureLatestBuild(): Promise<void> {
   }
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if (import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((registration) => {
+    if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((registration) => {
       void registration.update().catch((error) => console.warn('PWA: atualização do service worker falhou', error));
       window.setInterval(() => { void registration.update().catch(() => undefined); }, UPDATE_CHECK_MS);
     }).catch((error) => {
