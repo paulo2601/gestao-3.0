@@ -1,3 +1,4 @@
+import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Layers, SlidersHorizontal, Tag, Wallet, Calculator, CircleDollarSign } from 'lucide-react';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -14,9 +15,10 @@ function Metric({label,value,icon,tone=''}:{label:string;value:string;icon:React
  return <article className={`production-adjustment__card ${tone?'production-adjustment__card--'+tone:''}`}><span className="production-adjustment__card-icon" aria-hidden="true">{icon}</span><div><span>{label}</span><strong>{value}</strong></div></article>;
 }
 export function ProductionAdjustmentDialog({scope,competence,periodId,employeeId,name,base,adjustments,onClose,onSaved}:{scope:{tenantId:string;companyId:string};competence:string;periodId:string;employeeId:string;name:string;base:number;adjustments:EngineeringProductionAdjustment[];onClose:()=>void;onSaved:()=>void}){
+  const screenRevision=useScreenRefreshRevision();
  const accumulated=round(adjustments.reduce((s,a)=>s+a.amount,0)),current=round(base+accumulated);
  const [target,setTarget]=useState(String(current)),[busy,setBusy]=useState(false),[error,setError]=useState(''),[rh,setRh]=useState<number|null>(null),[rhError,setRhError]=useState(''),[retry,setRetry]=useState(0);
- useEffect(()=>{let active=true;setRh(null);setRhError('');const month=competence.slice(0,7),start=month+'-01';const [year,m]=month.split('-').map(Number);if(!year||!m){setRhError('Competência não identificada.');return;}const end=new Date(Date.UTC(year,m,0)).toISOString().slice(0,10);void loadProductionAttendanceDiscounts({tenantId:scope.tenantId,companyId:scope.companyId},start,end).then(rows=>{if(active)setRh(round(rows.filter(a=>a.employmentContractId===employeeId).reduce((s,a)=>s+a.amount,0)));}).catch(()=>{if(active)setRhError('Não foi possível consultar os descontos do RH.');});return()=>{active=false;};},[scope.tenantId,scope.companyId,competence,employeeId,retry]);
+ useEffect(()=>{let active=true;setRh(null);setRhError('');const month=competence.slice(0,7),start=month+'-01';const [year,m]=month.split('-').map(Number);if(!year||!m){setRhError('Competência não identificada.');return;}const end=new Date(Date.UTC(year,m,0)).toISOString().slice(0,10);void loadProductionAttendanceDiscounts({tenantId:scope.tenantId,companyId:scope.companyId},start,end).then(rows=>{if(active)setRh(round(rows.filter(a=>a.employmentContractId===employeeId).reduce((s,a)=>s+a.amount,0)));}).catch(()=>{if(active)setRhError('Não foi possível consultar os descontos do RH.');});return()=>{active=false;};},[scope.tenantId,scope.companyId,competence,employeeId,retry,screenRevision]);
  const value=Number(target),valid=target!==''&&Number.isFinite(value)&&value>=0&&value<=99999999999.99&&Math.abs(value*100-Math.round(value*100))<0.0001;
  const delta=valid?round(value-current):0,final=valid?currency.format(value):'—';
  async function save(){if(!valid||delta===0||rh===null)return;setBusy(true);setError('');try{await addProductionAdjustment({periodId,employeeId,target:value,expected:current,reason:'Ajuste manual de produção'});onSaved();onClose();}catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível salvar o ajuste.');}finally{setBusy(false);}}
