@@ -20,7 +20,8 @@ describe('internal refresh wiring', () => {
     expect(contract).toContain('[scope,contract.contractId,screenRevision]');
     expect(addenda).toContain('[open, scope, addendumId,screenRevision]');
     expect(closeReview).toContain('[open,measurementId,revision,screenRevision]');
-    expect(dialog).toContain('onClick={requestScreenRefresh}');
+    expect(dialog).toContain('onClick={refreshDialog}');
+    expect(dialog).toContain('requestScreenRefresh();');
   });
   it('refreshes the selected bank statement without reopening it or resetting its period', () => {
     expect(banks).toContain('[load,screenRevision]');
