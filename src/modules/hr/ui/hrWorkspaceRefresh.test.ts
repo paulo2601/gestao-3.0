@@ -25,7 +25,8 @@ describe('HR refresh navigation',()=>{
  it('keeps the HR tab URL-backed and the local refresh wired to data loaders',()=>{
   expect(hrSource).toContain('const tab=resolveHrWorkspaceTab(searchParams)');
   expect(hrSource).toContain('setSearchParams(previous=>withHrWorkspaceTab(previous,next),{replace:true})');
-  expect(dialogSource).toContain('onClick={requestScreenRefresh}');
+  expect(dialogSource).toContain('onClick={refreshDialog}');
+  expect(dialogSource).toContain('requestScreenRefresh();');
   expect(shellSource).toContain('onClick={refreshApplication}');
   expect(shellSource).not.toContain('requestScreenRefresh();');
   expect(refreshSource).toContain('new URL(window.location.href)');
