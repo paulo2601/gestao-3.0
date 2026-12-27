@@ -325,3 +325,11 @@ export async function replaceMeasurementParityStage(scope:MeasurementParityScope
   });
   if(response.error)throw response.error;
 }
+
+export async function loadMeasurementListTotals(scope:MeasurementParityScope,contractId:string):Promise<Record<string,{gross:number;contractGross:number}>> {
+  const response=await getSupabaseClient().rpc('engineering_measurement_list_totals',{p_tenant_id:scope.tenantId,p_company_id:scope.companyId,p_contract_id:contractId});
+  if(response.error)throw response.error;
+  const result:Record<string,{gross:number;contractGross:number}>={};
+  for(const row of (response.data??[]) as {measurement_id:string;gross_amount:number|string;contract_gross:number|string}[]){result[row.measurement_id]={gross:Number(row.gross_amount),contractGross:Number(row.contract_gross)};}
+  return result;
+}
