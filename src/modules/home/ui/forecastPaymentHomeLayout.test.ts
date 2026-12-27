@@ -1,14 +1,17 @@
 import {describe,expect,it} from 'vitest';
 import payments from './PlanningPaymentsDialog.tsx?raw';
 import home from './HomePage.tsx?raw';
+import settlement from '../../finance/infrastructure/settleFinancialRecurrenceForecast.ts?raw';
 import css from './home.css?raw';
 describe('recurring forecast payment and compact dashboard',()=>{
  it('allows recurring forecasts to open the normal payment dialog and settles only on confirmation',()=>{
   expect(payments).toContain("function parseForecastItem");
   expect(payments).not.toContain('Gere o lançamento recorrente no Financeiro antes de baixar');
-  expect(payments).toContain("rpc('settle_financial_recurrence_forecast'");
-  expect(payments).toContain('p_idempotency_key:forecastPaymentKey');
-  expect(payments).toContain('p_occurrence:forecast.occurrence');
+  expect(payments).toContain('await settleFinancialRecurrenceForecast(');
+  expect(payments).not.toContain('getSupabaseClient');
+  expect(settlement).toContain("rpc('settle_financial_recurrence_forecast'");
+  expect(payments).toContain('idempotencyKey:forecastPaymentKey');
+  expect(payments).toContain('occurrence:forecast.occurrence');
   expect(payments).not.toContain('{!isForecast&&<Button');
  });
  it('prioritizes the balance chart and limits the size of the category legend',()=>{
