@@ -86,3 +86,14 @@ export async function loadEngineeringProduction(scope:EngineeringProductionScope
   const participantsByEntry=new Map<string,EngineeringProductionParticipantView[]>();for(const item of participants.data??[]){const list=participantsByEntry.get(item.production_entry_id)??[];list.push({employmentContractId:item.employment_contract_id,employeeName:employeeNames.get(item.employment_contract_id)??'Colaborador',percentage:Number(item.percentage),value:Number(item.participant_value)});participantsByEntry.set(item.production_entry_id,list);}
   return {workId,payableTotals,adjustments:(adjustments.data??[]).map(a=>({id:a.id,periodId:a.production_period_id,employeeId:a.employment_contract_id,amount:Number(a.amount),reason:a.reason,createdAt:a.created_at})),periods:periodRows.map(item=>({id:item.id,workId:item.work_id,competence:item.competence,status:item.status})),entries:entryRows.map(item=>({id:item.id,periodId:item.production_period_id,employmentContractId:item.employment_contract_id,employeeName:employeeNames.get(item.employment_contract_id)??'Colaborador',structureId:item.structure_id,structureName:structureNames.get(item.structure_id)??'Estrutura',serviceId:item.service_id,productionServiceId:item.production_service_id,serviceName:item.production_service_id?productionPriceRefs.find(p=>p.productionServiceId===item.production_service_id)?.productionServiceName??'Serviço manual':item.service_id?serviceNames.get(item.service_id)??'Serviço':'Serviço legado / provisório',productionDate:item.production_date,executedQuantity:Number(item.executed_quantity),unitValue:item.unit_value===null?null:Number(item.unit_value),productionValue:item.production_value===null?null:Number(item.production_value),notes:item.notes,selectedUnits:item.selected_units??[],participants:participantsByEntry.get(item.id)??[]})),employees:employeeRefs,structures:structureRefs,structureNodes:allStructureRefs,services:serviceRefs,serviceIdsByStructure,productionPrices:productionPriceRefs};
 }
+/** The production list does not need the financial dashboard. */
+export async function listProductionWorks(scope:EngineeringProductionScope):Promise<{workName:string;companyId:string;contractNumber:string}[]>{
+ const client=getSupabaseClient();
+ const [contracts,works]=await Promise.all([
+  client.from('engineering_contracts').select('id,work_id,contract_number').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).returns<{id:string;work_id:string;contract_number:string}[]>(),
+  client.from('works').select('id,name').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).returns<WorkRow[]>(),
+ ]);
+ if(contracts.error)throw contracts.error;if(works.error)throw works.error;
+ const names=new Map((works.data??[]).map(w=>[w.id,w.name]));
+ return (contracts.data??[]).map(c=>({workName:names.get(c.work_id)??c.contract_number,companyId:scope.companyId,contractNumber:c.contract_number}));
+}
