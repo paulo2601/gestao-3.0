@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './Button';
 import { requestScreenRefresh } from './screenRefresh';
 
@@ -44,6 +44,10 @@ export function Dialog({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const previousLoadingRef = useRef(loading);
+  const [refreshRequested,setRefreshRequested]=useState(false);
+  const refreshTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useEffect(()=>()=>{if(refreshTimer.current!==null)clearTimeout(refreshTimer.current);},[]);
+  function refreshDialog(){if(refreshTimer.current!==null)clearTimeout(refreshTimer.current);setRefreshRequested(true);requestScreenRefresh();refreshTimer.current=setTimeout(()=>setRefreshRequested(false),1800);}
 
   useEffect(() => {
     if (!open) return;
@@ -128,7 +132,7 @@ export function Dialog({
             >
               ← {backLabel}
             </Button>
-            <Button variant="secondary" size="sm" disabled={loading} onClick={requestScreenRefresh}>↻ Atualizar</Button></>}
+            <Button variant="secondary" size="sm" disabled={loading} onClick={refreshDialog} aria-label="Atualizar dados da tela">{refreshRequested?'↻ Solicitado':'↻ Atualizar'}</Button></>}
             <div className="ui-dialog__heading">
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}
