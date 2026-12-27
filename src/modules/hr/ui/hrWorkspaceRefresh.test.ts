@@ -3,6 +3,9 @@ import {resolveHrWorkspaceTab,withHrWorkspaceTab,tabs} from './hrWorkspaceTabs';
 import hrSource from './HrWorkspacePage.tsx?raw';
 import dialogSource from '../../../shared/ui/Dialog.tsx?raw';
 import shellSource from '../../../app/AppShell.tsx?raw';
+import refreshSource from '../../../shared/ui/screenRefresh.ts?raw';
+import noticeSource from '../../../app/UpdateNotice.tsx?raw';
+import bootstrapSource from '../../../main.tsx?raw';
 import attendanceSource from './HrAttendanceSection.tsx?raw';
 import monthlySource from './HrMonthlyClockClosing.tsx?raw';
 describe('HR refresh navigation',()=>{
@@ -23,8 +26,17 @@ describe('HR refresh navigation',()=>{
   expect(hrSource).toContain('const tab=resolveHrWorkspaceTab(searchParams)');
   expect(hrSource).toContain('setSearchParams(previous=>withHrWorkspaceTab(previous,next),{replace:true})');
   expect(dialogSource).toContain('onClick={requestScreenRefresh}');
-  expect(shellSource).toContain("if(location.pathname==='/'");
+  expect(shellSource).toContain('onClick={refreshApplication}');
+  expect(shellSource).not.toContain('requestScreenRefresh();');
+  expect(refreshSource).toContain('new URL(window.location.href)');
+  expect(refreshSource).toContain("url.searchParams.set('atualizar',String(Date.now()))");
+  expect(refreshSource).toContain('window.location.replace(url.toString())');
   expect(attendanceSource).toContain('[date,employees,clockRefresh,onFeedback,screenRevision]');
   expect(monthlySource).toContain('[month,scopes,employees,refresh,screenRevision]');
+ });
+ it('checks for releases when the notice mounts and defers only the current build',()=>{
+  expect(noticeSource).toContain("new Event('gestao-check-update')");
+  expect(bootstrapSource).toContain("addEventListener('gestao-check-update'");
+  expect(noticeSource).toContain('version===deferredVersion');
  });
 });
