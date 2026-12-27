@@ -1,4 +1,4 @@
-import { useScreenRefreshRevision } from '../../../shared/ui/screenRefresh';
+import { useScreenRefreshRevision,useScreenRefreshTask } from '../../../shared/ui/screenRefresh';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import type { CardStatementActivity, CardStatementBalance, CreditCard, CreditCardLimit } from '../domain/cards';
@@ -123,13 +123,13 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
         });
       }));
       setCards([...new Map(groups.flat().map((item) => [item.cardId, item])).values()].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)));
-    } catch { setError('Não foi possível carregar os cartões.'); }
+    } catch (cause) { setError('Não foi possível carregar os cartões.'); throw cause; }
     finally { setLoading(false); }
   }, [repositories.cards, uniqueCompanies]);
 
-  const screenRevision=useScreenRefreshRevision();useEffect(() => { void load(); }, [load,screenRevision]);
+  const screenRevision=useScreenRefreshRevision();useEffect(() => { void load().catch(()=>undefined); }, [load]);useScreenRefreshTask(load);
   useEffect(() => {
-    const refreshCards = () => { void load(); };
+    const refreshCards = () => { void load().catch(()=>undefined); };
     window.addEventListener('finance-card-order-changed', refreshCards);
     return () => window.removeEventListener('finance-card-order-changed', refreshCards);
   }, [load]);
@@ -283,7 +283,7 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
         </div>
         </div>}
     </Dialog>
-    {quickEntryCard && <QuickEntryDialog open companies={formCompanies} initialCompanyId={quickEntryCard.companyId} allCompaniesMode initialPaymentMethod="credit" initialCardRef={`${quickEntryCard.companyId}::${quickEntryCard.cardId}`} embedded onCardPurchaseSaved={receipt=>{lastPurchaseRef.current=receipt;}} onSaved={()=>{void load();}} onClose={() => { const receipt=lastPurchaseRef.current;lastPurchaseRef.current=null;const card=receipt?cards.find(c=>c.cardId===receipt.cardId&&c.companyId===receipt.companyId)??quickEntryCard:quickEntryCard;setQuickEntryCard(null);setSelected(card);setDialog('details');if(receipt){setActivityFilter('all');setReportCompanyId('all');setStatementSearch('');}if(card)void loadDetails(card,receipt?.statementMonth??selectedStatementMonth); }} />}
+    {quickEntryCard && <QuickEntryDialog open companies={formCompanies} initialCompanyId={quickEntryCard.companyId} allCompaniesMode initialPaymentMethod="credit" initialCardRef={`${quickEntryCard.companyId}::${quickEntryCard.cardId}`} embedded onCardPurchaseSaved={receipt=>{lastPurchaseRef.current=receipt;}} onSaved={()=>{void load().catch(()=>undefined);}} onClose={() => { const receipt=lastPurchaseRef.current;lastPurchaseRef.current=null;const card=receipt?cards.find(c=>c.cardId===receipt.cardId&&c.companyId===receipt.companyId)??quickEntryCard:quickEntryCard;setQuickEntryCard(null);setSelected(card);setDialog('details');if(receipt){setActivityFilter('all');setReportCompanyId('all');setStatementSearch('');}if(card)void loadDetails(card,receipt?.statementMonth??selectedStatementMonth); }} />}
 
     <Dialog open={dialog === 'activityEdit' && selectedActivity !== null} title={selectedActivity?.activityType === 'purchase' ? 'Editar compra' : 'Editar pagamento'} loading={saving} onClose={() => setDialog('details')} onBack={() => setDialog('details')} footer={<><Button variant="secondary" onClick={() => setDialog('details')}>Cancelar</Button><Button onClick={() => { void saveActivity(); }}>Salvar</Button></>}>
       {selectedActivity?.activityType === 'purchase' ? <div className="finance-form-grid"><Input label="Data" type="date" value={activityForm.date} onChange={(event) => setActivityForm((current) => ({ ...current, date: event.target.value }))} required /><Input label="Descrição" value={activityForm.description} onChange={(event) => setActivityForm((current) => ({ ...current, description: event.target.value }))} required /><Input label="Valor" type="number" min="0.01" step="0.01" value={activityForm.amount} onChange={(event) => setActivityForm((current) => ({ ...current, amount: event.target.value }))} required /><Input label="Pagador / origem" value={activityForm.counterparty} onChange={(event) => setActivityForm((current) => ({ ...current, counterparty: event.target.value }))} /><Select label="Empresa" value={activityForm.expenseCompanyId} onChange={(event) => { void changeActivityExpenseCompany(event.target.value); }} options={companyOptions} required /><Select label="Cartão" value={activityForm.cardId} onChange={(event) => setActivityForm((current) => ({ ...current, cardId: event.target.value }))} options={purchaseCardOptions} required /><Select label="Categoria" value={activityForm.categoryId} onChange={(event) => setActivityForm((current) => ({ ...current, categoryId: event.target.value }))} options={purchaseCategoryOptions} required /><Select label="Obra / Centro de custo" value={activityForm.costCenterId} onChange={(event) => setActivityForm((current) => ({ ...current, costCenterId: event.target.value }))} options={purchaseCostCenterOptions} /><Input label="Parcelas" type="number" min={1} max={120} step={1} value={activityForm.installmentCount} onChange={(event) => setActivityForm((current) => ({ ...current, installmentCount: event.target.value }))} required /><Input label="Observações" value={activityForm.notes} onChange={(event) => setActivityForm((current) => ({ ...current, notes: event.target.value }))} /></div> : <div className="finance-form-grid"><Input label="Data" type="date" value={activityForm.date} onChange={(event) => setActivityForm((current) => ({ ...current, date: event.target.value }))} required /><Input label="Observação" value={activityForm.description} onChange={(event) => setActivityForm((current) => ({ ...current, description: event.target.value }))} /><Input label="Valor" type="number" min="0.01" step="0.01" value={activityForm.amount} onChange={(event) => setActivityForm((current) => ({ ...current, amount: event.target.value }))} required /></div>}
