@@ -118,7 +118,7 @@ export function EngineeringContractWorkspace({section,scope,contract,onChanged}:
     measurementCumulativeProgress.set(item.id,contract.updatedContractValue>0?cumulativeMeasuredGross/contract.updatedContractValue*100:0);
   });
   const measurementFinancial=(measurementId:string)=>{const gross=measurementValue(measurementId);const inss=gross*retentionRates.inss/100;const iss=gross*retentionRates.iss/100;const rt=gross*retentionRates.rt/100;return {gross,inss,iss,rt,net:Math.max(0,gross-inss-iss-rt)};};
-  useEffect(()=>{void loadContractRetentions(scope,contract.contractId).then(setRetentionRates).catch(()=>setRetentionRates({inss:0,iss:0,rt:0}));},[scope,contract.contractId]);
+  useEffect(()=>{void loadContractRetentions(scope,contract.contractId).then(setRetentionRates).catch(()=>setRetentionRates({inss:0,iss:0,rt:0}));},[scope,contract.contractId,screenRevision]);
   useEffect(()=>{if(section!=='medicao'&&section!=='fechamentos')return;let active=true;setMeasurementTotalsError('');void loadMeasurementListTotals({tenantId:scope.tenantId,companyId:scope.companyId},contract.contractId).then(values=>{if(active)setMeasurementTotals({key:measurementTotalsKey,values});}).catch(()=>{if(active){setMeasurementTotals(null);setMeasurementTotalsError('Não foi possível consultar os valores das medições. Tente atualizar.');}});return()=>{active=false;};},[scope.tenantId,scope.companyId,contract.contractId,measurementTotalsKey,measurementTotalsRevision,screenRevision,data?.measurements,section]);
 
   function open(kind:FormKind){if(kind==='measurementLine'){setGuidedMeasurementId('');setGuidedMeasurementOriginId('');setGuidedMeasurementOriginName('');setGuidedMeasurementDraft(null);setGuidedMeasurementOpen(true);return;}setFormKind(kind);}
