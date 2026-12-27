@@ -1,0 +1,72 @@
+/* Approved personal purchase editor: live summary and grouped form. */
+@media screen{
+ .ui-dialog[data-variant="personal-purchase-edit"]{--purchase-green:#087548;--purchase-mint:#e0f5eb}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__header{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px;background:var(--surface,#fff)}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading h2{font-size:1.45rem;color:var(--text,#142033)}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading p{margin:3px 0 0}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__content{background:color-mix(in srgb,var(--surface-subtle,#f1f5f9) 75%,var(--surface,#fff));padding:16px max(16px,env(safe-area-inset-right)) 20px max(16px,env(safe-area-inset-left))}
+ .purchase-edit-layout{display:grid!important;grid-template-columns:minmax(265px,.85fr) minmax(0,2fr);gap:16px;align-items:start;max-width:1360px;margin:0 auto}
+ .purchase-edit-feedback{grid-column:1/-1}
+ .purchase-edit-summary,.purchase-edit-form{min-width:0;background:var(--surface,#fff);border:1px solid var(--border,#d9e2e8);border-radius:16px;padding:16px;box-shadow:0 4px 16px #153c2720}
+ .purchase-edit-summary__identity{display:flex;align-items:center;gap:12px;padding:15px;background:color-mix(in srgb,#16a36c 13%,var(--surface,#fff));border-radius:12px}
+ .purchase-edit-summary__symbol{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:12px;background:#148c58;color:#fff}
+ .purchase-edit-summary__identity>div{min-width:0}
+ .purchase-edit-summary__identity h3{margin:0;font-size:1.15rem;color:var(--text,#142033);overflow-wrap:anywhere;line-height:1.25}
+ .purchase-edit-summary__identity p{margin:5px 0 0;color:var(--muted,#526174);font-size:.84rem}
+ .purchase-edit-summary__details{display:grid;margin:10px 0 14px}
+ .purchase-edit-summary__details>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 3px;border-bottom:1px solid var(--border,#d9e2e8)}
+ .purchase-edit-summary__details dt{display:flex;align-items:center;gap:7px;font-size:.82rem;color:var(--muted,#526174)}
+ .purchase-edit-summary__details dt svg{flex:none;color:var(--purchase-green)}
+ .purchase-edit-summary__details dd{margin:0;text-align:right;font-size:.88rem;font-weight:700;overflow-wrap:anywhere;min-width:0}
+ .purchase-edit-category{display:inline-block;border-radius:999px;padding:4px 9px;background:color-mix(in srgb,#16a36c 16%,var(--surface,#fff));color:var(--success-text,#075b35)}
+ .purchase-edit-summary__amount{display:flex;align-items:center;gap:12px;background:color-mix(in srgb,#16a36c 13%,var(--surface,#fff));border-radius:12px;padding:14px;color:var(--success-text,#075b35)}
+ .purchase-edit-summary__amount>div{min-width:0;display:grid;gap:4px}
+ .purchase-edit-summary__amount span{font-size:.84rem;font-weight:700}
+ .purchase-edit-summary__amount strong{font-size:clamp(1.35rem,2.3vw,1.9rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ .purchase-edit-form__title{display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:10px 13px;border-radius:10px;background:color-mix(in srgb,#16a36c 15%,var(--surface,#fff));color:var(--success-text,#075b35);font-size:1rem}
+ .purchase-edit-fields{min-width:0;border:0;margin:0;padding:0;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}
+ .purchase-edit-fields .ui-field{margin:0;min-width:0;gap:6px}
+ .purchase-edit-fields .ui-field__label{font-weight:700;color:var(--text,#142033);font-size:.85rem}
+ .purchase-edit-fields .ui-field__label-icon{color:var(--purchase-green)}
+ .purchase-edit-fields .ui-field__control{min-width:0;width:100%}
+ .purchase-edit-fields .ui-input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;border-radius:9px;background:var(--surface,#fff);border-color:color-mix(in srgb,var(--purchase-green) 16%,var(--border,#d9e2e8))}
+ .purchase-edit-fields .ui-input:focus{border-color:#159363;outline:2px solid #15936335;outline-offset:1px}
+ .purchase-edit-field--category .ui-input{background:color-mix(in srgb,#16a36c 8%,var(--surface,#fff));border-color:color-mix(in srgb,#16a36c 35%,var(--border,#d9e2e8))}
+ .purchase-edit-field--notes{grid-column:1/-1}
+ .purchase-edit-field--notes .ui-input{min-height:50px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__footer{background:color-mix(in srgb,var(--surface-subtle,#f1f5f9) 80%,var(--surface,#fff));padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__footer .ui-button{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:42px;border-radius:10px;padding:8px 17px;font-weight:700}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__footer .ui-button--primary{background:#087548;border-color:#087548;color:white}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__footer .ui-button--secondary{border-color:#087548;color:var(--success-text,#075b35);background:var(--surface,#fff)}
+}
+@media screen and (max-width:800px){
+ .purchase-edit-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .purchase-edit-summary,.purchase-edit-form{padding:12px;border-radius:13px}
+ .purchase-edit-summary__details{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;margin:6px 0 10px}
+ .purchase-edit-summary__details>div{display:grid;gap:4px;padding:7px 0}
+ .purchase-edit-summary__details dd{text-align:left}
+ .purchase-edit-summary__identity{padding:10px}
+ .purchase-edit-summary__amount{padding:10px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__header-main{flex-wrap:wrap;gap:6px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading{flex:1 0 100%}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading h2{font-size:1.2rem}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__footer .ui-button{width:100%;min-width:0;padding:8px;font-size:.84rem}
+}
+@media screen and (max-width:480px){
+ .purchase-edit-fields{grid-template-columns:minmax(0,1fr);gap:11px}
+}
+
+/* Critical presentation is bundled with the editor JavaScript, not a separate cached CSS asset. */
+@media screen {
+ .ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-layout{display:grid!important;grid-template-columns:minmax(250px,.85fr) minmax(0,2fr)!important;gap:16px;align-items:start;width:100%;box-sizing:border-box}
+ .ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px 16px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-summary,.ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-form{box-sizing:border-box;border:1px solid var(--border,#d9e2e8);border-radius:16px;background:var(--surface,#fff)}
+ .ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-summary__identity,.ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-summary__amount,.ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-form__title{background:color-mix(in srgb,#16a36c 15%,var(--surface,#fff))}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:10px;align-items:center}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading::before{content:'✎';grid-row:1/3;display:grid;place-items:center;background:#d6f4e4;color:#087548;border-radius:10px;width:42px;height:42px;font-size:24px;font-weight:700}
+ .ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading h2,.ui-dialog[data-variant="personal-purchase-edit"] .ui-dialog__heading p{grid-column:2}
+ .ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-field--notes{grid-column:1/-1}
+}
+@media screen and (max-width:800px){.ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-layout{grid-template-columns:minmax(0,1fr)!important;gap:12px}}
+@media screen and (max-width:480px){.ui-dialog[data-variant="personal-purchase-edit"] .purchase-edit-fields{grid-template-columns:minmax(0,1fr)!important}}
