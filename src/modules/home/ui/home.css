@@ -341,7 +341,7 @@
 .home-approved .home-expense-categories__total{gap:3px}
 .home-approved .home-expense-categories__total strong{max-width:53%;white-space:nowrap;overflow-wrap:normal;font-size:clamp(.65rem,1.05vw,.96rem)}
 .home-approved .home-expense-categories__legend{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;align-content:start;min-width:0;max-height:245px;overflow:auto;scrollbar-gutter:stable;padding-right:5px}
-.home-approved .home-expense-categories__legend .home-expense-categories__row{display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(36px,max-content);align-items:center;gap:6px;min-height:26px;line-height:1.2;font-size:.72rem}
+.home-approved .home-expense-categories__legend .home-expense-categories__row{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,8.5em) 42px;align-items:center;gap:6px;min-height:26px;line-height:1.2;font-size:.72rem}
 .home-approved .home-expense-categories__row .home-expense-categories__name{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden}
 .home-approved .home-expense-categories__name>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
 .home-approved .home-expense-categories__name>i{flex:0 0 8px;width:8px;height:8px;border-radius:50%;margin:0}
