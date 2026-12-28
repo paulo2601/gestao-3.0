@@ -120,6 +120,7 @@ export interface CardStatementActivity extends CompanyScope {
   activityType: 'purchase' | 'payment';
   sourceId: string;
   categoryId?: string | null;
+  costCenterId?: string | null;
   expenseCompanyId: string | null;
   activityDate: string;
   description: string;
