@@ -26,7 +26,7 @@ type MovementRow = {
 
 type TransferRow = {
   id: string; tenant_id: string; company_id: string; from_account_id: string;
-  to_account_id: string; transfer_on: string; amount: number | string; notes: string | null;
+  to_account_id: string; transfer_on: string; amount: number | string; notes: string | null; cost_center_id?: string | null;
 };
 
 type RecordedRow = { transfer_id: string; from_balance: number | string; to_balance: number | string };
@@ -115,24 +115,25 @@ export class SupabaseFinancialAccountRepository implements FinancialAccountRepos
 
   async listTransfers(scope: CompanyScope): Promise<readonly FinancialTransfer[]> {
     const { data, error } = await this.client.from('financial_transfers')
-      .select('id,tenant_id,company_id,from_account_id,to_account_id,transfer_on,amount,notes')
+      .select('id,tenant_id,company_id,from_account_id,to_account_id,transfer_on,amount,notes,cost_center_id')
       .eq('tenant_id', scope.tenantId).eq('company_id', scope.companyId)
       .order('transfer_on', { ascending: false }).returns<TransferRow[]>();
     if (error) throw error;
     return data.map((row) => ({
       id: row.id, tenantId: row.tenant_id, companyId: row.company_id,
       fromAccountId: row.from_account_id, toAccountId: row.to_account_id,
-      transferOn: row.transfer_on, amount: Number(row.amount), notes: row.notes,
+      transferOn: row.transfer_on, amount: Number(row.amount), notes: row.notes, costCenterId: row.cost_center_id ?? null,
     }));
   }
 
   async recordTransfer(raw: CreateFinancialTransfer): Promise<RecordedFinancialTransfer> {
     const input = normalizeFinancialTransfer(raw);
-    const result = await this.client.rpc('record_financial_transfer', {
+    const result = await this.client.rpc(input.costCenterId ? 'record_transfer_responsible' : 'record_financial_transfer', {
       p_tenant_id: input.tenantId, p_company_id: input.companyId,
       p_from_account_id: input.fromAccountId, p_to_account_id: input.toAccountId,
       p_transfer_on: input.transferOn, p_amount: input.amount,
       p_idempotency_key: input.idempotencyKey, p_notes: input.notes ?? null,
+      ...(input.costCenterId ? { p_cost_center_id: input.costCenterId } : {}),
     });
     if (result.error) throw result.error;
     const data: unknown = result.data;
