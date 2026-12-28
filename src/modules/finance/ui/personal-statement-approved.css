@@ -285,3 +285,37 @@
  .ui-dialog[data-variant="personal-card-statement"] .statement-filter-toolbar .statement-view__period{width:100%}
 }
 @media print{.statement-brand-percent,.statement-category-chip svg,.statement-metric small svg{display:none!important}}
+
+/* Approved contrast revision: light metric cards within the institution banner. */
+@media screen {
+ .statement-view--personal-polished[data-card-brand="itau"]{--statement-brand-dark:#153a72;--statement-brand:#245aa4;--statement-brand-light:#f7931d}
+ .statement-view--personal-polished[data-card-brand="inter"]{--statement-brand-dark:#963900;--statement-brand:#cb5000;--statement-brand-light:#ff9a36}
+ .statement-view--personal-polished[data-card-brand="caixa"]{--statement-brand-dark:#003b70;--statement-brand:#0067ae;--statement-brand-light:#f59d32}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero{grid-template-columns:minmax(165px,1.18fr) repeat(3,minmax(0,1fr));gap:11px 16px;min-height:140px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric{box-sizing:border-box;align-content:start;gap:4px;background:#faf9fc!important;border:1px solid #fff9!important;border-radius:12px;padding:12px!important;min-width:0;box-shadow:0 2px 5px #0002;position:relative}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric small{color:#172033!important;font-weight:700}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric strong{color:#111827!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric--used strong{color:var(--statement-brand-dark)!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric--available strong{color:#08602d!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric .statement-brand-percent{color:#263244!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-filter-toolbar .statement-view__period{background:color-mix(in srgb,var(--statement-brand) 12%,#fff)!important;border:1px solid var(--statement-brand)!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__period .ui-field__control{min-width:0;width:100%}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__period select.statement-period-select{background:#fff!important;color:#111827!important;-webkit-text-fill-color:#111827!important;border:1px solid color-mix(in srgb,var(--statement-brand) 40%,#fff)!important;color-scheme:light!important;opacity:1!important;font-weight:700}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__period select.statement-period-select option{background:#fff!important;color:#111827!important;-webkit-text-fill-color:#111827!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__period .ui-field__control-icon{color:var(--statement-brand-dark)!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__period .ui-button{background:var(--statement-brand-dark)!important;border-color:var(--statement-brand-dark)!important;color:#fff!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__copy{grid-template-columns:minmax(0,1fr)!important;gap:0}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-view__copy>strong{grid-column:1!important}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-description-heading{padding-left:0}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-approved-movements .statement-category-chip{gap:5px}
+}
+@media screen and (max-width:999px){
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+}
+@media screen and (max-width:760px){
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero{min-height:0;padding:10px;gap:5px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric{padding:7px 4px!important;border-radius:8px;gap:3px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric small{font-size:clamp(.6rem,2.6vw,.72rem);gap:3px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric strong{font-size:clamp(.71rem,3.1vw,.98rem)}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__hero>.statement-metric .statement-brand-percent{font-size:.61rem}
+}
