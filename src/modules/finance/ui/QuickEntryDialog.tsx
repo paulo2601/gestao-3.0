@@ -211,6 +211,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   const [templates, setTemplates] = useState<readonly SmartTemplate[]>([]);
   const [personalHistory, setPersonalHistory] = useState<{scopeKey:string;rows:PersonalCategoryHistory[]}>({scopeKey:'',rows:[]});
   const personalAutoCategory = useRef('');
+  const [personalTemplates,setPersonalTemplates]=useState<{scopeKey:string;rows:SmartTemplate[]}>({scopeKey:'',rows:[]});
   const manuallyEdited = useRef<Set<string>>(new Set());
   const manualCompany = useRef(false);
   const [paymentAccounts, setPaymentAccounts] = useState<readonly OwnedAccount[]>([]);
@@ -288,6 +289,13 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     const retained = retainedQuickEntryDraft;
     setCompanyId(retained && companies.some(item => item.id === retained.companyId) ? retained.companyId : (initialCompanyId || firstCompanyId));
     manuallyEdited.current.clear();
+    if(PERSONAL_APP){
+      if(initialPaymentMethod||initialAccountRef||initialCardRef)manuallyEdited.current.add('paymentMethod');
+      if(initialAccountRef)manuallyEdited.current.add('accountRef');
+      if(initialCardRef)manuallyEdited.current.add('cardRef');
+      if(initialValues?.counterparty)manuallyEdited.current.add('counterparty');
+      if(retained&&companies.some(item=>item.id===retained.companyId))for(const k of ['categoryId','costCenterId','accountRef','cardRef','paymentMethod','counterparty'])manuallyEdited.current.add(k);
+    }
     personalAutoCategory.current = '';
     manualCompany.current = false;
     setMoreOptions(false);
@@ -311,21 +319,26 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     let cancelled = false;
     const load = async () => {
       const db = getSupabaseClient();
-      type HistoryRow = {description:string;category_id:string|null;created_at:string};
-      const [entries,cards,rules] = await Promise.all([
-        db.from('financial_entries').select('description,category_id,entry_type,created_at').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(500).returns<(HistoryRow & {entry_type:EntryType})[]>(),
-        db.from('card_transactions').select('description,category_id,created_at').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).or('expense_company_id.is.null,expense_company_id.eq.'+scope.companyId).order('created_at',{ascending:false}).limit(500).returns<HistoryRow[]>(),
-        db.from('financial_recurrence_rules').select('description,category_id,entry_type,created_at').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<(HistoryRow & {entry_type:EntryType})[]>(),
+      type HistoryRow={description:string;category_id:string|null;created_at:string;cost_center_id?:string|null;counterparty_name?:string|null;payment_method?:string|null;planned_account_id?:string|null;planned_account_company_id?:string|null;entry_type?:EntryType;card_id?:string;direction?:'credit'|'debit'};
+      const [entries,cards,rules,benefits]=await Promise.all([
+        db.from('financial_entries').select('description,category_id,entry_type,created_at,cost_center_id,counterparty_name,payment_method,planned_account_id,planned_account_company_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(500).returns<HistoryRow[]>(),
+        db.from('card_transactions').select('description,category_id,created_at,cost_center_id,counterparty_name,card_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).or('expense_company_id.is.null,expense_company_id.eq.'+scope.companyId).order('created_at',{ascending:false}).limit(500).returns<HistoryRow[]>(),
+        db.from('financial_recurrence_rules').select('description,category_id,entry_type,created_at,cost_center_id,counterparty_name,payment_method').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<HistoryRow[]>(),
+        db.from('personal_benefit_movements').select('description,category_id,created_at,card_id,direction').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<HistoryRow[]>(),
       ]);
-      if (cancelled) return;
-      if (entries.error && cards.error && rules.error) return;
-      const rows = [
-        ...(entries.error ? [] : entries.data ?? []).map(row=>({...row,entryType:row.entry_type})),
-        ...(cards.error ? [] : cards.data ?? []).map(row=>({...row,entryType:'expense' as const})),
-        ...(rules.error ? [] : rules.data ?? []).map(row=>({...row,entryType:row.entry_type})),
-      ].filter(row=>row.category_id && row.description).sort((a,b)=>b.created_at.localeCompare(a.created_at))
-       .map(row=>({description:row.description,categoryId:row.category_id!,entryType:row.entryType}));
-      setPersonalHistory({scopeKey:personalScopeKey,rows});
+      if(cancelled)return;
+      if(entries.error&&cards.error&&rules.error&&benefits.error)return;
+      const make=(row:HistoryRow,source:'entry'|'card'|'rule'|'benefit'):SmartTemplate=>({
+        description:row.description,companyId:scope.companyId,entryType:source==='card'?'expense':source==='benefit'?(row.direction==='credit'?'income':'expense'):row.entry_type??'expense',
+        categoryId:row.category_id??'',costCenterId:row.cost_center_id??'',counterparty:row.counterparty_name??'',
+        paymentMethod:source==='card'?'credit':source==='benefit'?'benefit':paymentMethodFromStored(row.payment_method),
+        accountRef:row.planned_account_id&&(!row.planned_account_company_id||row.planned_account_company_id===scope.companyId)?paymentRef(scope.companyId,row.planned_account_id):'',
+        cardRef:source==='card'&&row.card_id?paymentRef(scope.companyId,row.card_id):source==='benefit'?row.card_id??'':'',
+        launchType:'single',installmentCount:'2',occurredOn:row.created_at,
+      });
+      const rows=[...(entries.error?[]:entries.data??[]).map(row=>make(row,'entry')),...(cards.error?[]:cards.data??[]).map(row=>make(row,'card')),...(rules.error?[]:rules.data??[]).map(row=>make(row,'rule')),...(benefits.error?[]:benefits.data??[]).map(row=>make(row,'benefit'))].filter(row=>row.description).sort((a,b)=>b.occurredOn.localeCompare(a.occurredOn));
+      setPersonalTemplates({scopeKey:personalScopeKey,rows});
+      setPersonalHistory({scopeKey:personalScopeKey,rows:rows.filter(row=>row.categoryId).map(row=>({description:row.description,categoryId:row.categoryId,entryType:row.entryType}))});
     };
     void load().catch(()=>{/* Keep the last successful scoped history; manual category is always available. */});
     return () => { cancelled = true; };
@@ -469,6 +482,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     // Keep an existing explicit/retained choice; only replace a category inferred by this form.
     if (form.categoryId && form.categoryId !== personalAutoCategory.current) return;
     if (form.categoryId === personalSuggestedCategory) return;
+    if(personalTemplates.scopeKey===personalScopeKey&&normalized(form.description).length>=3&&personalTemplates.rows.some(row=>row.entryType===form.entryType&&normalized(row.description)===normalized(form.description)&&row.categoryId===form.categoryId))return;
     personalAutoCategory.current = personalSuggestedCategory;
     setForm(current=>({...current,categoryId:personalSuggestedCategory}));
   }, [open, form.categoryId, personalSuggestedCategory]);
@@ -485,6 +499,33 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     { value: 'cash', label: 'Dinheiro' }, { value: 'transfer', label: 'Transferência' },
     { value: 'boleto', label: 'Boleto' }, { value: 'other', label: 'Outro' },
   ];
+
+  const personalMatch=PERSONAL_APP&&personalTemplates.scopeKey===personalScopeKey&&normalized(form.description).length>=3?findSmartTemplate(personalTemplates.rows.filter(row=>row.entryType===form.entryType),normalized(form.description)):null;
+  useEffect(()=>{
+    if(!PERSONAL_APP||!open||!personalMatch||!references)return;
+    const match=personalMatch;
+    const validCategory=categories.some(row=>row.id===match.categoryId&&row.companyId===scope.companyId&&row.tenantId===scope.tenantId);
+    const validPerson=costCenters.some(({item})=>item.id===match.costCenterId);
+    const validAccount=!!match.accountRef&&accountOptions.some(row=>row.value===match.accountRef);
+    const validCard=!!match.cardRef&&(match.paymentMethod==='benefit'?benefitOptions:cardOptions).some(row=>row.value===match.cardRef);
+    const validMethod=match.paymentMethod==='credit'||match.paymentMethod==='benefit'?validCard:['pix','debit','transfer','boleto'].includes(match.paymentMethod)?validAccount:true;
+    const lockedMethod=manuallyEdited.current.has('paymentMethod')||manuallyEdited.current.has('accountRef')||manuallyEdited.current.has('cardRef');
+    setForm(current=>{
+      const next={...current};
+      if(!manuallyEdited.current.has('categoryId')&&validCategory){next.categoryId=match.categoryId;personalAutoCategory.current=match.categoryId;}
+      if(!manuallyEdited.current.has('costCenterId')&&validPerson)next.costCenterId=match.costCenterId;
+      if(!manuallyEdited.current.has('counterparty'))next.counterparty=match.counterparty;
+      if(!lockedMethod&&validMethod&&!(current.launchType==='recurring'&&match.paymentMethod==='credit')&&!(current.launchType==='installment'&&match.paymentMethod==='benefit')){
+        next.paymentMethod=match.paymentMethod;
+        next.accountRef=validAccount?match.accountRef:'';
+        next.cardRef=validCard?match.cardRef:'';
+      }else if(current.paymentMethod===match.paymentMethod){
+        if(!manuallyEdited.current.has('accountRef')&&validAccount)next.accountRef=match.accountRef;
+        if(!manuallyEdited.current.has('cardRef')&&validCard)next.cardRef=match.cardRef;
+      }
+      return Object.keys(next).every(key=>next[key as keyof QuickEntryForm]===current[key as keyof QuickEntryForm])?current:next;
+    });
+  },[open,personalMatch,references,paymentAccounts,paymentCards,benefitCards,scope.companyId,scope.tenantId]);
 
   function set<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
     manuallyEdited.current.add(field);
@@ -618,6 +659,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       setLocalError('Preencha descrição, valor e categoria.');
       return;
     }
+    if(PERSONAL_APP&&!form.costCenterId){setLocalError('Selecione o responsável pelo lançamento.');return;}
     if (PERSONAL_APP && form.paymentMethod === 'benefit' && form.entryType === 'income' && form.launchType === 'single' && form.date > today()) { setLocalError('Crédito futuro do benefício: selecione Recorrente para programar sem alterar o saldo atual.'); return; }
     if (PERSONAL_APP && form.paymentMethod === 'benefit' && (!form.cardRef || (form.launchType !== 'single' && !(form.entryType === 'income' && form.launchType === 'recurring')))) { setLocalError('Selecione um cartão de benefício. Para créditos mensais, use Recorrente; despesas devem ser Único.'); return; }
     if (form.paymentMethod === 'credit' && (!form.cardRef || form.entryType !== 'expense')) {
@@ -830,6 +872,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
       ]);
 
       if (PERSONAL_APP) {
+        setPersonalTemplates(current=>({scopeKey:personalScopeKey,rows:[{...learnedTemplate,cardRef:form.paymentMethod==='benefit'?form.cardRef:learnedTemplate.cardRef},...(current.scopeKey===personalScopeKey?current.rows:[])]}));
         setPersonalHistory(current=>({
           scopeKey:personalScopeKey,
           rows:[learnedTemplate,...(current.scopeKey===personalScopeKey?current.rows:[]).filter(item=>!(normalized(item.description)===normalized(learnedTemplate.description)&&item.entryType===learnedTemplate.entryType))],
@@ -894,6 +937,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
             <Input label="Valor" autoComplete={PERSONAL_APP ? "off" : undefined} inputMode="numeric" placeholder="R$ 0,00" value={formatMoneyDigits(form.amountDigits)} onChange={(event) => set('amountDigits', digitsOnly(event.target.value))} required />
           </div>
           <Input label="Descrição" autoComplete={PERSONAL_APP ? "off" : undefined} placeholder="Ex.: Café da manhã" value={form.description} onChange={(event) => smartFill(event.target.value)} required />
+          {PERSONAL_APP&&personalMatch&&<small className="quick-entry__smart-hint" role="status">Sugestão pelo histórico: {personalMatch.description}. Confira os dados antes de lançar.</small>}
 
           <div className="quick-entry__two-col">
             <div className="quick-entry__registry-field"><div className="quick-entry__registry-control">
@@ -918,7 +962,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
           </div>}
 
           <div className="quick-entry__registry-field"><div className="quick-entry__registry-control">
-            <Select label={PERSONAL_APP ? "Responsável" : "Obra / Centro de custo"} value={form.costCenterId} onChange={(event) => set('costCenterId', event.target.value)} options={costCenterOptions} />
+            <Select label={PERSONAL_APP ? "Responsável" : "Obra / Centro de custo"} value={form.costCenterId} onChange={(event) => set('costCenterId', event.target.value)} options={costCenterOptions} required={PERSONAL_APP} />
             <Button className="quick-entry__add" aria-label={inlineRegistry==='costCenter'?'Cancelar cadastro':PERSONAL_APP?'Adicionar responsável':'Adicionar obra ou centro de custo'} aria-expanded={inlineRegistry==='costCenter'} disabled={registrySaving||submitting} onClick={() => { setInlineRegistry(inlineRegistry === 'costCenter' ? null : 'costCenter'); setNewRegistryName('');setLocalError(null); }}>{inlineRegistry==='costCenter'?'×':'＋'}</Button>
           </div>{inlineRegistry === 'costCenter' && <div className="quick-entry__registry-create"><Input label={PERSONAL_APP ? "Novo responsável" : "Nova obra / centro de custo"} value={newRegistryName} disabled={registrySaving} onChange={(event) => setNewRegistryName(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();void createInlineRegistry('costCenter');}}}/><Button disabled={registrySaving || !newRegistryName.trim()} onClick={() => { void createInlineRegistry('costCenter'); }}>{PERSONAL_APP?'Salvar responsável':'Salvar cadastro'}</Button></div>}</div>
 
