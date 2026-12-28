@@ -275,7 +275,7 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
       await loadDetails(targetCard, targetMonth, false, PERSONAL_APP);
       await load();
       window.dispatchEvent(new Event('finance-data-changed'));
-    } catch { setError('Não foi possível editar esta movimentação.'); }
+    } catch (cause) { const detail=cause instanceof Error?cause.message:typeof cause==='object'&&cause!==null&&'message' in cause&&typeof cause.message==='string'?cause.message:'';setError(PERSONAL_APP&&detail?detail:'Não foi possível editar esta movimentação.'); }
     finally { setSaving(false); }
   }
   async function deleteActivity() {
