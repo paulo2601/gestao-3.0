@@ -324,7 +324,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
         db.from('financial_entries').select('description,category_id,entry_type,created_at,cost_center_id,counterparty_name,payment_method,planned_account_id,planned_account_company_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(500).returns<HistoryRow[]>(),
         db.from('card_transactions').select('description,category_id,created_at,cost_center_id,counterparty_name,card_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).or('expense_company_id.is.null,expense_company_id.eq.'+scope.companyId).order('created_at',{ascending:false}).limit(500).returns<HistoryRow[]>(),
         db.from('financial_recurrence_rules').select('description,category_id,entry_type,created_at,cost_center_id,counterparty_name,payment_method').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<HistoryRow[]>(),
-        db.from('personal_benefit_movements').select('description,category_id,created_at,card_id,direction').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<HistoryRow[]>(),
+        db.from('personal_benefit_movements').select('description,category_id,created_at,card_id,direction,cost_center_id').eq('tenant_id',scope.tenantId).eq('company_id',scope.companyId).order('created_at',{ascending:false}).limit(200).returns<HistoryRow[]>(),
       ]);
       if(cancelled)return;
       if(entries.error&&cards.error&&rules.error&&benefits.error)return;
@@ -513,7 +513,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
     setForm(current=>{
       const next={...current};
       if(!manuallyEdited.current.has('categoryId')&&validCategory){next.categoryId=match.categoryId;personalAutoCategory.current=match.categoryId;}
-      if(!manuallyEdited.current.has('costCenterId')&&validPerson)next.costCenterId=match.costCenterId;
+      if(!manuallyEdited.current.has('costCenterId'))next.costCenterId=validPerson?match.costCenterId:'';
       if(!manuallyEdited.current.has('counterparty'))next.counterparty=match.counterparty;
       if(!lockedMethod&&validMethod&&!(current.launchType==='recurring'&&match.paymentMethod==='credit')&&!(current.launchType==='installment'&&match.paymentMethod==='benefit')){
         next.paymentMethod=match.paymentMethod;
@@ -551,7 +551,19 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
   function smartFill(description: string) {
     // Personal category inference runs separately, scoped to the current environment.
     if (PERSONAL_APP) {
-      set('description', description);
+      const q=normalized(description);
+      const hasMatch=personalTemplates.scopeKey===personalScopeKey&&q.length>=3&&!!findSmartTemplate(personalTemplates.rows.filter(row=>row.entryType===form.entryType),q);
+      if(!hasMatch){
+        setForm(current=>{
+          const next={...current,description};
+          if(!manuallyEdited.current.has('counterparty'))next.counterparty='';
+          if(!manuallyEdited.current.has('costCenterId'))next.costCenterId='';
+          if(!manuallyEdited.current.has('paymentMethod')&&!manuallyEdited.current.has('cardRef')&&!manuallyEdited.current.has('accountRef')){
+            next.paymentMethod=initialPaymentMethod??'pix';next.accountRef=initialAccountRef;next.cardRef=initialCardRef;
+          }
+          return next;
+        });
+      }else set('description',description);
       return;
     }
     const query = normalized(description);
@@ -702,7 +714,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
           const startDay = Number(form.date.slice(8, 10));
           const { error: ruleError } = await db.from('personal_benefit_recurring_credits').upsert({
             tenant_id: company.tenantId, company_id: company.id, card_id: benefit.id,
-            description: form.description.trim(), amount, day_of_month: startDay, active: true,
+            description: form.description.trim(), amount, day_of_month: startDay, active: true, cost_center_id:form.costCenterId,
           }, { onConflict: 'card_id' });
           if (ruleError) throw ruleError;
         } else {
@@ -712,7 +724,7 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
           const balance = Number(benefit.opening_balance) + (prior || []).reduce((sum, item) => sum + Number(item.amount) * (item.direction === 'credit' ? 1 : -1), 0);
           if (balance < amount) throw new Error('Saldo insuficiente no cartão de benefício.');
         }
-        const { error: movementError } = await db.from('personal_benefit_movements').insert({ tenant_id: company.tenantId, company_id: company.id, card_id: benefit.id, movement_date: form.date, description: form.description.trim(), amount, direction: form.entryType === 'income' ? 'credit' : 'debit', category_id: form.categoryId });
+        const { error: movementError } = await db.from('personal_benefit_movements').insert({ tenant_id: company.tenantId, company_id: company.id, card_id: benefit.id, movement_date: form.date, description: form.description.trim(), amount, direction: form.entryType === 'income' ? 'credit' : 'debit', category_id: form.categoryId,cost_center_id:form.costCenterId });
         if (movementError) throw movementError;
         }
         window.dispatchEvent(new Event('finance-benefit-changed'));
