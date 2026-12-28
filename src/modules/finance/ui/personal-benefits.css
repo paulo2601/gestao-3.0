@@ -42,3 +42,16 @@
 .personal-benefits__card-stats>span:last-child{padding-right:0}
 .personal-benefits__card-stats small{font-size:11px;line-height:1.35;opacity:.88;white-space:normal}
 .personal-benefits__card-stats strong{font-size:16px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Same compact height, spacing and header as the personal credit-card grid. */
+.app-shell--personal .cards-page__list .personal-benefits__card{min-height:96px;height:100%;min-width:0;display:grid;grid-template-rows:auto auto;align-content:start;gap:8px;padding:9px 10px;border-radius:12px;box-sizing:border-box}
+.app-shell--personal .cards-page__list .personal-benefits__card-top{display:grid;grid-template-columns:36px minmax(0,1fr) 26px;gap:8px;align-items:center;min-height:30px}
+.app-shell--personal .cards-page__list .personal-benefits__brand{font-size:20px;letter-spacing:-1px;line-height:1;text-align:center}
+.app-shell--personal .cards-page__list .personal-benefits__card-name{font-size:.88rem;line-height:1.2}
+.app-shell--personal .cards-page__list .personal-benefits__card-menu{font-size:14px;letter-spacing:1px;text-align:center}
+.app-shell--personal .cards-page__list .personal-benefits__card-provider{display:none}
+.app-shell--personal .cards-page__list .personal-benefits__card-stats{margin:0;gap:4px;align-items:start}
+.app-shell--personal .cards-page__list .personal-benefits__card-stats>span{display:grid;gap:3px;min-width:0;padding:3px 4px;border:0;border-left:1px solid #ffffff40}
+.app-shell--personal .cards-page__list .personal-benefits__card-stats small{font-size:.65rem;line-height:1.15}
+.app-shell--personal .cards-page__list .personal-benefits__card-stats strong{font-size:clamp(.65rem,.82vw,.83rem);line-height:1.2;letter-spacing:-.025em;white-space:nowrap}
+@media(max-width:760px){.app-shell--personal .cards-page__list .personal-benefits__card-stats strong{font-size:.82rem}}
