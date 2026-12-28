@@ -82,3 +82,20 @@
 @media(min-width:761px) and (max-width:1149px){
 .app-shell--personal .banks-page .banks-page__account-card{grid-template-columns:94px minmax(0,1fr)}
 }
+
+/* Personal overview: smaller bank cards with name and logo at the top. */
+.app-shell--personal .banks-page{gap:9px}
+.app-shell--personal .banks-page .banks-page__account-card{min-height:78px;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-content:start;align-items:center;gap:5px 8px;padding:9px 10px;border-radius:12px}
+.app-shell--personal .banks-page .banks-page__account-card .bank-brand__mark{grid-column:1;grid-row:1;min-width:0;min-height:0;width:34px;height:30px;padding:0}
+.app-shell--personal .banks-page .bank-logo__symbol{width:34px;height:28px}
+.app-shell--personal .banks-page .bank-logo__symbol img{width:30px;height:26px}
+.app-shell--personal .banks-page .bank-logo__name,.app-shell--personal .banks-page__account-copy>small,.app-shell--personal .banks-page__account-hint{display:none}
+.app-shell--personal .banks-page__account-copy{grid-column:2;grid-row:1;min-width:0;gap:0;padding-right:64px}
+.app-shell--personal .banks-page__account-copy>strong{font-size:.88rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.app-shell--personal .banks-page__account-balance{grid-column:1/-1;grid-row:2;justify-self:stretch;display:flex;align-items:center;justify-content:space-between;font-size:1rem;line-height:1.2;white-space:nowrap;padding:3px 0}
+.app-shell--personal .banks-page__account-balance::before{content:'Saldo atual';font-size:.73rem;color:var(--bank-muted);font-weight:600}
+.app-shell--personal .banks-page__account-wrap>.ui-sort-handle,.app-shell--personal .banks-page .banks-page__menu-trigger.ui-button{top:7px;width:26px;height:26px;min-width:26px;min-height:26px;border-radius:7px}
+.app-shell--personal .banks-page__account-wrap>.ui-sort-handle{right:37px}
+.app-shell--personal .banks-page .banks-page__menu-trigger.ui-button{right:7px}
+.app-shell--personal .banks-page__menu{top:37px}
+@media(min-width:1250px){.app-shell--personal .banks-page__accounts{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}}
