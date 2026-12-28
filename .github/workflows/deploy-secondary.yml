@@ -77,8 +77,7 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
             --jq '.artifacts[] | select(.expired == false and (.name | startswith("secondary-public-assets-")) and .workflow_run.head_branch == "feature/dual-app-installations") | [.id, .workflow_run.id, .created_at] | @tsv' \
             > "$RUNNER_TEMP/secondary-history/list.tsv"
-          sort -t 
-\t' -k3,3r "$RUNNER_TEMP/secondary-history/list.tsv" | awk -v current="$GITHUB_RUN_ID" '$2 != current && !seen[$2]++ && ++n <= 3 {print $1}' > "$RUNNER_TEMP/secondary-history/ids.txt"
+          sort -k3,3r "$RUNNER_TEMP/secondary-history/list.tsv" | awk -v current="$GITHUB_RUN_ID" '$2 != current && !seen[$2]++ && ++n <= 3 {print $1}' > "$RUNNER_TEMP/secondary-history/ids.txt"
           while IFS= read -r artifact; do
             test -n "$artifact" || continue
             archive="$RUNNER_TEMP/secondary-history/$artifact.zip"
@@ -100,3 +99,26 @@ jobs:
           done < "$RUNNER_TEMP/secondary-history/ids.txt"
       - name: Deploy only the secondary Worker
         run: npx wrangler deploy --config wrangler.secondary.jsonc
+
+      - name: Verify published card modules and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="https://gestao-3-0-2.pauloroberto-87.workers.dev"
+          verified=false
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 20 -H 'Cache-Control: no-cache' "$origin/version.json?build=$GITHUB_SHA" | jq -e --arg sha "$GITHUB_SHA" '.version == $sha' >/dev/null; then
+              verified=true
+              break
+            fi
+            sleep 5
+          done
+          test "$verified" = true
+          shopt -s nullglob
+          modules=(dist/assets/CardsPage-*.js)
+          test "${#modules[@]}" -gt 0
+          for module in "${modules[@]}"; do
+            curl -fsS --compressed --retry 3 --max-time 30 "$origin/assets/$(basename "$module")" -o "$RUNNER_TEMP/card-module.js"
+            cmp -s "$module" "$RUNNER_TEMP/card-module.js" || { echo "Published module differs: $module"; exit 1; }
+            echo "Verified published module: $(basename "$module")"
+          done
