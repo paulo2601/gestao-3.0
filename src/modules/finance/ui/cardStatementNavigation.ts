@@ -18,3 +18,9 @@ export function adjacentCards<T extends { cardId: string; companyId: string }>(c
   const index = selected ? cards.findIndex(card=>card.cardId===selected.cardId&&card.companyId===selected.companyId) : -1;
   return index < 0 ? {previous:undefined,next:undefined} : {previous:cards[index-1],next:cards[index+1]};
 }
+
+/** Preserve the viewed invoice independently of the original purchase/payment date. */
+export function personalStatementReturnMonth(viewedMonth: string, activityMonth: string, fallbackMonth: string): string {
+  const valid = (month: string) => /^\d{4}-(0[1-9]|1[0-2])-01$/.test(month);
+  return valid(viewedMonth) ? viewedMonth : valid(activityMonth) ? activityMonth : fallbackMonth;
+}
