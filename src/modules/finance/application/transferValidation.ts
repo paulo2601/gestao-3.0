@@ -30,5 +30,6 @@ export function normalizeFinancialTransfer(
     amount: raw.amount,
     idempotencyKey,
     notes,
+    ...(raw.costCenterId ? { costCenterId: raw.costCenterId.trim() } : {}),
   };
 }
