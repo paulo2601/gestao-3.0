@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Wallet, Layers, Coins, ShoppingCart, TrendingUp, CalendarDays, Download, List, Search, CreditCard, Utensils } from 'lucide-react';
 import type { CompanySummary } from '../../platform/domain/AccessContext';
 import { getSupabaseClient } from '../../../shared/infrastructure/supabase/client';
 import { Button } from '../../../shared/ui/Button';
@@ -25,6 +26,8 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
   const [busy, setBusy] = useState(false);
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [movementFilter,setMovementFilter]=useState<'all'|'credit'|'debit'>('all');
+  const [movementSearch,setMovementSearch]=useState('');
   const [reportMonth, setReportMonth] = useState(() => new Date().toISOString().slice(0, 7));
   useEffect(() => { if (createSignal > 0) { setCreating(true); setSelectedCard(null); } }, [createSignal]);
   const companyKeys = companies.map(c => c.id).join(',');
@@ -76,6 +79,9 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
   const reportMovements = movements.filter(m => m.card_id === selectedCard && m.movement_date.startsWith(reportMonth));
   const reportCredits = reportMovements.filter(m => m.direction === 'credit').reduce((s,m) => s + Number(m.amount), 0);
   const reportExpenses = reportMovements.filter(m => m.direction === 'debit').reduce((s,m) => s + Number(m.amount), 0);
+  const usagePercent=reportCredits>0?reportExpenses/reportCredits*100:0;
+  const searchTerm=movementSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const filteredMovements=reportMovements.filter(m=>(movementFilter==='all'||m.direction===movementFilter)&&(!searchTerm||`${m.description} ${m.movement_date} ${m.movement_date.split('-').reverse().join('/')} ${brl(Number(m.amount))} ${m.direction==='credit'?'entrada crédito':'saída despesa'}`.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(searchTerm)));
   function exportReport() {
     const quote = (value: string) => '"' + value.replaceAll('"','""') + '"';
     const lines = [['Data','Cartão','Descrição','Tipo','Valor (R$)'].map(quote).join(';'), ...reportMovements.map(m => [m.movement_date, cards.find(c => c.id === m.card_id)?.name || '', m.description, m.direction === 'credit' ? 'Crédito' : 'Despesa', Number(m.amount).toFixed(2).replace('.',',')].map(quote).join(';'))];
@@ -94,24 +100,37 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
       </div>
     </Dialog>
     {cards.length > 0 && <div className="personal-benefits__cards">
-      {cards.map(card => <button type="button" key={card.id} className="personal-benefits__card" onClick={() => { setSelectedCard(card.id); setCreating(false); }}>
+      {cards.map(card => <button type="button" key={card.id} className="personal-benefits__card" onClick={() => { setSelectedCard(card.id); setCreating(false);setMovementFilter('all');setMovementSearch(''); }}>
         <span className="personal-benefits__card-top"><span className="personal-benefits__brand" aria-label="VR Benefícios">VR</span><span className="personal-benefits__card-name">{card.name}</span><span className="personal-benefits__card-menu" aria-hidden="true">•••</span></span>
         <span className="personal-benefits__card-provider">{card.provider} Benefícios</span>
         <span className="personal-benefits__card-stats"><span><small>Saldo disponível</small><strong>{brl(benefitBalance(card, movements))}</strong></span><span><small>Créditos do mês</small><strong>{brl(movements.filter(m => m.card_id === card.id && m.direction === 'credit' && m.movement_date.startsWith(reportMonth)).reduce((sum,m) => sum + Number(m.amount), 0))}</strong></span></span>
       </button>)}
     </div>}
-    <Dialog open={activeCard !== undefined} title={activeCard?.name || "Cartão de benefício"} description="Extrato e informações do benefício" onClose={() => setSelectedCard(null)}>
+    <Dialog open={activeCard !== undefined} title={activeCard?.name || "Cartão de benefício"} description="Extrato e informações do benefício" variant="personal-benefit-statement" onRefresh={()=>{void load();}} onClose={() => setSelectedCard(null)}>
     {activeCard && <div className="personal-benefits__panel" aria-label="Detalhes do cartão de benefício">
       
-      <div className="personal-benefits__summary">
-        <div><span>Saldo disponível</span><strong>{brl(benefitBalance(activeCard, movements))}</strong></div>
-        <div><span>Créditos do mês</span><strong>{brl(reportCredits)}</strong></div>
-        <div><span>Despesas do mês</span><strong>{brl(reportExpenses)}</strong></div>
-        <div><span>Variação do mês</span><strong>{brl(reportCredits - reportExpenses)}</strong></div>
+      {error&&<p role="alert" className="personal-benefits__error">{error}</p>}
+      <div className="benefit-statement-hero">
+        <div className="benefit-statement-brand"><span className="benefit-statement-logo">VR</span><div><h2>{activeCard.name}</h2><small><Utensils size={16}/> Benefício de alimentação</small></div></div>
+        <div className="benefit-statement-hero-metrics">
+          <div><span><Wallet size={16}/> Saldo disponível</span><strong>{brl(benefitBalance(activeCard,movements))}</strong></div>
+          <div><span><Layers size={16}/> Utilizado no mês</span><strong>{brl(reportExpenses)}</strong>{reportCredits>0&&<small>{usagePercent.toLocaleString('pt-BR',{maximumFractionDigits:2})}% dos créditos</small>}</div>
+          <div><span><Coins size={16}/> Créditos do mês</span><strong>{brl(reportCredits)}</strong></div>
+        </div>
+        {reportCredits>0&&<div className="benefit-statement-progress"><div role="progressbar" aria-label="Percentual dos créditos utilizados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,usagePercent)}><span style={{width:Math.max(0,Math.min(100,usagePercent))+'%'}}/></div><b>{usagePercent.toLocaleString('pt-BR',{maximumFractionDigits:2})}% utilizado</b></div>}
       </div>
-      <div className="personal-benefits__toolbar"><label>Competência <input type="month" value={reportMonth} onChange={e => setReportMonth(e.target.value)} /></label><Button variant="secondary" onClick={exportReport} disabled={!reportMovements.length}>Exportar CSV</Button></div>
-      <h3>Movimentações do mês</h3>
-      {reportMovements.length === 0 ? <p>Nenhuma movimentação nesta competência.</p> : <div className="personal-benefits__movements">{reportMovements.map(m => <div key={m.id}><span>{m.movement_date.split('-').reverse().join('/')} · {m.description}</span><strong>{m.direction === 'credit' ? '+' : '−'} {brl(Number(m.amount))}</strong></div>)}</div>}
+      <div className="personal-benefits__summary benefit-statement-summary">
+        <div className="benefit-metric--balance"><Wallet/><section><span>Saldo disponível</span><strong>{brl(benefitBalance(activeCard,movements))}</strong></section></div>
+        <div className="benefit-metric--credit"><Layers/><section><span>Créditos do mês</span><strong>{brl(reportCredits)}</strong></section></div>
+        <div className="benefit-metric--expense"><ShoppingCart/><section><span>Despesas do mês</span><strong>{brl(reportExpenses)}</strong></section></div>
+        <div className="benefit-metric--variation"><TrendingUp/><section><span>Variação do mês</span><strong>{brl(reportCredits-reportExpenses)}</strong></section></div>
+      </div>
+      <div className="personal-benefits__toolbar benefit-statement-toolbar"><label><CalendarDays size={22}/><span>Competência<input type="month" value={reportMonth} onChange={e=>{if(e.target.value)setReportMonth(e.target.value);}}/></span></label><Button variant="secondary" onClick={exportReport} disabled={!reportMovements.length}><Download size={18}/> Exportar CSV</Button></div>
+      <section className="benefit-statement-activity"><h3><List size={23}/> Movimentações do mês ({filteredMovements.length})</h3>
+        <div className="benefit-statement-filters" role="group" aria-label="Filtrar movimentações">{([{value:'all',label:'Todas'},{value:'credit',label:'Entradas'},{value:'debit',label:'Saídas'}] as const).map(option=><Button key={option.value} variant="secondary" aria-pressed={movementFilter===option.value} onClick={()=>setMovementFilter(option.value)}>{option.label}</Button>)}</div>
+        <label className="benefit-statement-search"><Search size={20}/><input aria-label="Pesquisar movimentações" placeholder="Filtrar por descrição, data ou valor..." value={movementSearch} onChange={e=>setMovementSearch(e.target.value)}/></label>
+        {filteredMovements.length===0?<p>Nenhuma movimentação encontrada.</p>:<div className="personal-benefits__movements">{filteredMovements.map(m=><div key={m.id} className={m.direction==='credit'?'benefit-credit':'benefit-debit'}><span className="benefit-movement-icon">{m.direction==='credit'?<CreditCard size={20}/>:<ShoppingCart size={20}/>}</span><span className="benefit-movement-description"><strong>{m.description}</strong><small>{m.movement_date.split('-').reverse().join('/')}</small></span><strong className="benefit-movement-value">{m.direction==='credit'?'+':'−'} {brl(Number(m.amount))}</strong></div>)}</div>}
+      </section>
       <div className="personal-benefits__recurring"><h3>Crédito mensal</h3>
         {recurring.find(rule => rule.card_id === activeCard.id && rule.active) ? (() => { const rule = recurring.find(item => item.card_id === activeCard.id && item.active)!; const now = new Date(); const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); const credited = movements.some(m => m.card_id === activeCard.id && m.direction === 'credit' && m.movement_date.startsWith(currentMonth) && m.description === rule.description); return <div><p>{brl(Number(rule.amount))} · dia {rule.day_of_month} · {credited ? 'Crédito registrado neste mês' : 'Aguardando confirmação'}</p><Button disabled={busy || credited} onClick={() => { void confirmCredit(activeCard, rule); }}>Confirmar recebimento deste mês</Button></div>; })() : <div className="personal-benefits__form"><label>Valor mensal (R$)<input type="number" min="0.01" step="0.01" value={recurringAmount[activeCard.id] || ''} onChange={e => setRecurringAmount(v => ({ ...v, [activeCard.id]: e.target.value }))} /></label><label>Dia do crédito<input type="number" min="1" max="31" value={recurringDay[activeCard.id] || ''} onChange={e => setRecurringDay(v => ({ ...v, [activeCard.id]: e.target.value }))} /></label><Button disabled={busy} onClick={() => { void saveRecurring(activeCard); }}>Configurar crédito mensal</Button></div>}
       </div>
