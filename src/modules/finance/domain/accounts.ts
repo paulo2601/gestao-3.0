@@ -27,6 +27,7 @@ export interface FinancialAccountMovement extends CompanyScope {
 }
 
 export interface FinancialTransfer extends CompanyScope {
+  costCenterId?: string | null;
   id: string;
   fromAccountId: string;
   toAccountId: string;
@@ -36,6 +37,7 @@ export interface FinancialTransfer extends CompanyScope {
 }
 
 export interface CreateFinancialTransfer extends CompanyScope {
+  costCenterId?: string | null;
   fromAccountId: string;
   toAccountId: string;
   transferOn: string;
