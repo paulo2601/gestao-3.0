@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { AppErrorBoundary } from './app/AppErrorBoundary';
 import './shared/ui/styles.css';
 import './shared/ui/dialog-variants.css';
 import './shared/ui/measurement-origin-refinement.css';
@@ -12,9 +13,11 @@ if (!root) {
   throw new Error('Elemento #root não encontrado.');
 }
 
+declare const __GESTAO_APP_VARIANT__: 'primary' | 'secondary';
+
 createRoot(root).render(
   <StrictMode>
-    <App />
+    {__GESTAO_APP_VARIANT__ === 'secondary' ? <AppErrorBoundary><App /></AppErrorBoundary> : <App />}
   </StrictMode>,
 );
 
