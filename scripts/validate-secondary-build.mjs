@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const root = new URL('../dist/', import.meta.url);
 const read = (name) => readFileSync(new URL(name, root));
@@ -36,3 +37,25 @@ console.log('Secondary PWA: purchase editor styling bundled with its component.'
 
 assert(cardChunks.some(source=>source.includes('statement-approved-controls') && source.includes('statement-approved-movements') && source.includes('grid-template-columns:minmax(180px,1.18fr) repeat(3,minmax(0,1fr))') && source.includes('--category-accent:#06aab5')), 'Approved invoice styling missing from JavaScript bundle');
 console.log('Secondary PWA: approved invoice layout and category colors bundled.');
+
+ // A failed JavaScript download must never leave the initial personal app shell blank.
+const startupScript = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).find(source=>source.includes('gestao-startup-recovery'));
+assert(html.includes('id="gestao-startup"') && html.includes('id="gestao-startup-retry"') && startupScript, 'Recoverable startup markup is missing');
+const startupEvents = {};
+const startupMessage = { textContent: '' };
+const startupButton = { hidden: true, addEventListener() {} };
+const stored = new Map();
+let reloads = 0;
+const sandbox = {
+ document: { getElementById: id=>id==='gestao-startup-message'?startupMessage:id==='gestao-startup-retry'?startupButton:{} },
+ window: { location:{href:'https://example.invalid/?source=pwa',replace(){reloads++;}},addEventListener(type,fn){startupEvents[type]=fn;},setTimeout(){} },
+ sessionStorage:{getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)},
+ URL,Date,JSON,
+};
+runInNewContext(startupScript,sandbox);
+startupEvents.error({target:{tagName:'SCRIPT',src:'https://example.invalid/assets/old.js'}});
+assert(reloads===1 && !startupButton.hidden, 'Startup must offer recovery and attempt a fresh navigation after a script fails');
+runInNewContext(startupScript,sandbox);
+startupEvents.error({target:{tagName:'SCRIPT',src:'https://example.invalid/assets/old.js'}});
+assert(reloads===1, 'Startup recovery must not reload indefinitely');
+console.log('Secondary PWA: startup failure fallback and bounded reload validated.');
