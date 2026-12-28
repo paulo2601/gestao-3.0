@@ -422,3 +422,9 @@
  .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-total-card .statement-tile-icon{display:none}
  .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__period select.statement-period-select{font-size:.83rem}
 }
+
+/* The branded summary already names the selected account/card; preserve the accessible dialog title. */
+@media screen{
+ .ui-dialog[data-variant="personal-card-statement"] .ui-dialog__heading h2{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+ .ui-dialog[data-variant="personal-card-statement"] .ui-dialog__heading:has(h2:only-child){min-width:0;min-height:0;padding:0;gap:0}
+}
