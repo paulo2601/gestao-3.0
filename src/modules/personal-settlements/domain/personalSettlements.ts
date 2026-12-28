@@ -15,6 +15,7 @@ export interface PersonalSettlement {
 }
 
 export interface PersonalSettlementItem {
+  costCenterId?: string | null;
   id: string;
   settlementId: string;
   itemDate: string;
@@ -27,6 +28,7 @@ export interface PersonalSettlementItem {
 }
 
 export interface PersonalSettlementMovement {
+  costCenterId?: string | null;
   id: string;
   settlementId: string;
   movementDate: string;
@@ -50,11 +52,13 @@ export interface PersonalSettlementsSnapshot {
   movements: readonly PersonalSettlementMovement[];
   accounts: readonly PersonalSettlementAccount[];
   cards?: readonly PersonalSettlementCard[];
+  responsibles?: readonly {id:string;name:string;status:string}[];
 }
 
 export interface PersonalSettlementScope { tenantId: string; companyId: string; }
 
 export interface NewPersonalSettlement {
+  costCenterId?: string | null;
   scope: PersonalSettlementScope;
   personName: string;
   direction: PersonalSettlementDirection;
@@ -69,6 +73,7 @@ export interface NewPersonalSettlement {
 }
 
 export interface PersonalSettlementItemInput {
+  costCenterId?: string | null;
   settlementId: string;
   itemDate: string;
   description: string;
@@ -82,6 +87,7 @@ export interface PersonalSettlementItemInput {
 }
 
 export interface PersonalSettlementMovementInput {
+  costCenterId?: string | null;
   settlementId: string;
   movementDate: string;
   amount: number;
