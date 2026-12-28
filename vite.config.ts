@@ -11,6 +11,38 @@ const themeColor = secondary ? '#168568' : '#061b3a';
 const icon = secondary ? '/gestao-secondary-icon-192.png' : '/gestao-icon-192.png';
 const icon512 = secondary ? '/gestao-secondary-icon-512.png' : '/gestao-icon-512.png';
 
+const personalBootMarkup = `<div id="root"><main id="gestao-startup" role="status" style="font-family:system-ui,sans-serif;max-width:440px;margin:12vh auto;padding:24px;color:#153c32;text-align:center"><h2>Gestão Pessoal</h2><p id="gestao-startup-message">Carregando aplicativo…</p><button id="gestao-startup-retry" type="button" hidden style="background:#087548;color:white;border:0;border-radius:8px;padding:12px 18px;cursor:pointer">Recarregar aplicação</button></main></div>
+<script>
+(function(){
+ var build = ${JSON.stringify(buildVersion)};
+ var startup = function(){return document.getElementById('gestao-startup');};
+ var refresh = function(){var url=new URL(window.location.href);url.searchParams.set('_refresh',String(Date.now()));window.location.replace(url.toString());};
+ var show = function(){if(!startup())return;document.getElementById('gestao-startup-message').textContent='Não foi possível carregar o aplicativo. Recarregue para buscar a versão atual.';document.getElementById('gestao-startup-retry').hidden=false;};
+ document.getElementById('gestao-startup-retry').addEventListener('click',refresh);
+ var recovering=false;
+ var recover = function(){
+  if(!startup()||recovering)return;
+  recovering=true;show();
+  try{
+   var key='gestao-startup-recovery';
+   var previous=JSON.parse(sessionStorage.getItem(key)||'null');
+   if(previous&&previous.build===build&&Date.now()-previous.at<60000)return;
+   sessionStorage.setItem(key,JSON.stringify({build:build,at:Date.now()}));
+   refresh();
+  }catch(e){show();}
+ };
+ window.addEventListener('error',function(event){
+  if(!startup())return;
+  var target=event.target;
+  if(target&&target.tagName==='SCRIPT'&&target.src){recover();return;}
+  if(event.error||event.message)show();
+ },true);
+ window.addEventListener('unhandledrejection',function(){if(startup())show();});
+ window.setTimeout(function(){if(startup())show();},12000);
+})();
+</script>`;
+
+
 export default defineConfig({
   define: {
     __BUILD_VERSION__: JSON.stringify(buildVersion),
@@ -29,6 +61,7 @@ export default defineConfig({
           .replace('/gestao-app-icon.svg?v=4', '/gestao-secondary-icon.svg')
           .replace('/gestao-icon-192.png?v=4', '/gestao-secondary-icon-192.png')
           .replace('<title>Gestão 3.0</title>', '<title>Gestão Pessoal</title>')
+          .replace('<div id="root"></div>', personalBootMarkup)
           .replace('content="black-translucent"', 'content="default"')
           .replace('content="#071426"', 'content="#168568"')
           .replace('content="Gestão"', 'content="Gestão Pessoal"');
