@@ -14,6 +14,7 @@ interface DialogProps {
   loading?: boolean;
   onConfirm?: (() => void) | undefined;
   onBack?: (() => void) | undefined;
+  onRefresh?: (() => void) | undefined;
   onClose: () => void;
 }
 
@@ -56,6 +57,7 @@ export function Dialog({
   loading = false,
   onConfirm,
   onBack,
+  onRefresh,
   onClose,
 }: DialogProps) {
   const titleId = useId();
@@ -150,7 +152,7 @@ export function Dialog({
             >
               ← {backLabel}
             </Button>
-            <Button variant="secondary" size="sm" disabled={loading} onClick={() => { if (window.confirm('Atualizar esta tela? Alterações não salvas poderão ser perdidas.')) window.location.reload(); }}>↻ Atualizar</Button>
+            <Button variant="secondary" size="sm" disabled={loading} onClick={() => { if (onRefresh) { onRefresh(); return; } if (window.confirm('Atualizar esta tela? Alterações não salvas poderão ser perdidas.')) window.location.reload(); }}>↻ Atualizar</Button>
             <div className="ui-dialog__heading">
               <h2 id={titleId}>{title}</h2>
               {description && <p id={descriptionId}>{description}</p>}
