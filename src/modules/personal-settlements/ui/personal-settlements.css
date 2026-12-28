@@ -73,3 +73,18 @@
 .settlement-nonbank-note{grid-column:1/-1;min-width:0}
 @media(max-width:760px){.personal-settlements-v3--compact .personal-settlements-v3__person{height:302px;grid-template-rows:40px minmax(0,1fr) 77px}.personal-settlements-v3--compact .personal-settlements-v3__person>footer{grid-template-rows:36px 36px}}
 @media(max-width:380px){.personal-settlements-v3--compact .personal-settlements-v3__person{height:376px}.personal-settlements-v3--compact .settlement-person-body{grid-template-rows:minmax(0,1fr) auto}}
+
+/* Personal settlement form, matching the approved pale-green banner and two-column layout. */
+.ui-dialog[data-variant="personal-settlement-form"] .ui-dialog__content{background:var(--surface-2,#f3f6fa);padding:clamp(12px,2vw,28px)}
+.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px 32px;width:100%;max-width:1200px;box-sizing:border-box;margin:0 auto;padding:clamp(16px,2.5vw,30px);border:1px solid var(--border,#dbe3ea);border-radius:18px;background:var(--surface,#fff);box-shadow:0 8px 24px #122c4010}
+.ui-dialog[data-variant="personal-settlement-form"] .settlement-form-banner{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:16px 20px;background:#e2f2eb;color:#14543b;border-radius:12px}
+.ui-dialog[data-variant="personal-settlement-form"] .settlement-form-banner>svg{flex:none;width:44px;height:44px;padding:8px;border-radius:12px;background:#c6e7d6}
+.ui-dialog[data-variant="personal-settlement-form"] .settlement-form-banner>div{display:grid;gap:4px}
+.ui-dialog[data-variant="personal-settlement-form"] .settlement-form-banner strong{font-size:clamp(1.1rem,1.8vw,1.45rem);font-weight:800}
+.ui-dialog[data-variant="personal-settlement-form"] .settlement-form-banner small{font-size:.9rem}
+.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form .ui-field{min-width:0;margin:0;gap:8px}
+.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form .ui-input,.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form select{min-height:46px;width:100%;border-radius:9px}
+.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form>.ui-feedback,.ui-dialog[data-variant="personal-settlement-form"] .settlement-nonbank-note{grid-column:1/-1}
+.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;border-top:1px solid var(--border,#dbe3ea);padding-top:18px;margin-top:12px}
+.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form-actions .ui-button{min-height:44px;min-width:112px}
+@media(max-width:760px){.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form-actions>.ui-button{flex:1;min-width:0}}
