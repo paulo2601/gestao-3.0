@@ -88,3 +88,26 @@
 .ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:12px;border-top:1px solid var(--border,#dbe3ea);padding-top:18px;margin-top:12px}
 .ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form-actions .ui-button{min-height:44px;min-width:112px}
 @media(max-width:760px){.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}.ui-dialog[data-variant="personal-settlement-form"] .personal-settlements-v3__form-actions>.ui-button{flex:1;min-width:0}}
+
+/* Details: keep the origin screen and give items and receipts distinct, compact panels. */
+.settlement-detail-columns,.settlement-detail-panel{display:contents}
+.ui-dialog[data-variant="personal-settlement-detail"] .ui-dialog__content{background:var(--ui-surface-muted,#f3f6fa);padding:clamp(12px,2vw,26px)}
+.settlement-detail-polished{gap:18px;max-width:1440px;width:100%;margin:0 auto}
+.settlement-detail-polished .personal-settlements-v3__detail-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.settlement-detail-polished .personal-settlements-v3__detail-kpis>span{padding:16px 18px;border:1px solid #dce6ef;background:#edf4fd;color:#315e94;gap:7px}
+.settlement-detail-polished .personal-settlements-v3__detail-kpis>span.settlement-detail-paid{background:#eef8f2;color:#21714a;border-color:#d4e9dd}
+.settlement-detail-polished .personal-settlements-v3__detail-kpis>span.settlement-detail-balance{background:#e6f5ed;color:#17663f;border-color:#c9e8d6}
+.settlement-detail-polished .personal-settlements-v3__detail-kpis>span.is-owe{background:#fff1f2;color:#ab263b;border-color:#f3d2d8}
+.settlement-detail-polished .personal-settlements-v3__detail-kpis strong{font-size:clamp(1rem,2vw,1.55rem);font-variant-numeric:tabular-nums;color:inherit}
+.settlement-detail-polished .settlement-detail-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.settlement-detail-polished .settlement-detail-panel{display:grid;gap:12px;min-width:0;padding:16px;border:1px solid var(--ui-border,#dce6ef);border-radius:15px;background:var(--ui-surface,#fff);box-shadow:0 4px 14px #152b3b08}
+.settlement-detail-polished .personal-settlements-v3__detail-head{flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--ui-border,#dce6ef)}
+.settlement-detail-polished .personal-settlements-v3__detail-head h3{font-size:1rem}
+.settlement-detail-polished .personal-settlements-v3__history>div{background:var(--ui-surface-muted,#f8fafc);gap:10px;padding:10px}
+.settlement-detail-polished .personal-settlements-v3__history>div>span:first-child{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;min-width:0;gap:3px 8px}
+.settlement-detail-polished .settlement-detail-row-icon{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#e1eee8;color:#17663f}
+.settlement-detail-polished .personal-settlements-v3__history>div>span:first-child>strong,.settlement-detail-polished .personal-settlements-v3__history>div>span:first-child>small{grid-column:2;overflow-wrap:anywhere}
+.settlement-detail-polished .personal-settlements-v3__history>div>span:last-child{white-space:nowrap;gap:8px}
+.settlement-detail-polished .settlement-detail-empty{margin:0;padding:24px 12px;text-align:center;border:1px dashed var(--ui-border,#dce6ef);border-radius:10px;color:var(--ui-text-muted,#64748b);font-size:.9rem}
+@media(max-width:900px){.settlement-detail-polished .settlement-detail-columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.settlement-detail-polished .personal-settlements-v3__detail-kpis{gap:5px}.settlement-detail-polished .personal-settlements-v3__detail-kpis>span{padding:9px 6px;min-width:0;font-size:.73rem}.settlement-detail-polished .personal-settlements-v3__detail-kpis strong{font-size:clamp(.76rem,3.3vw,1rem);white-space:nowrap}.settlement-detail-polished .settlement-detail-panel{padding:10px}}
