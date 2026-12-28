@@ -1,5 +1,38 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from './Button';
+import { Pencil, Info, Wallet, Save, X } from 'lucide-react';
+import approvedEditStyles from '../../modules/finance/ui/personal-purchase-edit.css?raw';
+
+declare const __GESTAO_APP_VARIANT__: 'primary' | 'secondary';
+
+interface EditSummary {
+  name: string;
+  subtitle?: string;
+  details?: readonly { label: string; value: ReactNode }[];
+  amount?: string;
+  amountLabel?: string;
+}
+
+const standardEditStyles = `
+@media screen {
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .purchase-edit-form>.purchase-edit-fields{display:block!important}
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .finance-form-grid,
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .personal-settlements-v3__form,
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .budget-workspace__form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;width:100%;max-width:none;margin:0;padding:0;align-items:start}
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .ui-feedback,
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .dialog__actions,
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .finance-actions{grid-column:1/-1}
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .purchase-edit-fields>.ui-feedback{margin-bottom:12px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .purchase-edit-fields button[type="submit"]{min-height:42px;border-radius:10px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .purchase-edit-summary__details{margin-bottom:8px}
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .purchase-edit-fields .ui-field:has(textarea){grid-column:1/-1}
+}
+@media screen and (max-width:620px){
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .finance-form-grid,
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .personal-settlements-v3__form,
+ .ui-dialog[data-variant="personal-purchase-edit"] .standard-edit-layout .budget-workspace__form{grid-template-columns:minmax(0,1fr)}
+}
+`;
 
 interface DialogProps {
   open: boolean;
@@ -9,6 +42,7 @@ interface DialogProps {
   children?: ReactNode;
   footer?: ReactNode;
   headerActions?: ReactNode;
+  editSummary?: EditSummary | undefined;
   confirmLabel?: string;
   backLabel?: string;
   loading?: boolean;
@@ -52,6 +86,7 @@ export function Dialog({
   children,
   footer,
   headerActions,
+  editSummary,
   confirmLabel = 'Salvar',
   backLabel = 'Voltar',
   loading = false,
@@ -60,6 +95,8 @@ export function Dialog({
   onRefresh,
   onClose,
 }: DialogProps) {
+  const standardEdit = __GESTAO_APP_VARIANT__ === 'secondary' && !variant && (/^Editar(?:\s|$)/i.test(title) || !!editSummary);
+  const effectiveVariant = standardEdit ? 'personal-purchase-edit' : variant;
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
@@ -130,11 +167,11 @@ export function Dialog({
   }
 
   return (
-    <div className="ui-dialog-backdrop" data-variant={variant} role="presentation">
+    <div className="ui-dialog-backdrop" data-variant={effectiveVariant} role="presentation">
       <section
         ref={dialogRef}
         className="ui-dialog"
-        data-variant={variant}
+        data-variant={effectiveVariant}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -173,17 +210,25 @@ export function Dialog({
           </Button>
         </header>
 
-        <div className="ui-dialog__content">{children}</div>
+        <div className="ui-dialog__content">{standardEdit ? <div className="purchase-edit-layout standard-edit-layout">
+          <style>{approvedEditStyles}</style><style>{standardEditStyles}</style>
+          <aside className="purchase-edit-summary" aria-label="Resumo da edição">
+            <div className="purchase-edit-summary__identity"><span className="purchase-edit-summary__symbol"><Pencil size={25} aria-hidden="true"/></span><div><h3>{editSummary?.name || title}</h3><p>{editSummary?.subtitle || description || 'Altere as informações do cadastro.'}</p></div></div>
+            {!!editSummary?.details?.length && <dl className="purchase-edit-summary__details">{editSummary.details.map((detail,index)=><div key={index}><dt>{detail.label}</dt><dd>{detail.value}</dd></div>)}</dl>}
+            {editSummary?.amount !== undefined && <div className="purchase-edit-summary__amount"><Wallet size={25} aria-hidden="true"/><div><span>{editSummary.amountLabel || 'Valor'}</span><strong>{editSummary.amount}</strong></div></div>}
+          </aside>
+          <section className="purchase-edit-form" aria-label="Dados da edição"><h3 className="purchase-edit-form__title"><Info size={20} aria-hidden="true"/>Dados da edição</h3><div className="purchase-edit-fields">{children}</div></section>
+        </div> : children}</div>
 
         {(footer || onConfirm) && (
           <footer className="ui-dialog__footer">
-            {footer ?? <Button onClick={() => {
+            {footer ?? <>{standardEdit&&<Button variant="secondary" disabled={loading} onClick={onBack??onClose}><X size={17} aria-hidden="true"/>Cancelar</Button>}<Button onClick={() => {
               onConfirm?.();
               // Synchronous validation can return the same error without toggling loading.
               window.requestAnimationFrame(() => {
                 dialogRef.current?.querySelector<HTMLElement>('.ui-feedback--danger, .ui-feedback--warning')?.scrollIntoView({ block: 'center', behavior: 'auto' });
               });
-            }} loading={loading}>{confirmLabel}</Button>}
+            }} loading={loading}>{standardEdit&&<Save size={17} aria-hidden="true"/>}{standardEdit&&confirmLabel==='Salvar'?'Salvar alterações':confirmLabel}</Button></>}
           </footer>
         )}
       </section>
