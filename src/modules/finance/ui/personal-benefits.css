@@ -55,3 +55,59 @@
 .app-shell--personal .cards-page__list .personal-benefits__card-stats small{font-size:.65rem;line-height:1.15}
 .app-shell--personal .cards-page__list .personal-benefits__card-stats strong{font-size:clamp(.65rem,.82vw,.83rem);line-height:1.2;letter-spacing:-.025em;white-space:nowrap}
 @media(max-width:760px){.app-shell--personal .cards-page__list .personal-benefits__card-stats strong{font-size:.82rem}}
+
+/* Approved benefit statement; independent from the credit-card grid. */
+.ui-dialog[data-variant="personal-benefit-statement"] .ui-dialog__content{padding:12px;background:var(--ui-surface-muted,#f5f7f9)}
+.ui-dialog[data-variant="personal-benefit-statement"] .ui-dialog__header-main{min-width:0;flex-wrap:wrap;gap:8px}
+.ui-dialog[data-variant="personal-benefit-statement"] .ui-dialog__header-main>.ui-button{white-space:nowrap}
+.ui-dialog[data-variant="personal-benefit-statement"] .ui-dialog__heading{min-width:0}
+.ui-dialog[data-variant="personal-benefit-statement"] .ui-dialog__heading p{font-size:.85rem}
+.personal-benefits__panel:has(.benefit-statement-hero){max-width:1400px;margin:0 auto;background:transparent;border:0;padding:0;gap:12px}
+.benefit-statement-hero{display:grid;gap:12px;padding:14px;border-radius:16px;background:radial-gradient(ellipse at top right,#35b958 0%,transparent 48%),linear-gradient(135deg,#087a4c,#004a36);color:#fff;box-shadow:0 5px 14px #00593828}
+.benefit-statement-brand{display:flex;align-items:center;gap:14px}
+.benefit-statement-logo{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:13px;background:linear-gradient(135deg,#55d52e,#168c1a);font-size:1.75rem;font-weight:900;border:1px solid #b5f18a70}
+.benefit-statement-brand h2{margin:0;font-size:clamp(1.05rem,3.6vw,1.7rem);color:#fff}
+.benefit-statement-brand small{display:flex;align-items:center;gap:5px;color:#e3ffdf;font-size:.82rem}
+.benefit-statement-hero-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.benefit-statement-hero-metrics>div{background:#f8fbf9;color:#134331;border-radius:10px;padding:10px;display:grid;align-content:start;gap:5px;min-width:0}
+.benefit-statement-hero-metrics>div>span{display:flex;align-items:center;gap:4px;font-size:.77rem;line-height:1.2;font-weight:650}
+.benefit-statement-hero-metrics svg{flex:none}
+.benefit-statement-hero-metrics strong{font-size:clamp(.85rem,2.7vw,1.4rem);white-space:nowrap;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.benefit-statement-hero-metrics small{font-size:.7rem}
+.benefit-statement-progress{display:flex;align-items:center;gap:10px;font-size:.8rem}
+.benefit-statement-progress>div{flex:1;background:#ffffff40;border-radius:20px;overflow:hidden;height:10px}
+.benefit-statement-progress>div>span{display:block;height:100%;border-radius:20px;background:#9bfa84}
+.benefit-statement-progress>b{white-space:nowrap;padding:4px 8px;background:#ffffff25;border-radius:20px}
+.benefit-statement-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.benefit-statement-summary>div{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;min-width:0;color:#0b6942;background:#e8f7ef;border-color:#bce5ce}
+.benefit-statement-summary>div>svg{flex:none;width:34px;height:34px;background:#087d4c;color:#fff;border-radius:9px;padding:7px;box-sizing:border-box}
+.benefit-statement-summary>div>section{display:grid;gap:3px;min-width:0}
+.benefit-statement-summary span{color:inherit;font-weight:650;font-size:.78rem}
+.benefit-statement-summary strong{font-size:clamp(1rem,3vw,1.4rem);white-space:nowrap;font-variant-numeric:tabular-nums}
+.benefit-statement-summary>.benefit-metric--credit{background:#e8f1ff;border-color:#bfd6f7;color:#1654ac}
+.benefit-metric--credit>svg{background:#145cc9!important}
+.benefit-statement-summary>.benefit-metric--expense{background:#fff0f1;border-color:#f4c9ce;color:#b31a29}
+.benefit-metric--expense>svg{background:#c52535!important}
+.benefit-statement-summary>.benefit-metric--variation{background:#fff7e4;border-color:#efdba6;color:#946008}
+.benefit-metric--variation>svg{background:#b77b12!important}
+.benefit-statement-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+.benefit-statement-toolbar>label{display:flex;align-items:center;gap:8px;background:#eee7fb;border:1px solid #d9c8f6;border-radius:12px;padding:8px;color:#51249b;min-width:0}
+.benefit-statement-toolbar>label>span{display:grid;gap:3px;min-width:0;flex:1;font-size:.8rem}
+.benefit-statement-toolbar input{width:100%;min-width:0;box-sizing:border-box;font-size:.9rem;min-height:32px}
+.benefit-statement-toolbar .ui-button{white-space:nowrap;display:flex;gap:6px;align-items:center}
+.benefit-statement-activity,.personal-benefits__panel:has(.benefit-statement-hero) .personal-benefits__recurring{display:grid;gap:10px;background:var(--ui-surface,#fff);border:1px solid var(--ui-border,#dce3ed);border-radius:14px;padding:12px}
+.benefit-statement-activity h3{margin:0;display:flex;align-items:center;gap:8px;font-size:1.05rem}
+.benefit-statement-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.benefit-statement-filters .ui-button[aria-pressed=true]{background:#08784a;color:#fff;border-color:#08784a}
+.benefit-statement-search{display:flex;align-items:center;gap:9px;border:1px solid var(--ui-border,#dce3ed);border-radius:10px;padding:9px;min-width:0}
+.benefit-statement-search input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;outline:none}
+.benefit-statement-activity .personal-benefits__movements{display:grid;gap:6px}
+.benefit-statement-activity .personal-benefits__movements>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid var(--ui-border,#e1e6eb);border-radius:9px;padding:8px}
+.benefit-movement-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#e2f6e9;color:#087446}
+.benefit-debit .benefit-movement-icon{background:#ffe8e9;color:#c32635}
+.benefit-movement-description{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.benefit-movement-description small{color:var(--ui-text-muted,#64748b);font-size:.77rem}
+.benefit-movement-value{white-space:nowrap;color:#087446;font-variant-numeric:tabular-nums}
+.benefit-debit .benefit-movement-value{color:#c32635}
+@media(min-width:900px){.benefit-statement-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.benefit-statement-hero{padding:10px;gap:9px}.benefit-statement-hero-metrics{gap:5px}.benefit-statement-hero-metrics>div{padding:7px 5px}.benefit-statement-hero-metrics>div>span{font-size:.68rem;flex-wrap:wrap}.benefit-statement-hero-metrics svg{width:13px;height:13px}.benefit-statement-hero-metrics strong{font-size:clamp(.7rem,3.2vw,1rem)}.benefit-statement-summary>div{padding:9px;gap:6px}.benefit-statement-summary>div>svg{width:28px;height:28px;padding:5px}.benefit-statement-summary span{font-size:.72rem}.benefit-statement-summary strong{font-size:1rem}.benefit-statement-toolbar .ui-button{font-size:.78rem;padding:7px}.benefit-statement-toolbar>label>svg{display:none}.benefit-statement-activity{padding:9px}.benefit-movement-value{font-size:.9rem}}
