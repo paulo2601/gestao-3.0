@@ -7,8 +7,8 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import './personal-benefits.css';
 
 export type BenefitCard = { id: string; tenant_id: string; company_id: string; name: string; provider: string; opening_balance: number; status: string };
-type RecurringCredit = { id: string; card_id: string; description: string; amount: number; day_of_month: number; active: boolean };
-type BenefitMovement = { id: string; card_id: string; movement_date: string; description: string; amount: number; direction: 'credit' | 'debit' };
+type RecurringCredit = { id: string; card_id: string; description: string; amount: number; day_of_month: number; active: boolean;cost_center_id?:string|null };
+type BenefitMovement = { id: string; card_id: string; movement_date: string; description: string; amount: number; direction: 'credit' | 'debit';cost_center_id?:string|null };
 const brl = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 export const benefitBalance = (card: BenefitCard, movements: BenefitMovement[]) =>
   Number(card.opening_balance) + movements.filter(m => m.card_id === card.id).reduce((sum, m) => sum + Number(m.amount) * (m.direction === 'credit' ? 1 : -1), 0);
@@ -17,6 +17,8 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
   const [cards, setCards] = useState<BenefitCard[]>([]);
   const [movements, setMovements] = useState<BenefitMovement[]>([]);
   const [recurring, setRecurring] = useState<RecurringCredit[]>([]);
+  const [responsibles,setResponsibles]=useState<{id:string;name:string;company_id:string;status:string}[]>([]);
+  const [creditResponsible,setCreditResponsible]=useState<Record<string,string>>({});
   const [recurringAmount, setRecurringAmount] = useState<Record<string,string>>({});
   const [recurringDay, setRecurringDay] = useState<Record<string,string>>({});
   const [name, setName] = useState('VR Alimentação');
@@ -35,16 +37,18 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
     const companyIds = companyKeys.split(',').filter(Boolean);
     if (!companyIds.length) return;
     const db = getSupabaseClient();
-    const [c, m, rules] = await Promise.all([
+    const [c, m, rules, people] = await Promise.all([
       db.from('personal_benefit_cards').select('*').in('company_id', companyIds).eq('status', 'active'),
-      db.from('personal_benefit_movements').select('id,card_id,movement_date,description,amount,direction').in('company_id', companyIds).order('movement_date', { ascending: false }),
+      db.from('personal_benefit_movements').select('id,card_id,movement_date,description,amount,direction,cost_center_id').in('company_id', companyIds).order('movement_date', { ascending: false }),
       db.from('personal_benefit_recurring_credits').select('*').in('company_id', companyIds),
+      db.from('cost_centers').select('id,name,company_id,status').in('company_id',companyIds).returns<{id:string;name:string;company_id:string;status:string}[]>(),
     ]);
-    if (c.error || m.error || rules.error) { setError(c.error?.message || m.error?.message || rules.error?.message || 'Erro ao consultar benefícios'); return; }
+    if (c.error || m.error || rules.error || people.error) { setError(c.error?.message || m.error?.message || rules.error?.message || people.error?.message || 'Erro ao consultar benefícios'); return; }
     setError('');
     setCards((c.data || []) as BenefitCard[]);
     setMovements((m.data || []) as BenefitMovement[]);
     setRecurring((rules.data || []) as RecurringCredit[]);
+    setResponsibles(people.data??[]);
   }, [companyKeys]);
   useEffect(() => { void load(); const refresh = () => { void load(); }; window.addEventListener('finance-benefit-changed', refresh); return () => window.removeEventListener('finance-benefit-changed', refresh); }, [load]);
   async function create() {
@@ -57,21 +61,26 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
     if (issue) { setError(issue.message); return; }
     setCreating(false); setOpening('0'); await load();
   }
+  const responsibleFor=(card:BenefitCard)=>creditResponsible[card.id]??recurring.find(rule=>rule.card_id===card.id)?.cost_center_id??'';
+  const responsibleValid=(card:BenefitCard)=>responsibles.some(person=>person.company_id===card.company_id&&person.id===responsibleFor(card)&&person.status==='active');
+  const responsibleField=(card:BenefitCard)=><label>Responsável<select required value={responsibleFor(card)} onChange={e=>setCreditResponsible(current=>({...current,[card.id]:e.target.value}))}><option value="">Selecione o responsável</option>{responsibles.filter(person=>person.company_id===card.company_id&&person.status==='active').map(person=><option key={person.id} value={person.id}>{person.name}</option>)}</select></label>;
   async function saveRecurring(card: BenefitCard) {
+    if(!responsibleValid(card)){setError('Selecione o responsável pelo crédito.');return;}
     const amount = Number((recurringAmount[card.id] || '').replace(',', '.'));
     const day = Number(recurringDay[card.id]);
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(day) || day < 1 || day > 31) { setError('Informe valor e dia do mês válidos.'); return; }
     setBusy(true); setError('');
-    const { error: issue } = await getSupabaseClient().from('personal_benefit_recurring_credits').upsert({ tenant_id: card.tenant_id, company_id: card.company_id, card_id: card.id, description: 'Crédito mensal de ' + card.name, amount, day_of_month: day, active: true }, { onConflict: 'card_id' });
+    const { error: issue } = await getSupabaseClient().from('personal_benefit_recurring_credits').upsert({ tenant_id: card.tenant_id, company_id: card.company_id, card_id: card.id, description: 'Crédito mensal de ' + card.name, amount, day_of_month: day, active: true,cost_center_id:responsibleFor(card) }, { onConflict: 'card_id' });
     setBusy(false); if (issue) { setError(issue.message); return; } await load();
   }
   async function confirmCredit(card: BenefitCard, rule: RecurringCredit) {
+    if(!responsibleValid(card)){setError('Selecione o responsável pelo recebimento.');return;}
     const now = new Date(); const year = now.getFullYear(); const month = now.getMonth();
     const day = Math.min(rule.day_of_month, new Date(year, month + 1, 0).getDate());
     const date = [year, String(month + 1).padStart(2,'0'), String(day).padStart(2,'0')].join('-');
     if (new Date(year, month, day) > now) { setError('O crédito mensal ainda não venceu.'); return; }
     setBusy(true); setError('');
-    const { error: issue } = await getSupabaseClient().from('personal_benefit_movements').insert({ tenant_id: card.tenant_id, company_id: card.company_id, card_id: card.id, movement_date: date, description: rule.description, amount: rule.amount, direction: 'credit', recurring_credit_id: rule.id });
+    const { error: issue } = await getSupabaseClient().from('personal_benefit_movements').insert({ tenant_id: card.tenant_id, company_id: card.company_id, card_id: card.id, movement_date: date, description: rule.description, amount: rule.amount, direction: 'credit', recurring_credit_id: rule.id,cost_center_id:responsibleFor(card) });
     setBusy(false); if (issue) { setError(issue.code === '23505' ? 'Este crédito mensal já foi confirmado.' : issue.message); return; }
     await load(); window.dispatchEvent(new Event('finance-benefit-changed'));
   }
@@ -129,10 +138,10 @@ export function PersonalBenefits({ companies, createSignal = 0 }: { companies: r
       <section className="benefit-statement-activity"><h3><List size={23}/> Movimentações do mês ({filteredMovements.length})</h3>
         <div className="benefit-statement-filters" role="group" aria-label="Filtrar movimentações">{([{value:'all',label:'Todas'},{value:'credit',label:'Entradas'},{value:'debit',label:'Saídas'}] as const).map(option=><Button key={option.value} variant="secondary" aria-pressed={movementFilter===option.value} onClick={()=>setMovementFilter(option.value)}>{option.label}</Button>)}</div>
         <label className="benefit-statement-search"><Search size={20}/><input aria-label="Pesquisar movimentações" placeholder="Filtrar por descrição, data ou valor..." value={movementSearch} onChange={e=>setMovementSearch(e.target.value)}/></label>
-        {filteredMovements.length===0?<p>Nenhuma movimentação encontrada.</p>:<div className="personal-benefits__movements">{filteredMovements.map(m=><div key={m.id} className={m.direction==='credit'?'benefit-credit':'benefit-debit'}><span className="benefit-movement-icon">{m.direction==='credit'?<CreditCard size={20}/>:<ShoppingCart size={20}/>}</span><span className="benefit-movement-description"><strong>{m.description}</strong><small>{m.movement_date.split('-').reverse().join('/')}</small></span><strong className="benefit-movement-value">{m.direction==='credit'?'+':'−'} {brl(Number(m.amount))}</strong></div>)}</div>}
+        {filteredMovements.length===0?<p>Nenhuma movimentação encontrada.</p>:<div className="personal-benefits__movements">{filteredMovements.map(m=><div key={m.id} className={m.direction==='credit'?'benefit-credit':'benefit-debit'}><span className="benefit-movement-icon">{m.direction==='credit'?<CreditCard size={20}/>:<ShoppingCart size={20}/>}</span><span className="benefit-movement-description"><strong>{m.description}</strong><small>{m.movement_date.split('-').reverse().join('/')}{m.cost_center_id?` · ${responsibles.find(person=>person.id===m.cost_center_id)?.name??'Sem responsável'}`:''}</small></span><strong className="benefit-movement-value">{m.direction==='credit'?'+':'−'} {brl(Number(m.amount))}</strong></div>)}</div>}
       </section>
       <div className="personal-benefits__recurring"><h3>Crédito mensal</h3>
-        {recurring.find(rule => rule.card_id === activeCard.id && rule.active) ? (() => { const rule = recurring.find(item => item.card_id === activeCard.id && item.active)!; const now = new Date(); const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); const credited = movements.some(m => m.card_id === activeCard.id && m.direction === 'credit' && m.movement_date.startsWith(currentMonth) && m.description === rule.description); return <div><p>{brl(Number(rule.amount))} · dia {rule.day_of_month} · {credited ? 'Crédito registrado neste mês' : 'Aguardando confirmação'}</p><Button disabled={busy || credited} onClick={() => { void confirmCredit(activeCard, rule); }}>Confirmar recebimento deste mês</Button></div>; })() : <div className="personal-benefits__form"><label>Valor mensal (R$)<input type="number" min="0.01" step="0.01" value={recurringAmount[activeCard.id] || ''} onChange={e => setRecurringAmount(v => ({ ...v, [activeCard.id]: e.target.value }))} /></label><label>Dia do crédito<input type="number" min="1" max="31" value={recurringDay[activeCard.id] || ''} onChange={e => setRecurringDay(v => ({ ...v, [activeCard.id]: e.target.value }))} /></label><Button disabled={busy} onClick={() => { void saveRecurring(activeCard); }}>Configurar crédito mensal</Button></div>}
+        {recurring.find(rule => rule.card_id === activeCard.id && rule.active) ? (() => { const rule = recurring.find(item => item.card_id === activeCard.id && item.active)!; const now = new Date(); const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'); const credited = movements.some(m => m.card_id === activeCard.id && m.direction === 'credit' && m.movement_date.startsWith(currentMonth) && m.description === rule.description); return <div><p>{brl(Number(rule.amount))} · dia {rule.day_of_month} · {credited ? 'Crédito registrado neste mês' : 'Aguardando confirmação'}</p>{!credited&&responsibleField(activeCard)}<Button disabled={busy || credited} onClick={() => { void confirmCredit(activeCard, rule); }}>Confirmar recebimento deste mês</Button></div>; })() : <div className="personal-benefits__form"><label>Valor mensal (R$)<input type="number" min="0.01" step="0.01" value={recurringAmount[activeCard.id] || ''} onChange={e => setRecurringAmount(v => ({ ...v, [activeCard.id]: e.target.value }))} /></label><label>Dia do crédito<input type="number" min="1" max="31" value={recurringDay[activeCard.id] || ''} onChange={e => setRecurringDay(v => ({ ...v, [activeCard.id]: e.target.value }))} /></label>{responsibleField(activeCard)}<Button disabled={busy} onClick={() => { void saveRecurring(activeCard); }}>Configurar crédito mensal</Button></div>}
       </div>
     </div>}
     </Dialog>
