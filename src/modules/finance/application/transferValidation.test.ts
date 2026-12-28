@@ -20,6 +20,11 @@ describe('normalizeFinancialTransfer', () => {
     });
   });
 
+  it('preserves the selected transfer responsible without changing legacy requests', () => {
+    expect(normalizeFinancialTransfer({...base,costCenterId:' person-1 '}).costCenterId).toBe('person-1');
+    expect(normalizeFinancialTransfer(base)).not.toHaveProperty('costCenterId');
+  });
+
   it('rejects transfer to the same account', () => {
     expect(() => normalizeFinancialTransfer({ ...base, toAccountId: ' from ' })).toThrow(/different/);
   });
