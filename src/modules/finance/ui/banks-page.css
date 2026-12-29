@@ -99,3 +99,31 @@
 .app-shell--personal .banks-page .banks-page__menu-trigger.ui-button{right:7px}
 .app-shell--personal .banks-page__menu{top:37px}
 @media(min-width:1250px){.app-shell--personal .banks-page__accounts{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}}
+
+/* Personal banks: match the approved cards overview, without stretching the last row. */
+@media(min-width:1000px){
+  .app-shell--personal .banks-page__accounts{
+    --personal-bank-row-height:clamp(110px,calc((100dvh - 240px)/4),148px);
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-auto-rows:var(--personal-bank-row-height);gap:10px;
+    align-items:start;align-content:start;min-height:0;
+  }
+  .app-shell--personal .banks-page__accounts>.banks-page__account-wrap{
+    width:100%;min-width:0;max-width:100%;height:var(--personal-bank-row-height);
+    min-height:0;max-height:var(--personal-bank-row-height);box-sizing:border-box;align-self:start;
+  }
+  .app-shell--personal .banks-page .banks-page__account-card{
+    width:100%;height:var(--personal-bank-row-height);min-height:0;
+    max-height:var(--personal-bank-row-height);box-sizing:border-box;aspect-ratio:auto;
+    grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+    padding:10px 14px;gap:8px;align-content:space-between;border-radius:14px;
+  }
+  .app-shell--personal .banks-page__account-copy>strong{
+    font-size:clamp(.94rem,1.25vw,1.18rem);line-height:1.2;
+  }
+  .app-shell--personal .banks-page__account-balance{
+    align-self:end;display:grid;gap:4px;justify-content:start;
+    font-size:clamp(1.1rem,1.6vw,1.5rem);line-height:1.2;padding:3px 0;
+  }
+  .app-shell--personal .banks-page__account-balance::before{font-size:.79rem;}
+}
