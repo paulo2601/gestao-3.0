@@ -77,7 +77,7 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
             --jq '.artifacts[] | select(.expired == false and (.name | startswith("secondary-public-assets-")) and .workflow_run.head_branch == "feature/dual-app-installations") | [.id, .workflow_run.id, .created_at] | @tsv' \
             > "$RUNNER_TEMP/secondary-history/list.tsv"
-          sort -k3,3r "$RUNNER_TEMP/secondary-history/list.tsv" | awk -v current="$GITHUB_RUN_ID" '$2 != current && !seen[$2]++ && ++n <= 3 {print $1}' > "$RUNNER_TEMP/secondary-history/ids.txt"
+          sort -k3,3r "$RUNNER_TEMP/secondary-history/list.tsv" | awk -v current="$GITHUB_RUN_ID" '$2 != current && !seen[$2]++ && ++n <= 12 {print $1}' > "$RUNNER_TEMP/secondary-history/ids.txt"
           while IFS= read -r artifact; do
             test -n "$artifact" || continue
             archive="$RUNNER_TEMP/secondary-history/$artifact.zip"
@@ -100,7 +100,7 @@ jobs:
       - name: Deploy only the secondary Worker
         run: npx wrangler deploy --config wrangler.secondary.jsonc
 
-      - name: Verify published card modules and version
+      - name: Verify published bank and card modules and version
         shell: bash
         run: |
           set -euo pipefail
@@ -115,10 +115,13 @@ jobs:
           done
           test "$verified" = true
           shopt -s nullglob
-          modules=(dist/assets/CardsPage-*.js)
-          test "${#modules[@]}" -gt 0
+          bank_modules=(dist/assets/BanksPage-*.js)
+          card_modules=(dist/assets/CardsPage-*.js)
+          test "${#bank_modules[@]}" -gt 0
+          test "${#card_modules[@]}" -gt 0
+          modules=("${bank_modules[@]}" "${card_modules[@]}")
           for module in "${modules[@]}"; do
-            curl -fsS --compressed --retry 3 --max-time 30 "$origin/assets/$(basename "$module")" -o "$RUNNER_TEMP/card-module.js"
-            cmp -s "$module" "$RUNNER_TEMP/card-module.js" || { echo "Published module differs: $module"; exit 1; }
+            curl -fsS --compressed --retry 3 --max-time 30 "$origin/assets/$(basename "$module")" -o "$RUNNER_TEMP/finance-module.js"
+            cmp -s "$module" "$RUNNER_TEMP/finance-module.js" || { echo "Published module differs: $module"; exit 1; }
             echo "Verified published module: $(basename "$module")"
           done
