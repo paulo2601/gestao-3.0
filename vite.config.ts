@@ -49,6 +49,22 @@ export default defineConfig({
     __GESTAO_APP_VARIANT__: JSON.stringify(appVariant),
   },
   plugins: [
+    // Keep the personal app's most-used routes in the initial module graph.
+    // The business build retains its original lazy loading behavior.
+    {
+      name: 'gestao-personal-eager-finance-routes',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!secondary || !id.replaceAll('\\\\','/').endsWith('/src/app/AppShell.tsx')) return;
+        let transformed = code;
+        for (const page of ['BanksPage', 'CardsPage']) {
+          const lazyRoute = "const " + page + "=lazy(()=>import('../modules/finance/ui/" + page + "').then(m=>({default:m." + page + "})));";
+          if (!transformed.includes(lazyRoute)) throw new Error('Personal eager route not found: ' + page);
+          transformed = transformed.replace(lazyRoute, "import { " + page + " } from '../modules/finance/ui/" + page + "';");
+        }
+        return { code: transformed, map: null };
+      },
+    },
     react(),
     {
       name: 'gestao-app-variant',
