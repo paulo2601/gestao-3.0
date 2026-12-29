@@ -59,6 +59,7 @@ jobs:
           test -s dist/gestao-secondary-icon-192.png
           test -s dist/gestao-secondary-icon-512.png
           node scripts/validate-secondary-build.mjs
+          find dist/assets -type f -printf '%P\n' | sort > "$RUNNER_TEMP/secondary-current-assets.txt"
       # Archive this build's public assets, before merging previous versions.
       - name: Archive public assets for compatible future releases
         uses: actions/upload-artifact@v4
@@ -114,14 +115,33 @@ jobs:
             sleep 5
           done
           test "$verified" = true
-          shopt -s nullglob
-          bank_modules=(dist/assets/BanksPage-*.js)
-          card_modules=(dist/assets/CardsPage-*.js)
-          test "${#bank_modules[@]}" -gt 0
-          test "${#card_modules[@]}" -gt 0
-          modules=("${bank_modules[@]}" "${card_modules[@]}")
-          for module in "${modules[@]}"; do
-            curl -fsS --compressed --retry 3 --max-time 30 "$origin/assets/$(basename "$module")" -o "$RUNNER_TEMP/finance-module.js"
-            cmp -s "$module" "$RUNNER_TEMP/finance-module.js" || { echo "Published module differs: $module"; exit 1; }
-            echo "Verified published module: $(basename "$module")"
-          done
+          # Verify every JS/CSS dependency from the fresh build, not only route chunks.
+          export GESTAO_VERIFY_ORIGIN="$origin"
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          const origin=process.env.GESTAO_VERIFY_ORIGIN;
+          const files=(await readFile(join(process.env.RUNNER_TEMP,'secondary-current-assets.txt'),'utf8')).trim().split('\n').filter(Boolean).filter(name=>/\.(?:js|css)$/.test(name));
+          if(!files.length)throw new Error('No current JavaScript or CSS assets');
+          async function verify(name){
+            const expected=await readFile(join('dist/assets',name));
+            let last;
+            for(let attempt=0;attempt<3;attempt++){
+              try{
+                const response=await fetch(origin+'/assets/'+name,{signal:AbortSignal.timeout(30000)});
+                const type=response.headers.get('content-type')??'';
+                if(!response.ok||!(name.endsWith('.js')?/javascript|ecmascript/i:/text\/css/i).test(type))throw new Error('HTTP '+response.status+' / '+type);
+                if(!Buffer.from(await response.arrayBuffer()).equals(expected))throw new Error('Published bytes differ');
+                return;
+              }catch(error){last=error;await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));}
+            }
+            throw new Error(name+': '+last);
+          }
+          for(let offset=0;offset<files.length;offset+=8)await Promise.all(files.slice(offset,offset+8).map(verify));
+          console.log('Verified current JS/CSS files: '+files.length);
+          for(const path of ['/bancos','/cartoes']){
+            const response=await fetch(origin+path+'?_verify='+process.env.GITHUB_SHA,{headers:{accept:'text/html','sec-fetch-mode':'navigate'},signal:AbortSignal.timeout(30000)});
+            if(!response.ok||!(await response.text()).includes('Gestão Pessoal'))throw new Error('Route shell unavailable: '+path);
+            console.log('Verified route shell: '+path);
+          }
+          JS
