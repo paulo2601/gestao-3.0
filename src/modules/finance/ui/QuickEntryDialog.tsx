@@ -949,7 +949,6 @@ export function QuickEntryDialog({ open, companies, initialCompanyId = '', initi
             <Input label="Valor" autoComplete={PERSONAL_APP ? "off" : undefined} inputMode="numeric" placeholder="R$ 0,00" value={formatMoneyDigits(form.amountDigits)} onChange={(event) => set('amountDigits', digitsOnly(event.target.value))} required />
           </div>
           <Input label="Descrição" autoComplete={PERSONAL_APP ? "off" : undefined} placeholder="Ex.: Café da manhã" value={form.description} onChange={(event) => smartFill(event.target.value)} required />
-          {PERSONAL_APP&&personalMatch&&<small className="quick-entry__smart-hint" role="status">Sugestão pelo histórico: {personalMatch.description}. Confira os dados antes de lançar.</small>}
 
           <div className="quick-entry__two-col">
             <div className="quick-entry__registry-field"><div className="quick-entry__registry-control">
