@@ -21,7 +21,7 @@ export class AppErrorBoundary extends Component<Props, State> {
     console.error('Falha inesperada na interface do Gestão 3.0', error, info);
     if (__GESTAO_APP_VARIANT__ === 'secondary') this.setState({componentStack: (info.componentStack ?? '').slice(0,1800)});
     // A deployment can replace a lazy-loaded asset while an older app is open.
-    // Recover once per old build, only for chunk errors in the personal app.
+    // Recover once per build pair, only for chunk errors in the personal app.
     if (__GESTAO_APP_VARIANT__ === 'secondary' && isChunkLoadError(error)) {
       void this.recoverObsoleteBuild();
     }
@@ -32,7 +32,9 @@ export class AppErrorBoundary extends Component<Props, State> {
       const response = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) return;
       const payload = await response.json() as { version?: string };
-      if (!payload.version || payload.version === __BUILD_VERSION__) return;
+      if (!payload.version) return;
+      // Even the current build can encounter a transient failed module request.
+      // Reload at most once for each build pair in this tab, never for ordinary form errors.
       const key = 'gestao-chunk-recovery';
       const attempt = `${__BUILD_VERSION__}:${payload.version}`;
       if (sessionStorage.getItem(key) === attempt) return;
