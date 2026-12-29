@@ -98,26 +98,30 @@ jobs:
             done < <(find "$unpack" -type f -print0)
             echo "Retained assets from artifact $artifact"
           done < "$RUNNER_TEMP/secondary-history/ids.txt"
-      - name: Deploy only the secondary Worker
-        run: npx wrangler deploy --config wrangler.secondary.jsonc
-
-      - name: Verify published bank and card modules and version
+      - name: Prepare and verify a staged release
         shell: bash
         run: |
           set -euo pipefail
           origin="https://gestao-3-0-2.pauloroberto-87.workers.dev"
-          verified=false
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsS --max-time 20 -H 'Cache-Control: no-cache' "$origin/version.json?build=$GITHUB_SHA" | jq -e --arg sha "$GITHUB_SHA" '.version == $sha' >/dev/null; then
-              verified=true
-              break
-            fi
-            sleep 5
-          done
-          test "$verified" = true
-          # Verify every JS/CSS dependency from the fresh build, not only route chunks.
           export GESTAO_VERIFY_ORIGIN="$origin"
+          mkdir -p "$RUNNER_TEMP/secondary-release"
+          release="$RUNNER_TEMP/secondary-release"
+          cp dist/index.html "$release/new-index.html"
+          cp dist/version.json "$release/new-version.json"
+          curl -fsS --retry 3 --max-time 30 -H 'Cache-Control: no-cache' "$origin/version.json?stage=$GITHUB_SHA" -o "$release/old-version.json"
+          curl -fsS --retry 3 --max-time 30 -H 'Cache-Control: no-cache' -H 'Accept: text/html' "$origin/?stage=$GITHUB_SHA" -o "$release/old-index.html"
+          old_version=$(jq -er '.version' "$release/old-version.json")
+          grep -Fq "$old_version" "$release/old-index.html" || { echo 'Live HTML and version differ; abort before deployment'; exit 1; }
+          # Do not stage a shell unless all its direct asset references are retained.
           node --input-type=module <<'JS'
+          import {readFile,access} from 'node:fs/promises';
+          import {join} from 'node:path';
+          const html=await readFile(join(process.env.RUNNER_TEMP,'secondary-release','old-index.html'),'utf8');
+          const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m=>m[1]);
+          if(!assets.some(name=>name.endsWith('.js')))throw new Error('Previous shell has no JavaScript entry');
+          for(const asset of assets)await access(join('dist',asset.slice(1)));
+          JS
+          cat > "$release/verify-assets.mjs" <<'JS'
           import {readFile} from 'node:fs/promises';
           import {join} from 'node:path';
           const origin=process.env.GESTAO_VERIFY_ORIGIN;
@@ -125,23 +129,53 @@ jobs:
           if(!files.length)throw new Error('No current JavaScript or CSS assets');
           async function verify(name){
             const expected=await readFile(join('dist/assets',name));
-            let last;
-            for(let attempt=0;attempt<3;attempt++){
-              try{
-                const response=await fetch(origin+'/assets/'+name,{signal:AbortSignal.timeout(30000)});
-                const type=response.headers.get('content-type')??'';
-                if(!response.ok||!(name.endsWith('.js')?/javascript|ecmascript/i:/text\/css/i).test(type))throw new Error('HTTP '+response.status+' / '+type);
-                if(!Buffer.from(await response.arrayBuffer()).equals(expected))throw new Error('Published bytes differ');
-                return;
-              }catch(error){last=error;await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));}
-            }
-            throw new Error(name+': '+last);
+            const response=await fetch(origin+'/assets/'+name,{signal:AbortSignal.timeout(20000),headers:{'Cache-Control':'no-cache','Accept':name.endsWith('.js')?'*/*':'text/css,*/*;q=0.1'}});
+            const type=response.headers.get('content-type')??'';
+            if(!response.ok||!(name.endsWith('.js')?/javascript|ecmascript/i:/text\/css/i).test(type))throw new Error('HTTP '+response.status+' / '+type+' / '+(response.headers.get('cf-ray')??''));
+            if(!Buffer.from(await response.arrayBuffer()).equals(expected))throw new Error('Published bytes differ');
           }
-          for(let offset=0;offset<files.length;offset+=8)await Promise.all(files.slice(offset,offset+8).map(verify));
-          console.log('Verified current JS/CSS files: '+files.length);
-          for(const path of ['/bancos','/cartoes']){
-            const response=await fetch(origin+path+'?_verify='+process.env.GITHUB_SHA,{headers:{accept:'text/html','sec-fetch-mode':'navigate'},signal:AbortSignal.timeout(30000)});
-            if(!response.ok||!(await response.text()).includes('Gestão Pessoal'))throw new Error('Route shell unavailable: '+path);
-            console.log('Verified route shell: '+path);
+          let remaining=files;
+          for(let attempt=1;attempt<=8;attempt++){
+            const failed=[];
+            for(let offset=0;offset<remaining.length;offset+=6){
+              await Promise.all(remaining.slice(offset,offset+6).map(async name=>{try{await verify(name);}catch(error){failed.push(name);console.warn(name+': '+error.message);}}));
+            }
+            if(!failed.length){console.log('Verified current JS/CSS files: '+files.length);break;}
+            if(attempt===8)throw new Error('Assets still unavailable: '+failed.join(', '));
+            remaining=failed;
+            await new Promise(resolve=>setTimeout(resolve,5000));
           }
           JS
+          # Phase one: ship both asset generations while keeping the live shell.
+          cp "$release/old-index.html" dist/index.html
+          cp "$release/old-version.json" dist/version.json
+          npx wrangler deploy --config wrangler.secondary.jsonc
+          node "$release/verify-assets.mjs"
+          # Restore the candidate shell only after the asset checks passed.
+          cp "$release/new-index.html" dist/index.html
+          cp "$release/new-version.json" dist/version.json
+
+      - name: Activate the verified secondary release
+        run: npx wrangler deploy --config wrangler.secondary.jsonc
+
+      - name: Verify published application and assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="https://gestao-3-0-2.pauloroberto-87.workers.dev"
+          export GESTAO_VERIFY_ORIGIN="$origin"
+          verified=false
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if curl -fsS --max-time 20 -H 'Cache-Control: no-cache' "$origin/version.json?build=$GITHUB_SHA" | jq -e --arg sha "$GITHUB_SHA" '.version == $sha' >/dev/null; then
+              verified=true
+              break
+            fi
+            sleep 5
+          done
+          test "$verified" = true
+          node "$RUNNER_TEMP/secondary-release/verify-assets.mjs"
+          for route in /bancos /cartoes; do
+            curl -fsS --retry 3 --max-time 30 -H 'Cache-Control: no-cache' -H 'Accept: text/html' -H 'Sec-Fetch-Mode: navigate' "$origin$route?_verify=$GITHUB_SHA" -o "$RUNNER_TEMP/route-shell.html"
+            cmp -s dist/index.html "$RUNNER_TEMP/route-shell.html" || { echo "Route shell differs: $route"; exit 1; }
+            echo "Verified route shell: $route"
+          done
