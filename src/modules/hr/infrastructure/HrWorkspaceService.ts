@@ -419,6 +419,23 @@ export async function saveClockAdjustment(input:{tenantId:string;companyId:strin
  if(!r.data||r.data.employment_contract_id!==input.employmentContractId||r.data.attendance_date!==input.attendanceDate||r.data.punch_kind!==input.punchKind||String(r.data.corrected_time).slice(0,5)!==input.correctedTime)throw new Error('A correção não foi confirmada pelo banco. Tente novamente.');
 }
 
+/** Atomic day correction using the existing RLS and clock-adjustment audit trigger. */
+export async function saveClockDayAdjustments(input:{tenantId:string;companyId:string;employmentContractId:string;attendanceDate:string;reason:string;punches:{punchKind:ClockPunchKind;correctedTime:string;originalTime:string|null}[]}):Promise<void>{
+ if(!input.punches.length||input.punches.length>4||new Set(input.punches.map(p=>p.punchKind)).size!==input.punches.length)throw new Error('Marcações inválidas.');
+ if(input.reason.trim().length<5)throw new Error('Informe a justificativa.');
+ const now=new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo',hour12:false});
+ if(input.attendanceDate>now.slice(0,10)||input.punches.some(p=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.correctedTime)||input.attendanceDate===now.slice(0,10)&&p.correctedTime>now.slice(11,16)))throw new Error('Horário inválido ou futuro.');
+ const client=getSupabaseClient();
+ const auth=await client.auth.getUser();if(auth.error||!auth.data.user)throw new Error('Sessão inválida. Entre novamente.');
+ const contract=await client.from('employment_contracts').select('id').eq('tenant_id',input.tenantId).eq('company_id',input.companyId).eq('id',input.employmentContractId).single();
+ if(contract.error||!contract.data)throw new Error('Contrato não localizado no escopo autorizado.');
+ const timestamp=new Date().toISOString();
+ const rows=input.punches.map(p=>({tenant_id:input.tenantId,company_id:input.companyId,employment_contract_id:input.employmentContractId,attendance_date:input.attendanceDate,punch_kind:p.punchKind,corrected_time:p.correctedTime,original_time:p.originalTime,reason:input.reason.trim(),changed_by:auth.data.user.id,created_at:timestamp}));
+ const result=await client.from('employee_clock_adjustments').upsert(rows,{onConflict:'employment_contract_id,attendance_date,punch_kind'}).select('employment_contract_id,attendance_date,punch_kind,corrected_time');
+ if(result.error)throw result.error;
+ if(result.data?.length!==rows.length||!rows.every(p=>result.data?.some(r=>r.employment_contract_id===p.employment_contract_id&&r.attendance_date===p.attendance_date&&r.punch_kind===p.punch_kind&&String(r.corrected_time).slice(0,5)===p.corrected_time)))throw new Error('O banco não confirmou todas as correções. Reconsulte antes de tentar novamente.');
+}
+
 export type ClockCancellation={employment_contract_id:string;attendance_date:string;punch_kind:ClockPunchKind|'all';reason:string;cancelled_at:string};
 export async function listClockCancellations(ids:string[],start:string,end:string):Promise<ClockCancellation[]>{
  if(!ids.length)return[];
