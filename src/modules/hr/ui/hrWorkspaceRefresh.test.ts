@@ -8,6 +8,7 @@ import noticeSource from '../../../app/UpdateNotice.tsx?raw';
 import bootstrapSource from '../../../main.tsx?raw';
 import attendanceSource from './HrAttendanceSection.tsx?raw';
 import monthlySource from './HrMonthlyClockClosing.tsx?raw';
+import serviceSource from '../infrastructure/HrWorkspaceService.ts?raw';
 describe('HR refresh navigation',()=>{
  it('restores each HR tab from a reconstructed URL, including both clock screens and compliance',()=>{
   for(const {id} of tabs){
@@ -39,5 +40,20 @@ describe('HR refresh navigation',()=>{
   expect(noticeSource).toContain("new Event('gestao-check-update')");
   expect(bootstrapSource).toContain("addEventListener('gestao-check-update'");
   expect(noticeSource).toContain('version===deferredVersion');
+ });
+});
+
+describe('monthly inline correction',()=>{
+ it('expands the selected employee and filters only pending days',()=>{
+  expect(monthlySource).toContain('aria-expanded={selected===r.employee.employmentContractId}');
+  expect(monthlySource).toContain('r.days.filter(pendingDay).map');
+  expect(monthlySource).toContain('onSaved={()=>setRefresh(v=>v+1)}');
+  expect(monthlySource).toContain('Confirmo os horários efetivamente trabalhados.');
+  expect(monthlySource).not.toContain('const openDay=');
+ });
+ it('saves only changed punches in one audited write',()=>{
+  expect(monthlySource).toContain('punches:changed');
+  expect(serviceSource).toContain(".upsert(rows,{onConflict:'employment_contract_id,attendance_date,punch_kind'})");
+  expect(serviceSource).toContain('changed_by:userId');
  });
 });
