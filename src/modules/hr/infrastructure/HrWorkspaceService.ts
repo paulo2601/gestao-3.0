@@ -427,10 +427,11 @@ export async function saveClockDayAdjustments(input:{tenantId:string;companyId:s
  if(input.attendanceDate>now.slice(0,10)||input.punches.some(p=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(p.correctedTime)||input.attendanceDate===now.slice(0,10)&&p.correctedTime>now.slice(11,16)))throw new Error('Horário inválido ou futuro.');
  const client=getSupabaseClient();
  const auth=await client.auth.getUser();if(auth.error||!auth.data.user)throw new Error('Sessão inválida. Entre novamente.');
+ const userId=auth.data.user.id;
  const contract=await client.from('employment_contracts').select('id').eq('tenant_id',input.tenantId).eq('company_id',input.companyId).eq('id',input.employmentContractId).single();
  if(contract.error||!contract.data)throw new Error('Contrato não localizado no escopo autorizado.');
  const timestamp=new Date().toISOString();
- const rows=input.punches.map(p=>({tenant_id:input.tenantId,company_id:input.companyId,employment_contract_id:input.employmentContractId,attendance_date:input.attendanceDate,punch_kind:p.punchKind,corrected_time:p.correctedTime,original_time:p.originalTime,reason:input.reason.trim(),changed_by:auth.data.user.id,created_at:timestamp}));
+ const rows=input.punches.map(p=>({tenant_id:input.tenantId,company_id:input.companyId,employment_contract_id:input.employmentContractId,attendance_date:input.attendanceDate,punch_kind:p.punchKind,corrected_time:p.correctedTime,original_time:p.originalTime,reason:input.reason.trim(),changed_by:userId,created_at:timestamp}));
  const result=await client.from('employee_clock_adjustments').upsert(rows,{onConflict:'employment_contract_id,attendance_date,punch_kind'}).select('employment_contract_id,attendance_date,punch_kind,corrected_time');
  if(result.error)throw result.error;
  if(result.data?.length!==rows.length||!rows.every(p=>result.data?.some(r=>r.employment_contract_id===p.employment_contract_id&&r.attendance_date===p.attendance_date&&r.punch_kind===p.punch_kind&&String(r.corrected_time).slice(0,5)===p.corrected_time)))throw new Error('O banco não confirmou todas as correções. Reconsulte antes de tentar novamente.');
