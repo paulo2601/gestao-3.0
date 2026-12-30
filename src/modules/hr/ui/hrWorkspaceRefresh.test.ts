@@ -47,7 +47,9 @@ describe('monthly inline correction',()=>{
  it('expands the selected employee and filters only pending days',()=>{
   expect(monthlySource).toContain('aria-expanded={selected===r.employee.employmentContractId}');
   expect(monthlySource).toContain('r.days.filter(pendingDay).map');
-  expect(monthlySource).toContain('onSaved={()=>setRefresh(v=>v+1)}');
+  expect(monthlySource).toContain('=>applySavedDay(r.employee.employmentContractId,day,punches,worked,difference)');
+  expect(monthlySource).toContain('setPunchesByDay(previous=>new Map(previous).set');
+  expect(monthlySource).toContain('setRows(previous=>previous.map');
   expect(monthlySource).toContain('Confirmo os horários efetivamente trabalhados.');
   expect(monthlySource).not.toContain('const openDay=');
  });
