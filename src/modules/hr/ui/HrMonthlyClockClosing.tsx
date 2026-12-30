@@ -13,7 +13,7 @@ import {Button} from '../../../shared/ui/Button';
 import {Card} from '../../../shared/ui/Card';
 
 type Employee=HrEmployeeRow&{companyId:string;companyName:string;tenantId:string};
-type Day={date:string;scheduled:number;worked:number|null;status:string;difference:number|null;excusedHoliday?:boolean;draft?:ClockDayDraft};
+type Day={date:string;scheduled:number;worked:number|null;status:string;difference:number|null;excusedHoliday?:boolean;draft?:ClockDayDraft|undefined};
 type Punch='entry'|'lunch_out'|'lunch_in'|'exit';
 const punchLabels:Record<Punch,string>={entry:'Entrada',lunch_out:'Saída para almoço',lunch_in:'Retorno do almoço',exit:'Saída final'};
 type Summary={employee:Employee;planned:number;worked:number;positive:number;negative:number;days:Day[];incomplete:number;hasSchedule:boolean};
