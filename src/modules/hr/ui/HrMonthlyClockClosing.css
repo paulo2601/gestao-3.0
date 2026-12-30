@@ -48,3 +48,20 @@
 .hr-day-inline__validation .hr-day-inline__confirm input{margin:0}
 .hr-monthly .hr-day-inline__table .hr-monthly__status{white-space:normal;max-width:145px;display:inline-block;line-height:1.2}
 @media(max-width:640px){.hr-monthly .hr-monthly__compact-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.hr-monthly__compact-metric{padding:6px 4px;font-size:.62rem;gap:2px;flex-wrap:wrap}.hr-monthly__compact-metric strong{font-size:.82rem}.hr-monthly .hr-monthly__filters label{flex-wrap:wrap}}
+
+/* Ponto Digital: one compact desktop toolbar, four horizontal summary cards. */
+.hr-monthly .hr-monthly__toolbar{display:flex;align-items:center;gap:12px;min-width:0}
+.hr-monthly .hr-monthly__toolbar>.hr-monthly__title{flex:0 0 auto;white-space:nowrap;font-size:1rem}
+.hr-monthly .hr-monthly__toolbar>.hr-monthly__filters{display:grid;flex:1;grid-template-columns:minmax(150px,1.25fr) minmax(100px,1fr) minmax(95px,1fr) minmax(110px,1fr);gap:8px;margin:0;padding:0}
+.hr-monthly .hr-monthly__toolbar>.hr-monthly__actions{flex:0 0 auto;margin:0}
+.hr-monthly .hr-monthly__toolbar .hr-monthly__filters label{display:flex;flex-wrap:nowrap;align-items:center;white-space:nowrap;gap:5px;font-size:.74rem}
+.hr-monthly .hr-monthly__toolbar .hr-monthly__filters label input,.hr-monthly .hr-monthly__toolbar .hr-monthly__filters label select{width:100%;max-width:100%;height:32px;min-height:32px;font-size:.78rem;box-sizing:border-box}
+.hr-monthly .hr-monthly__filter-card .ui-card__content{padding:8px 10px}
+.hr-monthly .hr-monthly__compact-metric{padding:8px 10px;min-height:40px;box-sizing:border-box;justify-content:flex-start;gap:7px;border-radius:9px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.hr-monthly .hr-monthly__compact-metric span{flex:1}
+.hr-monthly .hr-monthly__compact-metric svg{flex-shrink:0;color:#2563eb}
+.hr-monthly .hr-monthly__compact-metric--1 svg,.hr-monthly .hr-monthly__compact-metric--1 strong{color:#b45309}
+.hr-monthly .hr-monthly__compact-metric--2 svg,.hr-monthly .hr-monthly__compact-metric--2 strong{color:#15803d}
+.hr-monthly .hr-monthly__compact-metric--3 svg,.hr-monthly .hr-monthly__compact-metric--3 strong{color:#b91c1c}
+@media(max-width:1100px){.hr-monthly .hr-monthly__toolbar{flex-wrap:wrap;gap:8px}.hr-monthly .hr-monthly__toolbar>.hr-monthly__filters{order:3;flex-basis:100%}.hr-monthly .hr-monthly__toolbar>.hr-monthly__actions{margin-left:auto}}
+@media(max-width:640px){.hr-monthly .hr-monthly__toolbar>.hr-monthly__filters{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-monthly .hr-monthly__compact-metric{padding:5px;min-height:38px;gap:3px;justify-content:center;flex-wrap:wrap}.hr-monthly .hr-monthly__compact-metric svg{display:none}.hr-monthly .hr-monthly__compact-metric span{flex:none}.hr-monthly .hr-monthly__compact-metric strong{font-size:.8rem}}
