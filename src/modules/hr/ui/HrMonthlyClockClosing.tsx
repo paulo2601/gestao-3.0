@@ -1,11 +1,12 @@
 import { reconcileClockRecords } from '../domain/clockDayRecords';
 import {useScreenRefreshRevision} from '../../../shared/ui/screenRefresh';
 import './HrMonthlyClockClosing.css';
-import {useEffect,useMemo,useState} from 'react';
+import {Fragment,useEffect,useMemo,useState} from 'react';
+import {Save} from 'lucide-react';
 import type {HrEmployeeRow} from '../application/HrOperationsRepository';
 import {assessEmployeePunches} from '../domain/assessEmployeePunches';
 import {applyDailyTolerance,scheduledDayMinutes} from '../domain/assessScheduledDay';
-import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,listClockCorrectionRequests,saveClockAdjustment} from '../infrastructure/HrWorkspaceService';
+import {listWorkSchedulesForPeriod,listClockReportEvents,listClockAdjustments,listClockCancellations,listAttendanceForPeriod,listClockCorrectionRequests,saveClockDayAdjustments} from '../infrastructure/HrWorkspaceService';
 import {weekdayIndex} from '../domain/assessEmployeePunches';
 import {Button} from '../../../shared/ui/Button';
 import {Card} from '../../../shared/ui/Card';
@@ -18,8 +19,56 @@ type Summary={employee:Employee;planned:number;worked:number;positive:number;neg
 const fmt=(minutes:number)=>{const abs=Math.abs(Math.round(minutes));return (minutes<0?'-':'')+String(Math.floor(abs/60)).padStart(2,'0')+'h'+String(abs%60).padStart(2,'0');};
 const dateLabel=(value:string)=>value.slice(8,10)+'/'+value.slice(5,7);
 const isNationalHoliday=(date:string)=>{const [year=0]=date.split('-').map(Number);const fixed=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25']);if(fixed.has(date.slice(5)))return true;const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k+7)%7,m=Math.floor((a+11*h+22*l)/451);const easterMonth=Math.floor((h+l-7*m+114)/31);const easterDay=(h+l-7*m+114)%31+1;const easter=new Date(Date.UTC(year,easterMonth-1,easterDay));const friday=new Date(easter.getTime()-2*86400000).toISOString().slice(0,10);return date===friday;};
-const statusOf=(r:Summary)=>!r.hasSchedule?'Jornada não cadastrada':r.incomplete?'Ponto incompleto':r.days.some(d=>d.status.includes('revisar'))?'Revisar registros':'Preliminar';
-const statusClass=(status:string)=>status==='Ponto incompleto'?'hr-monthly__status--danger':status==='Revisar registros'?'hr-monthly__status--warning':status==='Preliminar'?'hr-monthly__status--ok':'hr-monthly__status--neutral';
+const pendingDay=(d:Day)=>!d.excusedHoliday&&!['Feriado nacional · compensado','Atestado médico','Férias','Folga registrada','Falta registrada'].includes(d.status)&&(d.difference!==0||d.status!=='Completo')||d.status.includes('revisar');
+const statusOf=(r:Summary)=>!r.hasSchedule?'Jornada não cadastrada':r.incomplete||r.days.some(d=>pendingDay(d)&&d.worked===null)?'Ponto incompleto':r.days.some(pendingDay)?'Revisar registros':'OK';
+const statusClass=(status:string)=>status==='Ponto incompleto'?'hr-monthly__status--danger':status==='Revisar registros'?'hr-monthly__status--warning':status==='OK'?'hr-monthly__status--ok':'hr-monthly__status--neutral';
+
+
+const kinds=Object.keys(punchLabels) as Punch[];
+function normalizeTime(raw:string):string|null{
+ const value=raw.trim();if(!value)return null;
+ let h='',m='00';
+ if(value.includes(':')){const parts=value.split(':');if(parts.length!==2)return null;h=parts[0]??'';m=parts[1]??'';}
+ else if(/^\d{1,4}$/.test(value)){h=value.length<=2?value:value.slice(0,-2);if(value.length>2)m=value.slice(-2);}
+ else return null;
+ if(!/^\d{1,2}$/.test(h)||!/^\d{1,2}$/.test(m)||Number(h)>23||Number(m)>59)return null;
+ return h.padStart(2,'0')+':'+m.padStart(2,'0');
+}
+const mins=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));
+function PendingDayEditor({day,employee,original,disabled,onSaved}:{day:Day;employee:Employee;original:Partial<Record<Punch,string>>;disabled:boolean;onSaved:()=>void}){
+ const [values,setValues]=useState<Partial<Record<Punch,string>>>(()=>({...original}));
+ const [reason,setReason]=useState('');
+ const [confirmed,setConfirmed]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [saved,setSaved]=useState(false);
+ const [error,setError]=useState('');
+ const normalized=kinds.map(k=>normalizeTime(values[k]??''));
+ const valid=normalized.every(t=>t!==null);
+ const ordered=valid&&normalized.every((t,i)=>i===0||mins(t!)>=mins(normalized[i-1]!));
+ const worked=ordered?mins(normalized[1]!)-mins(normalized[0]!)+mins(normalized[3]!)-mins(normalized[2]!):null;
+ const difference=worked!==null&&day.scheduled>0?applyDailyTolerance(worked-day.scheduled,[]):null;
+ const dirty=kinds.some(k=>(values[k]??'')!==(original[k]??''));
+ const changed=kinds.flatMap((kind,i)=>normalized[i]!==null&&normalized[i]!==original[kind]?[{punchKind:kind,correctedTime:normalized[i]!,originalTime:original[kind]??null}]:[]);
+ const status=dirty?(!ordered?'Ponto incompleto':difference===null?'Revisar':difference===0?'Prévia OK':difference>0?'Excedente':'Faltante'):day.status;
+ async function save(){
+  if(saving||saved||disabled||!ordered||!changed.length)return;
+  if(reason.trim().length<5||!confirmed){setError('Informe a justificativa e confirme os horários efetivamente trabalhados.');return;}
+  const now=new Date().toLocaleString('sv-SE',{timeZone:'America/Sao_Paulo',hour12:false});
+  if(day.date>now.slice(0,10)||day.date===now.slice(0,10)&&changed.some(p=>p.correctedTime>now.slice(11,16))){setError('Não é possível registrar horários futuros.');return;}
+  setSaving(true);setError('');
+  try{await saveClockDayAdjustments({tenantId:employee.tenantId,companyId:employee.companyId,employmentContractId:employee.employmentContractId,attendanceDate:day.date,reason:reason.trim(),punches:changed});setSaved(true);onSaved();}
+  catch(e){setError(e instanceof Error?e.message:'Não foi possível salvar o dia. Confira os registros e tente novamente.');}finally{setSaving(false);}
+ }
+ return <Fragment><tr className={'hr-day-inline__row'+(dirty?' hr-day-inline__row--dirty':'')}>
+ <td><strong>{dateLabel(day.date)}</strong><small>{new Date(day.date+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'short',timeZone:'UTC'})}</small></td>
+ {kinds.map(kind=><td key={kind}><input className="hr-day-inline__time" aria-label={punchLabels[kind]+' '+dateLabel(day.date)} inputMode="numeric" maxLength={5} placeholder="--:--" value={values[kind]??''} disabled={disabled||saving||saved} onChange={e=>{setValues(prev=>({...prev,[kind]:e.target.value}));setConfirmed(false);setError('');}} onBlur={()=>{const time=normalizeTime(values[kind]??'');if(time)setValues(prev=>({...prev,[kind]:time}));}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();const inputs=Array.from(e.currentTarget.closest('tr')?.querySelectorAll<HTMLInputElement>('input.hr-day-inline__time')??[]);inputs[inputs.indexOf(e.currentTarget)+1]?.focus();}}}/></td>)}
+ <td className="hr-day-inline__number">{dirty?worked===null?'—':fmt(worked):day.worked===null?'—':fmt(day.worked)}</td>
+ <td className="hr-day-inline__number">{(dirty?difference:day.difference)===null?'—':((dirty?difference:day.difference)??0)>0?'+'+fmt((dirty?difference:day.difference)??0):fmt((dirty?difference:day.difference)??0)}</td>
+ <td><span className={'hr-monthly__status '+(status==='Prévia OK'?'hr-monthly__status--ok':'hr-monthly__status--warning')}>{status}</span></td>
+ <td><Button size="sm" disabled={disabled||saving||saved||!dirty||!ordered||!changed.length||!confirmed||reason.trim().length<5} onClick={()=>void save()} aria-label={'Salvar dia '+dateLabel(day.date)} title="Salvar dia"><Save size={17} aria-hidden="true"/>{saving?'…':saved?'Salvo':''}</Button></td></tr>
+ {(dirty||error||saved)&&<tr className="hr-day-inline__reason"><td colSpan={9}>{saved?<span role="status" className="hr-clock-edit__success">Correção gravada. Conferindo novamente os registros.</span>:<div className="hr-day-inline__justify"><label>Justificativa <input value={reason} placeholder="Motivo da correção" disabled={saving||disabled} onChange={e=>setReason(e.target.value)}/></label><label className="hr-day-inline__confirm"><input type="checkbox" checked={confirmed} disabled={saving||disabled} onChange={e=>setConfirmed(e.target.checked)}/> Confirmo os horários efetivamente trabalhados.</label></div>}{error&&<small role="alert" className="hr-clock-edit__error">{error}</small>}</td></tr>}
+ </Fragment>;
+}
 
 export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
  const [month,setMonth]=useState(()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,7));
@@ -31,13 +80,6 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [refresh,setRefresh]=useState(0);const screenRevision=useScreenRefreshRevision();
- const [editDate,setEditDate]=useState<string|null>(null);
- const [editPunch,setEditPunch]=useState<Punch>('entry');
- const [editTime,setEditTime]=useState('');
- const [editReason,setEditReason]=useState('');
- const [saving,setSaving]=useState(false);
- const [editError,setEditError]=useState('');
- const [editSuccess,setEditSuccess]=useState('');
  const [punchesByDay,setPunchesByDay]=useState<Map<string,Partial<Record<Punch,string>>>>(new Map());
 
  const scopes=useMemo(()=>employees.map(e=>e.employmentContractId).filter(Boolean),[employees]);
@@ -96,18 +138,13 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
   finally{if(!cancelled)setLoading(false);}
  };void run();return()=>{cancelled=true;};},[month,scopes,employees,refresh,screenRevision]);
  const visible=rows.filter(r=>(!company||r.employee.companyId===company)&&(!work||r.employee.costCenterName===work)&&r.employee.fullName.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))).sort((a,b)=>a.employee.fullName.localeCompare(b.employee.fullName,'pt-BR'));
- const current=visible.find(r=>r.employee.employmentContractId===selected);
- const editingPunches=editDate&&current?punchesByDay.get(current.employee.employmentContractId+'|'+editDate):null;
- const openDay=(date:string)=>{setEditDate(date);setEditPunch('entry');setEditTime(punchesByDay.get(current!.employee.employmentContractId+'|'+date)?.entry??'');setEditReason('');setEditError('');setEditSuccess('');};
- const saveDay=async()=>{if(!current||!editDate)return;if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(editTime)){setEditError('Informe um horário válido.');return;}if(editReason.trim().length<5){setEditError('Informe uma justificativa com pelo menos 5 caracteres.');return;}
- try{setSaving(true);setEditError('');await saveClockAdjustment({tenantId:current.employee.tenantId,companyId:current.employee.companyId,employmentContractId:current.employee.employmentContractId,attendanceDate:editDate,punchKind:editPunch,correctedTime:editTime,originalTime:editingPunches?.[editPunch]??null,reason:editReason});setEditSuccess('Correção salva. Atualizando os totais sem sair desta tela.');setRefresh(v=>v+1);}catch(e){setEditError(e instanceof Error?e.message:'Falha ao salvar ajuste.');}finally{setSaving(false);}};
- const pendingCount=visible.filter(r=>r.incomplete||r.days.some(d=>d.status.includes('revisar'))).length;
- const totals=visible.reduce((a,r)=>({planned:a.planned+r.planned,worked:a.worked+r.worked,positive:a.positive+r.positive,negative:a.negative+r.negative}),{planned:0,worked:0,positive:0,negative:0});
- const exportCsv=()=>{const lines=[['Colaborador','Empresa','Obra','Previstas','Trabalhadas','Excedentes','Faltantes','Saldo preliminar','Pendências'],...visible.map(r=>[r.employee.fullName,r.employee.companyName,r.employee.costCenterName??'',fmt(r.planned),fmt(r.worked),fmt(r.positive),fmt(r.negative),fmt(r.positive-r.negative),String(r.incomplete)])];const csv='\uFEFF'+lines.map(line=>line.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='fechamento-ponto-'+month+'.csv';a.click();URL.revokeObjectURL(url);};
+ const pendingCount=visible.filter(r=>statusOf(r)!=='OK').length;
+ const totals=visible.reduce((a,r)=>({positive:a.positive+r.positive,negative:a.negative+r.negative}),{positive:0,negative:0});
+ const exportCsv=()=>{const lines=[['Colaborador','Empresa','Obra','Previstas','Trabalhadas','Excedentes','Faltantes','Saldo preliminar','Pendências'],...visible.map(r=>[r.employee.fullName,r.employee.companyName,r.employee.costCenterName??'',fmt(r.planned),fmt(r.worked),fmt(r.positive),fmt(r.negative),fmt(r.positive-r.negative),String(r.days.filter(pendingDay).length)])];const csv='\uFEFF'+lines.map(line=>line.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='fechamento-ponto-'+month+'.csv';a.click();URL.revokeObjectURL(url);};
  return <div className="hr-workspace__content hr-monthly">
   <Card><div className="hr-monthly__header"><h2 className="hr-monthly__title">Ponto Digital</h2><div className="hr-monthly__actions"><Button onClick={exportCsv} disabled={loading||!visible.length}>Exportar CSV</Button></div></div>
   <div className="hr-monthly__filters">
-   <label>Competência <input aria-label="Competência" type="month" value={month} onChange={e=>setMonth(e.target.value)} /></label>
+   <label>Competência <input aria-label="Competência" type="month" value={month} onChange={e=>{setSelected(null);setMonth(e.target.value);}} /></label>
    <label>Empresa <select value={company} onChange={e=>setCompany(e.target.value)}><option value="">Todas</option>{[...new Map(employees.map(e=>[e.companyId,e.companyName])).entries()].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
    <label>Obra <select value={work} onChange={e=>setWork(e.target.value)}><option value="">Todas</option>{[...new Set(employees.map(e=>e.costCenterName).filter((v):v is string=>Boolean(v)))].sort().map(name=><option key={name} value={name}>{name}</option>)}</select></label>
    <label>Colaborador <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar nome" /></label>
@@ -115,11 +152,10 @@ export function HrMonthlyClockClosing({employees}:{employees:Employee[]}){
   {error&&<Card><p role="alert" className="hr-monthly__error">{error}</p></Card>}
   {loading&&<Card><p>Consultando marcações e jornadas cadastradas...</p></Card>}
   {(!loading||rows.length>0)&&<><div className="hr-monthly__metrics">
-   {[['Colaboradores',String(visible.length)],['Horas previstas',fmt(totals.planned)],['Trabalhadas',fmt(totals.worked)],['Excedentes',fmt(totals.positive)],['Faltantes',fmt(totals.negative)],['Saldo preliminar',fmt(totals.positive-totals.negative)]].map(([label,value])=><Card key={label}><small>{label}</small><h3 className="hr-monthly__metric-value">{value}</h3></Card>)}
-  </div><Card><div className="hr-monthly__list-head"><div><h3 className="hr-monthly__list-title">Colaboradores</h3><span className="ui-muted">Selecione um nome para conferir os dias e horários.</span></div><span className="hr-monthly__pending">{pendingCount} com pendências</span></div><div className="hr-monthly__scroll"><table className="hr-monthly__table"><thead><tr>{['Colaborador','Previstas','Trabalhadas','Excedente','Faltante','Saldo','Situação'].map(t=><th key={t} className="hr-monthly__th">{t}</th>)}</tr></thead><tbody>{visible.map(r=><tr key={r.employee.employmentContractId} className={selected===r.employee.employmentContractId?'hr-monthly__selected':''}><td className="hr-monthly__td hr-monthly__name"><button type="button" onClick={()=>setSelected(selected===r.employee.employmentContractId?null:r.employee.employmentContractId)} className="hr-monthly__employee">{r.employee.fullName} <span aria-hidden="true">{selected===r.employee.employmentContractId?'▴':'▾'}</span></button><div><small>{r.employee.costCenterName??r.employee.companyName}</small></div></td>{[r.hasSchedule?fmt(r.planned):'—',r.days.some(d=>d.worked!==null)?fmt(r.worked):'—',r.hasSchedule?fmt(r.positive):'—',r.hasSchedule?fmt(r.negative):'—',r.hasSchedule?fmt(r.positive-r.negative):'—'].map((v,i)=><td key={i} data-label={['Previstas','Trabalhadas','Excedente','Faltante','Saldo'][i]} className="hr-monthly__td hr-monthly__nowrap">{v}</td>)}<td data-label="Situação" className="hr-monthly__td"><span className={'hr-monthly__status '+statusClass(statusOf(r))}>{statusOf(r)}</span></td></tr>)}</tbody></table></div>{!visible.length&&<p>Nenhum colaborador encontrado.</p>}</Card>
-  {current&&<Card><div className="hr-monthly__detail-head"><div><h3 className="hr-monthly__title">{current.employee.fullName} — Detalhamento</h3><p className="ui-muted">Dias com diferenças, registros ausentes ou cancelamentos · {month.slice(5)}/{month.slice(0,4)}</p></div><Button onClick={()=>setSelected(null)}>Fechar</Button></div><div className="hr-monthly__detail-scroll"><table className="hr-monthly__detail-table"><thead><tr><th>Dia</th><th>Previstas</th><th>Trabalhadas</th><th>Diferença</th><th>Situação</th></tr></thead><tbody>{current.days.filter(d=>(!d.excusedHoliday||d.status.includes('revisar'))&&!['Feriado nacional · compensado','Atestado médico','Férias','Folga registrada','Falta registrada'].includes(d.status)&&(d.difference!==0||d.status!=='Completo')).map(d=><tr key={d.date} onClick={()=>openDay(d.date)} title="Toque para visualizar e corrigir marcações"><td><button type="button" onClick={()=>openDay(d.date)} aria-label={'Corrigir ponto de '+dateLabel(d.date)}>{dateLabel(d.date)} ✎</button></td><td>{fmt(d.scheduled)}</td><td>{d.worked===null?'—':fmt(d.worked)}</td><td>{d.difference===null?'—':(d.difference>0?'+':'')+fmt(d.difference)}</td><td>{d.status}</td></tr>)}</tbody></table></div></Card>}
-  {editSuccess&&<p role="status" className="hr-clock-edit__success">{editSuccess}</p>}
-  {current&&editDate&&<Card><section className="hr-clock-edit" aria-label="Correção de ponto"><h3>Corrigir ponto — {dateLabel(editDate)}</h3><p className="ui-muted">{current.employee.fullName}</p><div className="hr-clock-edit__punches">{(Object.keys(punchLabels) as Punch[]).map(kind=><button className={'hr-clock-edit__punch'+(editPunch===kind?' hr-clock-edit__punch--active':'')} key={kind} type="button" onClick={()=>{setEditPunch(kind);setEditTime(editingPunches?.[kind]??'');setEditError('');}}><span>{punchLabels[kind]}</span><strong>{editingPunches?.[kind]??'Sem registro'}</strong></button>)}</div><label className="hr-clock-edit__field">Novo horário — {punchLabels[editPunch]}<input type="time" value={editTime} onChange={e=>{setEditTime(e.target.value);setEditError('');}}/></label><label className="hr-clock-edit__field">Justificativa da correção<textarea value={editReason} onChange={e=>{setEditReason(e.target.value);setEditError('');}} placeholder="Descreva o motivo da correção (mínimo 5 caracteres)" rows={3}/></label>{editSuccess&&<p role="status" className="hr-clock-edit__success">{editSuccess}</p>}{editError&&<p role="alert" className="hr-clock-edit__error">{editError}</p>}<div className="hr-clock-edit__actions"><Button onClick={()=>void saveDay()} disabled={saving}>{saving?'Salvando...':'Salvar correção'}</Button><Button onClick={()=>{setEditDate(null);setEditError('');}} disabled={saving}>Cancelar</Button></div></section></Card>}
+   {[['Colaboradores',String(visible.length)],['Com pendências',String(pendingCount)],['Excedentes',fmt(totals.positive)],['Faltantes',fmt(totals.negative)]].map(([label,value])=><Card key={label}><small>{label}</small><h3 className="hr-monthly__metric-value">{value}</h3></Card>)}
+  </div><Card><div className="hr-monthly__list-head"><div><h3 className="hr-monthly__list-title">Colaboradores</h3><span className="ui-muted">Clique no nome ou na situação para abrir somente os dias pendentes.</span></div><span className="hr-monthly__pending">{pendingCount} com pendências</span></div><div className="hr-monthly__scroll"><table className="hr-monthly__table"><thead><tr>{['Colaborador','Previstas','Trabalhadas','Excedente','Faltante','Saldo','Situação'].map(t=><th key={t} className="hr-monthly__th">{t}</th>)}</tr></thead><tbody>{visible.map(r=><Fragment key={r.employee.employmentContractId}><tr className={selected===r.employee.employmentContractId?'hr-monthly__selected':''}><td className="hr-monthly__td hr-monthly__name"><button type="button" aria-expanded={selected===r.employee.employmentContractId} onClick={()=>setSelected(selected===r.employee.employmentContractId?null:r.employee.employmentContractId)} className="hr-monthly__employee">{r.employee.fullName} <span aria-hidden="true">{selected===r.employee.employmentContractId?'▴':'▾'}</span></button><div><small>{r.employee.costCenterName??r.employee.companyName}</small></div></td>{[r.hasSchedule?fmt(r.planned):'—',r.days.some(d=>d.worked!==null)?fmt(r.worked):'—',r.hasSchedule?fmt(r.positive):'—',r.hasSchedule?fmt(r.negative):'—',r.hasSchedule?fmt(r.positive-r.negative):'—'].map((v,i)=><td key={i} data-label={['Previstas','Trabalhadas','Excedente','Faltante','Saldo'][i]} className="hr-monthly__td hr-monthly__nowrap">{v}</td>)}<td data-label="Situação" className="hr-monthly__td"><button type="button" aria-expanded={selected===r.employee.employmentContractId} onClick={()=>setSelected(selected===r.employee.employmentContractId?null:r.employee.employmentContractId)} className={'hr-monthly__status hr-day-inline__status-button '+statusClass(statusOf(r))}>{statusOf(r)}</button></td></tr>
+ {selected===r.employee.employmentContractId&&<tr className="hr-day-inline__expanded"><td colSpan={7}><section className="hr-day-inline" aria-label={'Pendências de '+r.employee.fullName}><div className="hr-day-inline__head"><strong>{r.days.filter(pendingDay).length} dia(s) com pendências</strong><small>Edite somente os horários reais e salve por dia.</small></div>{r.days.some(pendingDay)?<div className="hr-day-inline__scroll"><table className="hr-day-inline__table"><thead><tr>{['Dia','Entrada','Saída almoço','Retorno almoço','Saída final','Trabalhadas','Diferença','Situação','Salvar'].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{r.days.filter(pendingDay).map(day=>{const original=punchesByDay.get(r.employee.employmentContractId+'|'+day.date)??{};return <PendingDayEditor key={day.date+'|'+kinds.map(k=>original[k]??'').join('|')} day={day} employee={r.employee} original={original} disabled={loading||Boolean(error)} onSaved={()=>setRefresh(v=>v+1)}/>;})}</tbody></table></div>:<p className="hr-clock-edit__success">{r.hasSchedule?'OK · Nenhum dia pendente.':'Jornada não cadastrada. Confira o cadastro do colaborador.'}</p>}</section></td></tr>}
+ </Fragment>)}</tbody></table></div>{!visible.length&&<p>Nenhum colaborador encontrado.</p>}</Card>
   <p className="ui-muted hr-monthly__note">Saldos provisórios. Dias sem marcação são sinalizados somente após o dia transcorrer; feriados nacionais e municipais registrados são identificados separadamente. Ausências justificadas, escalas especiais, compensações e aprovação de horas extras dependem de validação do RH. Nenhuma hora é paga automaticamente.</p></>}
  </div>;
 }
