@@ -443,14 +443,15 @@ export function CardsPage({ companies, availableCompanies = companies }: { compa
  .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .statement-total-card strong{text-align:left}
 }
 @media screen and (max-width:760px){
- .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary>.statement-total-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:46px;padding:7px 8px;gap:5px}
- .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .statement-total-card strong{font-size:clamp(.72rem,2.65vw,1rem);white-space:nowrap;text-align:right}
- .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .ui-card__title{font-size:clamp(.67rem,2.35vw,.82rem)}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:stretch}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary>.statement-total-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;align-items:center;min-width:0;min-height:49px;padding:7px 4px;gap:5px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .statement-total-card strong{display:block;font-size:clamp(.62rem,2.65vw,.95rem);letter-spacing:-.025em;white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.2}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .ui-card__title{font-size:clamp(.60rem,2.6vw,.8rem);line-height:1.15;white-space:normal;overflow-wrap:normal}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .statement-tile-icon{display:none}
 }
 @media screen and (max-width:375px){
- .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary>.statement-total-card{grid-template-columns:minmax(0,1fr);gap:3px}
- .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary .statement-total-card strong{text-align:left}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary{gap:3px}
+ .ui-dialog[data-variant="personal-card-statement"] .statement-view--personal-polished .statement-view__totals--refund-summary>.statement-total-card{padding:6px 3px;gap:4px}
 }
 @media print{
  .statement-view__totals.statement-view__totals--refund-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important}
