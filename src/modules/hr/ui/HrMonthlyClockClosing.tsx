@@ -44,7 +44,7 @@ function PendingDayEditor({day,employee,original,disabled,onSaved}:{day:Day;empl
  const [error,setError]=useState('');
  const normalized=kinds.map(k=>normalizeTime(values[k]??''));
  const valid=normalized.every(t=>t!==null);
- const ordered=valid&&normalized.every((t,i)=>i===0||mins(t!)>=mins(normalized[i-1]!));
+ const ordered=valid&&normalized.every((t,i)=>i===0||mins(t)>=mins(normalized[i-1]!));
  const worked=ordered?mins(normalized[1]!)-mins(normalized[0]!)+mins(normalized[3]!)-mins(normalized[2]!):null;
  const difference=worked!==null&&day.scheduled>0?applyDailyTolerance(worked-day.scheduled,[]):null;
  const dirty=kinds.some(k=>(values[k]??'')!==(original[k]??''));
