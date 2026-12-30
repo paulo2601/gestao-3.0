@@ -1,1 +1,23 @@
 .hr-clock-edit{display:flex;flex-direction:column;gap:16px;min-width:0}.hr-clock-edit h3{margin:0}.hr-clock-edit__punches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hr-clock-edit__punch{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 12px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#152943;text-align:left;font:inherit;min-width:0;cursor:pointer}.hr-clock-edit__punch strong{font-size:1.15rem}.hr-clock-edit__punch--active{border:2px solid #2563eb;background:#eff6ff}.hr-clock-edit__field{display:flex;flex-direction:column;gap:8px;font-weight:600;min-width:0}.hr-clock-edit__field input,.hr-clock-edit__field textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:48px;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font:inherit;background:#fff;color:#152943}.hr-clock-edit__field textarea{min-height:88px;resize:vertical}.hr-clock-edit__actions{display:flex;flex-wrap:wrap;gap:10px}.hr-clock-edit__actions button{flex:1 1 150px;min-height:46px}.hr-clock-edit__error{color:#b91c1c;font-weight:600;margin:0}.hr-clock-edit__success{color:#166534;font-weight:600}@media(max-width:390px){.hr-clock-edit__punches{grid-template-columns:1fr}}
+/* Monthly closing: compact summary and expandable, horizontally scrollable day editor. */
+.hr-monthly .hr-monthly__metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hr-monthly .hr-monthly__metrics .ui-card{padding:10px 12px}
+.hr-monthly .hr-monthly__metric-value{margin:3px 0 0;font-size:1.1rem}
+.hr-day-inline__expanded>td{padding:8px!important;background:var(--surface-subtle,#f4f7fc)}
+.hr-day-inline{border:1px solid #cbd5e1;border-radius:10px;padding:10px;min-width:0;max-width:100%;color:inherit}
+.hr-day-inline__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hr-day-inline__head small{color:inherit;opacity:.8}
+.hr-day-inline__scroll{overflow-x:auto;max-width:100%}
+.hr-day-inline__table{width:100%;min-width:920px;border-collapse:collapse;font-size:.85rem}
+.hr-day-inline__table th,.hr-day-inline__table td{padding:6px 8px;text-align:left;border-bottom:1px solid #cbd5e1;vertical-align:middle}
+.hr-day-inline__table th{font-size:.75rem;white-space:nowrap}
+.hr-day-inline__table td small{display:block;font-size:.7rem}
+.hr-day-inline__time{width:70px;min-height:34px;padding:4px 6px;border:1px solid #9ca3af;border-radius:6px;background:var(--surface,#fff);color:#17243c;font:inherit;font-variant-numeric:tabular-nums;text-align:center}
+.hr-day-inline__time:focus{outline:2px solid #2563eb;outline-offset:1px}
+.hr-day-inline__number{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.hr-day-inline__row--dirty{background:rgba(245,158,11,.09)}
+.hr-day-inline__status-button{cursor:pointer;border:0;font:inherit}
+.hr-day-inline__justify{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.hr-day-inline__justify label{display:flex;align-items:center;gap:6px;font-size:.8rem}
+.hr-day-inline__justify input:not([type=checkbox]){min-width:220px;padding:6px 8px;border:1px solid #9ca3af;border-radius:6px;background:var(--surface,#fff);color:#17243c}
+@media(max-width:640px){.hr-monthly .hr-monthly__metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-day-inline__expanded{display:block!important;width:100%}.hr-day-inline__expanded>td{display:block!important;width:100%;box-sizing:border-box}.hr-day-inline__table tr{display:table-row!important}.hr-day-inline__table td,.hr-day-inline__table th{display:table-cell!important}.hr-day-inline__justify{display:block}.hr-day-inline__justify label{margin:6px 0}}
