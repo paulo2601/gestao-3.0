@@ -147,13 +147,21 @@ jobs:
           }
           JS
           # Phase one: ship both asset generations while keeping the live shell.
+          # Direct HTML assets avoid dependence on the SPA fallback for finance routes.
+          # Keep these entry points on the same generation as the staged root.
           cp "$release/old-index.html" dist/index.html
           cp "$release/old-version.json" dist/version.json
+          cp dist/index.html dist/bancos.html
+          cp dist/index.html dist/cartoes.html
+          # These aliases must never be cached as immutable assets.
+          printf '\n/bancos\n  Cache-Control: no-store, no-cache, must-revalidate, max-age=0\n/cartoes\n  Cache-Control: no-store, no-cache, must-revalidate, max-age=0\n/bancos.html\n  Cache-Control: no-store, no-cache, must-revalidate, max-age=0\n/cartoes.html\n  Cache-Control: no-store, no-cache, must-revalidate, max-age=0\n' >> dist/_headers
           npx wrangler deploy --config wrangler.secondary.jsonc
           node "$release/verify-assets.mjs"
           # Restore the candidate shell only after the asset checks passed.
           cp "$release/new-index.html" dist/index.html
           cp "$release/new-version.json" dist/version.json
+          cp dist/index.html dist/bancos.html
+          cp dist/index.html dist/cartoes.html
 
       - name: Activate the verified secondary release
         run: npx wrangler deploy --config wrangler.secondary.jsonc
@@ -174,8 +182,27 @@ jobs:
           done
           test "$verified" = true
           node "$RUNNER_TEMP/secondary-release/verify-assets.mjs"
-          for route in /bancos /cartoes; do
-            curl -fsS --retry 3 --max-time 30 -H 'Cache-Control: no-cache' -H 'Accept: text/html' -H 'Sec-Fetch-Mode: navigate' "$origin$route?_verify=$GITHUB_SHA" -o "$RUNNER_TEMP/route-shell.html"
-            cmp -s dist/index.html "$RUNNER_TEMP/route-shell.html" || { echo "Route shell differs: $route"; exit 1; }
+          # Keep exact byte verification; do not accept an older shell or a generic HTML page.
+          # A successful asset check alone does not prove a route serves this release.
+          for route in / /bancos /cartoes; do
+            route_verified=false
+            for attempt in 1 2 3 4 5 6 7 8; do
+              if curl -fsS --compressed --max-time 20 -H 'Cache-Control: no-cache' -H 'Accept: text/html' -H 'Sec-Fetch-Mode: navigate' "$origin$route?_verify=$GITHUB_SHA-$attempt" -D "$RUNNER_TEMP/route-headers.txt" -o "$RUNNER_TEMP/route-shell.html"; then
+                if grep -qi '^content-type: *text/html' "$RUNNER_TEMP/route-headers.txt" && cmp -s dist/index.html "$RUNNER_TEMP/route-shell.html"; then
+                  route_verified=true
+                  break
+                fi
+                echo "Route shell differs: $route (attempt $attempt)"
+                sha256sum dist/index.html "$RUNNER_TEMP/route-shell.html"
+                grep -iE '^(content-type|etag|cf-cache-status|cf-ray|cache-control):' "$RUNNER_TEMP/route-headers.txt" || true
+              else
+                echo "Route request failed: $route (attempt $attempt)"
+              fi
+              if [ "$attempt" -lt 8 ]; then sleep 5; fi
+            done
+            if [ "$route_verified" != true ]; then
+              echo "Route did not serve the verified release: $route"
+              exit 1
+            fi
             echo "Verified route shell: $route"
           done
